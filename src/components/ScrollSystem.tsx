@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   motion,
   useMotionValueEvent,
@@ -27,6 +27,8 @@ export function ScrollSystem() {
 
   const [percent, setPercent] = useState(0);
   const [activeId, setActiveId] = useState("top");
+  const railRef = useRef<HTMLDivElement>(null);
+  const isDraggingRef = useRef(false);
 
   useMotionValueEvent(scrollYProgress, "change", (latest) => {
     setPercent(Math.round(latest * 100));
@@ -74,6 +76,38 @@ export function ScrollSystem() {
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
   };
 
+  const scrubToClientY = (clientY: number) => {
+    const rail = railRef.current;
+    if (!rail) return;
+    const rect = rail.getBoundingClientRect();
+    const ratio = Math.min(
+      1,
+      Math.max(0, (clientY - rect.top) / Math.max(1, rect.height))
+    );
+    const maxScroll =
+      document.documentElement.scrollHeight - window.innerHeight;
+    window.scrollTo({ top: ratio * maxScroll, behavior: "auto" });
+  };
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    // Let dot buttons handle their own click-to-jump without starting drag unless moved
+    if ((e.target as HTMLElement).closest("button")) return;
+    isDraggingRef.current = true;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    scrubToClientY(e.clientY);
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!isDraggingRef.current) return;
+    scrubToClientY(e.clientY);
+  };
+
+  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!isDraggingRef.current) return;
+    isDraggingRef.current = false;
+    e.currentTarget.releasePointerCapture(e.pointerId);
+  };
+
   return (
     <>
       {/* Top Reading Progress Bar (Mobile + Desktop, glued under sticky header) */}
@@ -87,12 +121,20 @@ export function ScrollSystem() {
         />
       </div>
 
-      {/* Signature "Study Bookmark" Scroll Progress Rail (Desktop lg+) */}
+      {/* Signature "Study Bookmark" Scroll Progress Rail (Desktop lg+, right-4) */}
       <aside
         aria-label="Page section progress rail"
-        className="hidden lg:flex fixed right-3 top-1/2 -translate-y-1/2 z-30 flex-col items-center gap-2.5 select-none"
+        className="hidden lg:flex fixed right-4 top-1/2 -translate-y-1/2 z-30 flex-col items-center gap-2.5 select-none"
       >
-        <div className="relative flex flex-col items-center justify-between h-48 py-1">
+        <div
+          ref={railRef}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerCancel={handlePointerUp}
+          title="Click dots to jump or drag rail to scroll"
+          className="relative flex flex-col items-center justify-between h-52 w-6 py-1 cursor-ns-resize touch-none"
+        >
           {/* Vertical 2px Track */}
           <div
             aria-hidden="true"
@@ -114,7 +156,7 @@ export function ScrollSystem() {
                 onClick={() => handleJump(sec.id)}
                 aria-label={`Jump to ${sec.label}`}
                 aria-current={isActive ? "location" : undefined}
-                className="group relative z-10 flex items-center justify-center w-5 h-5 focus:outline-none"
+                className="group relative z-10 flex items-center justify-center w-5 h-5 cursor-pointer focus:outline-none"
               >
                 {/* Floating Tooltip on Hover */}
                 <span className="pointer-events-none absolute right-7 whitespace-nowrap rounded-full border border-[var(--border)] bg-[var(--surface)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--ink)] sky-shadow opacity-0 translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-150">
@@ -137,7 +179,7 @@ export function ScrollSystem() {
         </div>
 
         {/* Live Percentage Indicator */}
-        <span className="rounded-full border border-[var(--border)] bg-[var(--surface)]/90 px-2 py-0.5 text-[10px] font-extrabold tabular-nums text-[var(--primary)] sky-shadow">
+        <span className="rounded-full border border-[var(--border)] bg-[var(--surface)]/95 px-2 py-0.5 text-[10px] font-extrabold tabular-nums text-[var(--primary)] sky-shadow">
           {percent}%
         </span>
       </aside>

@@ -188,46 +188,18 @@ dialog::backdrop {
   background-color: rgba(15, 41, 64, 0.48);
 }
 
-/* Custom Slim Sky-Blue Scrollbar */
-html {
-  scrollbar-width: thin;
-  scrollbar-color: #38B6F2 #EDF7FD;
+/* Hide default browser scrollbar everywhere while keeping scroll working */
+html,
+body {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
-html.dark {
-  scrollbar-color: #1D8FCE #071A27;
-}
-
-::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
-}
-
-::-webkit-scrollbar-button {
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
   display: none;
   width: 0;
   height: 0;
-}
-
-::-webkit-scrollbar-track {
-  background: #EDF7FD;
-}
-
-html.dark ::-webkit-scrollbar-track {
-  background: #071A27;
-}
-
-::-webkit-scrollbar-thumb {
-  background: linear-gradient(180deg, #38B6F2 0%, #0B7FC7 100%);
-  border-radius: 9999px;
-  border: 2px solid transparent;
-  background-clip: content-box;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(180deg, #0B7FC7 0%, #065A91 100%);
-  border: 2px solid transparent;
-  background-clip: content-box;
 }
 
 .no-scrollbar::-webkit-scrollbar {
