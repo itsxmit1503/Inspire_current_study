@@ -5,13 +5,13 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Menu, Moon, Sun, X } from "lucide-react";
 
 const NAV_LINKS = [
-  { href: "#today", label: "Current Affairs" },
-  { href: "#monthly", label: "Monthly" },
-  { href: "#ebooks", label: "E-Books" },
-  { href: "#videos", label: "Videos" },
-  { href: "#quiz", label: "Quiz" },
-  { href: "#exams", label: "Exam Calendar" },
-  { href: "#join", label: "Join" },
+  { href: "#today", id: "today", label: "Current Affairs" },
+  { href: "#monthly", id: "monthly", label: "Monthly" },
+  { href: "#ebooks", id: "ebooks", label: "E-Books" },
+  { href: "#videos", id: "videos", label: "Videos" },
+  { href: "#quiz", id: "quiz", label: "Quiz" },
+  { href: "#exams", id: "exams", label: "Exam Calendar" },
+  { href: "#join", id: "join", label: "Join" },
 ];
 
 function subscribeTheme(callback: () => void) {
@@ -33,11 +33,49 @@ function getServerThemeSnapshot(): "light" | "dark" {
 
 export function Header() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
+  const [activeSection, setActiveSection] = useState<string>("today");
+
   const theme = useSyncExternalStore(
     subscribeTheme,
     getThemeSnapshot,
     getServerThemeSnapshot
   );
+
+  // Seamless at top, crisp hairline + soft shadow once scrolled > 40px
+  useEffect(() => {
+    const onScroll = () => {
+      setIsScrolled(window.scrollY > 40);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  // Active nav indicator tracking visible section
+  useEffect(() => {
+    const sectionIds = NAV_LINKS.map((l) => l.id);
+    const elements = sectionIds
+      .map((id) => document.getElementById(id))
+      .filter((el): el is HTMLElement => el !== null);
+
+    if (elements.length === 0) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((e) => e.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+        if (visible[0]?.target?.id) {
+          setActiveSection(visible[0].target.id);
+        }
+      },
+      { rootMargin: "-25% 0px -55% 0px", threshold: [0.1, 0.4] }
+    );
+
+    elements.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, []);
 
   const handleToggleTheme = () => {
     const nextDark = theme !== "dark";
@@ -67,9 +105,14 @@ export function Header() {
   }, [mobileOpen]);
 
   return (
-    <header className="sticky top-0 z-40 w-full bg-[var(--sky)] text-white shadow-sm">
+    <header
+      className={`sticky top-0 z-40 w-full bg-[var(--sky)] text-white transition-all duration-200 ${
+        isScrolled
+          ? "border-b border-white/25 shadow-[0_6px_20px_-4px_rgba(11,127,199,0.28)]"
+          : "border-b border-transparent"
+      }`}
+    >
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 sm:px-6 h-16 gap-4">
-        {/* Clean Confident Wordmark */}
         <a
           href="#"
           className="text-lg sm:text-xl font-extrabold tracking-tight text-white whitespace-nowrap focus:outline-none"
@@ -77,23 +120,36 @@ export function Header() {
           Inspire Current Study
         </a>
 
-        {/* Simple, Readable Navigation Links */}
+        {/* Navigation with Animated Active Indicator */}
         <nav
           aria-label="Primary navigation"
-          className="hidden lg:flex items-center gap-6"
+          className="hidden lg:flex items-center gap-1"
         >
-          {NAV_LINKS.map((link) => (
-            <a
-              key={link.href}
-              href={link.href}
-              className="text-sm font-semibold text-white/95 hover:text-white transition-colors whitespace-nowrap"
-            >
-              {link.label}
-            </a>
-          ))}
+          {NAV_LINKS.map((link) => {
+            const isActive = activeSection === link.id;
+            return (
+              <a
+                key={link.href}
+                href={link.href}
+                onClick={() => setActiveSection(link.id)}
+                className={`relative px-3 py-1.5 text-sm font-semibold transition-colors whitespace-nowrap rounded-full ${
+                  isActive ? "text-white" : "text-white/85 hover:text-white"
+                }`}
+              >
+                {isActive && (
+                  <motion.span
+                    layoutId="header-active-nav"
+                    transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                    className="absolute inset-0 rounded-full bg-white/18"
+                  />
+                )}
+                <span className="relative z-10">{link.label}</span>
+              </a>
+            );
+          })}
         </nav>
 
-        {/* Right Controls: Subtle Light/Dark Toggle + Mobile Menu */}
+        {/* Right Controls */}
         <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
@@ -166,7 +222,10 @@ export function Header() {
                     <a
                       key={link.href}
                       href={link.href}
-                      onClick={() => setMobileOpen(false)}
+                      onClick={() => {
+                        setActiveSection(link.id);
+                        setMobileOpen(false);
+                      }}
                       className="py-3 text-sm font-semibold text-[var(--ink)] hover:text-[var(--primary)] flex items-center justify-between"
                     >
                       <span>{link.label}</span>

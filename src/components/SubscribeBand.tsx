@@ -32,7 +32,7 @@ export function SubscribeBand({ onNotify }: SubscribeBandProps) {
   return (
     <section id="join" aria-labelledby="subscribe-heading" className="py-12 sm:py-16">
       <div className="mx-auto max-w-3xl px-4 sm:px-6">
-        <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-10 text-center shadow-sm">
+        <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-10 text-center sky-shadow">
           <h2
             id="subscribe-heading"
             className="font-hindi text-2xl sm:text-3xl font-extrabold text-[var(--ink)]"

@@ -102,18 +102,24 @@ export function Hero({ onSelectArticle }: HeroProps) {
 
   return (
     <div className="relative">
-      {/* Sky-Blue Gradient Hero */}
+      {/* Atmospheric Sky-Blue Gradient Hero */}
       <section
         aria-label="Hero"
-        className="hero-sky-gradient text-white pt-12 pb-20 sm:pt-16 sm:pb-24 px-4 sm:px-6"
+        className="relative hero-sky-gradient text-white pt-12 pb-24 sm:pt-16 sm:pb-28 px-4 sm:px-6 overflow-hidden"
       >
+        {/* Faint Notebook Dot Paper Pattern */}
+        <div
+          className="pointer-events-none absolute inset-0 hero-notebook-dots"
+          aria-hidden="true"
+        />
+
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-          className="mx-auto max-w-3xl text-center"
+          className="relative z-10 mx-auto max-w-3xl text-center"
         >
-          <h1 className="font-hindi text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight drop-shadow-xs">
+          <h1 className="font-hindi text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight">
             रोज़ पढ़ो, आगे बढ़ो
           </h1>
           <p className="mt-3 sm:mt-4 font-hindi text-sm sm:text-lg text-white/95 font-medium max-w-2xl mx-auto leading-relaxed">
@@ -124,7 +130,7 @@ export function Hero({ onSelectArticle }: HeroProps) {
           <div className="relative mt-7 sm:mt-8 mx-auto max-w-xl">
             <form
               onSubmit={handleSearchSubmit}
-              className="flex items-center rounded-full bg-white p-1.5 shadow-lg border border-white/60"
+              className="flex items-center rounded-full bg-white p-1.5 shadow-[0_12px_32px_-8px_rgba(11,127,199,0.35)] border border-white/80"
             >
               <label htmlFor="hero-search-input" className="sr-only">
                 Search current affairs, e-books, or exams
@@ -168,12 +174,17 @@ export function Hero({ onSelectArticle }: HeroProps) {
               </button>
             </form>
 
+            {/* Real-World Exam Trust Line */}
+            <p className="mt-3 text-xs sm:text-[13px] font-medium text-white/85 tracking-wide">
+              SSC CGL · MPPSC · Railway NTPC · MP Police — रोज़ अपडेटेड
+            </p>
+
             {/* Instant Search Results Dropdown */}
             {showResults && normalized.length > 0 && (
               <div
                 role="region"
                 aria-label="Search results"
-                className="absolute left-0 right-0 top-full z-30 mt-2 rounded-2xl border border-[var(--border)] bg-[var(--surface)] text-left text-[var(--ink)] shadow-xl overflow-hidden divide-y divide-[var(--border)] max-h-72 overflow-y-auto"
+                className="absolute left-0 right-0 top-14 z-30 mt-2 rounded-2xl border border-[var(--border)] bg-[var(--surface)] text-left text-[var(--ink)] sky-shadow overflow-hidden divide-y divide-[var(--border)] max-h-72 overflow-y-auto"
               >
                 {matchingArticles.length === 0 &&
                 matchingResources.length === 0 ? (
@@ -240,10 +251,29 @@ export function Hero({ onSelectArticle }: HeroProps) {
             )}
           </div>
         </motion.div>
+
+        {/* Crisp Curved Soft Divider Transition into Page Canvas */}
+        <div
+          className="pointer-events-none absolute bottom-0 left-0 right-0 overflow-hidden leading-none"
+          aria-hidden="true"
+        >
+          <svg
+            viewBox="0 0 1440 48"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+            preserveAspectRatio="none"
+            className="w-full h-7 sm:h-10 block"
+          >
+            <path
+              d="M0 48H1440V14C1180 40 940 46 720 46C500 46 260 40 0 14V48Z"
+              fill="var(--bg)"
+            />
+          </svg>
+        </div>
       </section>
 
-      {/* 5 Overlapping Quick-Access Tiles (-mt-8) */}
-      <div className="mx-auto max-w-5xl px-4 sm:px-6 -mt-8 sm:-mt-10 relative z-20">
+      {/* 5 Overlapping Quick-Access Tiles */}
+      <div className="mx-auto max-w-5xl px-4 sm:px-6 -mt-10 sm:-mt-12 relative z-20">
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 sm:gap-4">
           {QUICK_TILES.map((tile, idx) => {
             const IconComp = tile.icon;
@@ -259,11 +289,11 @@ export function Hero({ onSelectArticle }: HeroProps) {
                   ease: [0.22, 1, 0.36, 1],
                 }}
                 whileHover={{ y: -3 }}
-                className={`group flex flex-col items-center justify-center rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-3 py-4 text-center shadow-md hover:shadow-lg hover:border-[var(--sky)] transition-all ${
+                className={`group flex flex-col items-center justify-center rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-3 py-4 text-center sky-shadow sky-shadow-hover hover:border-[var(--sky)] transition-all ${
                   idx === 4 ? "col-span-2 sm:col-span-1" : ""
                 }`}
               >
-                <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--surface-soft)] text-[var(--primary)] group-hover:bg-[var(--sky)] group-hover:text-white transition-colors">
+                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--surface-soft)] text-[var(--primary)] group-hover:scale-110 transition-transform duration-200">
                   <IconComp className="h-5 w-5" strokeWidth={1.75} />
                 </div>
                 <span className="mt-2.5 text-sm font-bold text-[var(--ink)]">

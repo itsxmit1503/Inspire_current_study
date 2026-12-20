@@ -134,7 +134,7 @@ export function NewsSection({
                   key={article.id}
                   whileHover={{ y: -3 }}
                   transition={{ duration: 0.2 }}
-                  className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-xs hover:shadow-md hover:border-[var(--sky)] transition-shadow flex flex-col justify-between"
+                  className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sky-shadow sky-shadow-hover hover:border-[var(--sky)] transition-all flex flex-col justify-between"
                 >
                   <div>
                     {/* Category Pill on Left + Date on Right */}

@@ -18,7 +18,7 @@ export function ExamCalendar() {
           आगामी परीक्षा कैलेंडर (Exam Calendar)
         </h2>
 
-        <div className="mt-6 overflow-x-auto rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-xs">
+        <div className="mt-6 overflow-x-auto rounded-2xl border border-[var(--border)] bg-[var(--surface)] sky-shadow">
           <table className="w-full border-collapse text-left text-sm">
             <thead>
               <tr className="bg-[var(--sky)] text-white">

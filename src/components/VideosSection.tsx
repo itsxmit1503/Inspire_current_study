@@ -30,7 +30,7 @@ export function VideosSection({ onSelectVideo }: VideosSectionProps) {
               key={video.id}
               whileHover={{ y: -3 }}
               transition={{ duration: 0.2 }}
-              className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden shadow-xs hover:shadow-md transition-shadow flex flex-col justify-between group"
+              className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden sky-shadow sky-shadow-hover hover:border-[var(--sky)] transition-all flex flex-col justify-between group"
             >
               {/* Clean 16:9 Sky-Blue Gradient Thumbnail with Centered Play Button */}
               <button

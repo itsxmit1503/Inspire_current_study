@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import {
   EBOOKS,
+  EbookItem,
   MONTHLY_PDFS,
   MonthlyPdfIssue,
 } from "@/data/mockContent";
@@ -27,6 +28,13 @@ const EBOOK_ICON_MAP = {
   landmark: Landmark,
   "map-pin": MapPin,
   calculator: Calculator,
+};
+
+const EBOOK_COVER_GRADIENT: Record<EbookItem["accentTone"], string> = {
+  sky: "from-[#0B7FC7] to-[#38B6F2]",
+  indigo: "from-[#1D4ED8] to-[#38BDF8]",
+  amber: "from-[#0369A1] to-[#0EA5E9]",
+  emerald: "from-[#0284C7] to-[#38B6F2]",
 };
 
 export function ResourcesShelf({ onNotify }: ResourcesShelfProps) {
@@ -86,7 +94,7 @@ export function ResourcesShelf({ onNotify }: ResourcesShelfProps) {
 
   return (
     <>
-      {/* Monthly Current Affairs PDF (3-Column Grid) */}
+      {/* Monthly Current Affairs PDF (Printed Coaching Booklet Covers) */}
       <section
         id="monthly"
         aria-labelledby="monthly-heading"
@@ -100,26 +108,56 @@ export function ResourcesShelf({ onNotify }: ResourcesShelfProps) {
             Monthly Current Affairs PDF
           </h2>
 
-          <div className="mt-6 grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div className="mt-6 grid grid-cols-1 md:grid-cols-3 gap-6">
             {MONTHLY_PDFS.map((issue) => (
               <motion.article
                 key={issue.id}
                 whileHover={{ y: -3 }}
                 transition={{ duration: 0.2 }}
-                className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden shadow-xs hover:shadow-md transition-shadow flex flex-col justify-between"
+                className="group rounded-2xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden sky-shadow sky-shadow-hover hover:border-[var(--sky)] transition-all flex flex-col justify-between"
               >
-                {/* Crisp Sky-Blue Typographic Cover Header */}
-                <div className="bg-gradient-to-br from-[#38B6F2] to-[#74CAF7] p-5 text-white">
-                  <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-white/90">
-                    <span>{issue.issueNumber}</span>
-                    <span>{issue.languageTag}</span>
+                {/* Printed Coaching Booklet Cover */}
+                <div className="p-4 pb-0">
+                  <div className="relative overflow-hidden rounded-xl bg-gradient-to-br from-[#0B7FC7] via-[#229CE0] to-[#56C2F6] text-white p-5 min-h-[172px] flex flex-col justify-between transition-transform duration-300 group-hover:scale-[1.02]">
+                    {/* Vertical Spine / Binding Shadow on Left Edge */}
+                    <div
+                      className="pointer-events-none absolute inset-y-0 left-0 w-3 bg-gradient-to-r from-black/20 via-white/15 to-transparent border-r border-white/15"
+                      aria-hidden="true"
+                    />
+                    {/* Faint Diagonal Geometric Linework */}
+                    <div
+                      className="pointer-events-none absolute inset-0 booklet-linework"
+                      aria-hidden="true"
+                    />
+
+                    {/* Top Issue / Year Badge */}
+                    <div className="relative z-10 flex items-center justify-between pl-2">
+                      <span className="rounded-full bg-white/20 border border-white/25 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider tabular-nums">
+                        {issue.issueNumber.toUpperCase()} ·{" "}
+                        {issue.monthEn.slice(0, 3).toUpperCase()} {issue.year}
+                      </span>
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-white/85">
+                        ICS Digest
+                      </span>
+                    </div>
+
+                    {/* Clean Bold Centered Title */}
+                    <div className="relative z-10 text-center my-3 pl-2">
+                      <h3 className="text-2xl font-extrabold tracking-tight leading-none">
+                        {issue.monthEn} {issue.year}
+                      </h3>
+                      <p className="mt-1.5 font-hindi text-xs font-semibold text-white/90">
+                        {issue.monthHi} {issue.year} · मासिक संकलन
+                      </p>
+                    </div>
+
+                    {/* Bottom Bilingual Tag */}
+                    <div className="relative z-10 flex items-center justify-center pl-2">
+                      <span className="rounded-full bg-[#0F2940]/25 border border-white/20 px-3 py-0.5 text-[11px] font-semibold">
+                        {issue.languageTag}
+                      </span>
+                    </div>
                   </div>
-                  <h3 className="mt-3 text-2xl font-extrabold tracking-tight">
-                    {issue.monthEn} {issue.year}
-                  </h3>
-                  <p className="mt-0.5 font-hindi text-sm font-semibold text-white/95">
-                    {issue.monthHi} {issue.year} — मासिक संकलन
-                  </p>
                 </div>
 
                 {/* Metadata + Actions */}
@@ -156,7 +194,7 @@ export function ResourcesShelf({ onNotify }: ResourcesShelfProps) {
         </div>
       </section>
 
-      {/* E-Books और Notes (4-Column Grid) */}
+      {/* E-Books और Notes (Printed Booklet Covers) */}
       <section id="ebooks" aria-labelledby="ebooks-heading" className="py-12 sm:py-16">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <h2
@@ -174,29 +212,49 @@ export function ResourcesShelf({ onNotify }: ResourcesShelfProps) {
                   key={book.id}
                   whileHover={{ y: -3 }}
                   transition={{ duration: 0.2 }}
-                  className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden shadow-xs hover:shadow-md transition-shadow flex flex-col justify-between"
+                  className="group rounded-2xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden sky-shadow sky-shadow-hover hover:border-[var(--sky)] transition-all flex flex-col justify-between"
                 >
-                  {/* Sky-Blue Typographic Cover Header */}
-                  <div className="bg-[var(--surface-soft)] border-b border-[var(--border)] px-5 py-4 flex items-center justify-between">
-                    <span className="rounded-full bg-[var(--surface)] border border-[var(--border)] px-3 py-1 text-xs font-extrabold text-[var(--primary)]">
-                      {book.subjectTag}
-                    </span>
-                    <div className="h-9 w-9 rounded-full bg-[var(--surface)] border border-[var(--border)] flex items-center justify-center text-[var(--primary)]">
-                      <IconComp className="h-4 w-4" strokeWidth={1.75} />
+                  {/* Printed Booklet Cover */}
+                  <div className="p-3.5 pb-0">
+                    <div
+                      className={`relative overflow-hidden rounded-xl bg-gradient-to-br ${EBOOK_COVER_GRADIENT[book.accentTone]} text-white p-4 min-h-[144px] flex flex-col justify-between transition-transform duration-300 group-hover:scale-[1.02]`}
+                    >
+                      <div
+                        className="pointer-events-none absolute inset-y-0 left-0 w-2.5 bg-gradient-to-r from-black/20 via-white/15 to-transparent border-r border-white/15"
+                        aria-hidden="true"
+                      />
+                      <div
+                        className="pointer-events-none absolute inset-0 booklet-linework"
+                        aria-hidden="true"
+                      />
+
+                      <div className="relative z-10 flex items-center justify-between pl-1.5">
+                        <span className="rounded-full bg-white/20 border border-white/25 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider">
+                          {book.subjectTag}
+                        </span>
+                        <IconComp className="h-4 w-4 text-white/90" strokeWidth={1.75} />
+                      </div>
+
+                      <div className="relative z-10 text-center my-2 pl-1.5">
+                        <h3 className="text-base font-extrabold leading-snug">
+                          {book.titleEn}
+                        </h3>
+                      </div>
+
+                      <div className="relative z-10 flex items-center justify-center pl-1.5">
+                        <span className="rounded-full bg-[#0F2940]/25 border border-white/20 px-2.5 py-0.5 text-[10px] font-semibold">
+                          Hindi + English
+                        </span>
+                      </div>
                     </div>
                   </div>
 
-                  <div className="p-5 flex-1 flex flex-col justify-between">
-                    <div>
-                      <h3 className="text-base font-extrabold text-[var(--ink)] leading-snug">
-                        {book.titleEn}
-                      </h3>
-                      <p className="mt-1.5 text-xs text-[var(--muted)] leading-relaxed">
-                        {book.subtitle}
-                      </p>
-                    </div>
+                  <div className="p-4 pt-3.5 flex-1 flex flex-col justify-between">
+                    <p className="text-xs text-[var(--muted)] leading-relaxed">
+                      {book.subtitle}
+                    </p>
 
-                    <div className="mt-5 pt-3 border-t border-[var(--border)] flex items-center justify-between gap-2">
+                    <div className="mt-4 pt-3 border-t border-[var(--border)] flex items-center justify-between gap-2">
                       <span className="text-xs font-semibold text-[var(--muted)] tabular-nums">
                         {book.pages} Pages
                       </span>
