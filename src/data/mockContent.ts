@@ -1,0 +1,644 @@
+/**
+ * Inspire Current Study — Structured Preview Data
+ * ---------------------------------------------------------------------------
+ * Architecture Note (Production Phase):
+ * Every exported array/type below maps 1-to-1 to a future MongoDB collection
+ * and Next.js App Router API route / Server Component query:
+ *   - CURRENT_AFFAIRS  -> /api/articles   (MongoDB: `articles` collection)
+ *   - MONTHLY_PDFS     -> /api/pdfs       (MongoDB: `monthly_pdfs` + S3/R2)
+ *   - EBOOKS           -> /api/ebooks     (MongoDB: `ebooks` + S3/R2)
+ *   - VIDEO_CLASSES    -> /api/videos     (MongoDB: `videos` + YouTube IDs)
+ *   - DAILY_QUIZ       -> /api/quiz/daily (MongoDB: `quizzes`)
+ *   - EXAM_CALENDAR    -> /api/exams      (MongoDB: `exam_calendar`)
+ * ---------------------------------------------------------------------------
+ */
+
+export type Language = "hi" | "en";
+
+export type NewsCategory =
+  | "All"
+  | "National"
+  | "Economy"
+  | "MP Special"
+  | "Science"
+  | "Sports"
+  | "International";
+
+export interface CurrentAffairArticle {
+  id: string;
+  slug: string;
+  category: Exclude<NewsCategory, "All">;
+  dateLabelHi: string;
+  dateLabelEn: string;
+  readingTimeMin: number;
+  headlineHi: string;
+  headlineEn: string;
+  summaryHi: string;
+  summaryEn: string;
+  bulletPointsHi: string[];
+  bulletPointsEn: string[];
+  examKeyPointHi: string;
+  examKeyPointEn: string;
+  relevantExams: string[];
+  isTopBriefing?: boolean;
+  briefingOrder?: number;
+}
+
+export interface MonthlyPdfIssue {
+  id: string;
+  monthEn: string;
+  monthHi: string;
+  year: string;
+  issueNumber: string;
+  languageTag: string;
+  pages: number;
+  fileSize: string;
+  topics: string[];
+  topicsHi: string[];
+}
+
+export interface EbookItem {
+  id: string;
+  subjectTag: string;
+  titleHi: string;
+  titleEn: string;
+  subtitle: string;
+  pages: number;
+  formatLabel: string;
+  accentTone: "sky" | "indigo" | "amber" | "emerald";
+  iconKey: "globe" | "landmark" | "map-pin" | "calculator";
+}
+
+export interface VideoChapter {
+  time: string;
+  labelHi: string;
+  labelEn: string;
+}
+
+export interface VideoClassItem {
+  id: string;
+  titleHi: string;
+  titleEn: string;
+  tag: string;
+  language: string;
+  duration: string;
+  publishedLabel: string;
+  instructor: string;
+  descriptionHi: string;
+  descriptionEn: string;
+  chapters: VideoChapter[];
+}
+
+export interface QuizQuestion {
+  id: string;
+  topicTag: string;
+  questionHi: string;
+  questionEn: string;
+  options: {
+    hi: string;
+    en: string;
+  }[];
+  correctIndex: number;
+  explanationHi: string;
+  explanationEn: string;
+}
+
+export interface ExamCalendarEntry {
+  id: string;
+  examName: string;
+  conductingBody: string;
+  status: "Open" | "Notification Soon" | "Upcoming";
+  statusHi: string;
+  expectedDate: string;
+  categoryTag: string;
+}
+
+export const TICKER_ALERTS = [
+  {
+    id: "t1",
+    textHi: "MPPSC Prelims 2026: Exam Calendar Updated",
+    textEn: "MPPSC Prelims 2026: Exam Calendar Updated",
+  },
+  {
+    id: "t2",
+    textHi: "SSC CGL Tier 1: Monthly Revision PDF Now Available",
+    textEn: "SSC CGL Tier 1: Monthly Revision PDF Now Available",
+  },
+  {
+    id: "t3",
+    textHi: "Daily Current Affairs — 20 दिसंबर 2026 Edition Live",
+    textEn: "Daily Current Affairs — 20 December 2026 Edition Live",
+  },
+  {
+    id: "t4",
+    textHi: "MP Police Constable: New Exam Pattern & GK Notes Added",
+    textEn: "MP Police Constable: New Exam Pattern & GK Notes Added",
+  },
+];
+
+export const NEWS_CATEGORIES: NewsCategory[] = [
+  "All",
+  "National",
+  "Economy",
+  "MP Special",
+  "Science",
+  "Sports",
+  "International",
+];
+
+export const CURRENT_AFFAIRS: CurrentAffairArticle[] = [
+  {
+    id: "ca-01",
+    slug: "central-higher-education-scholarship-scheme",
+    category: "National",
+    dateLabelHi: "आज · 20 दिसं",
+    dateLabelEn: "Today · Dec 20",
+    readingTimeMin: 3,
+    headlineHi: "केंद्र सरकार ने नई उच्च शिक्षा छात्रवृत्ति योजना की घोषणा की",
+    headlineEn: "Central Government Announces New Higher Education Scholarship Scheme",
+    summaryHi:
+      "उच्च शिक्षा में मेधावी और आर्थिक रूप से कमजोर वर्ग के छात्रों को सीधा वित्तीय सहयोग देने के लिए 'पीएम-विद्यालक्ष्मी उन्नत छात्रवृत्ति' का विस्तार किया गया है।",
+    summaryEn:
+      "To provide direct financial assistance to meritorious and economically weaker students in higher education, the Centre has expanded the PM-Vidyalaxmi Scholarship framework.",
+    bulletPointsHi: [
+      "योजना का नाम: पीएम-विद्यालक्ष्मी उन्नत छात्रवृत्ति (शिक्षा मंत्रालय के अंतर्गत)।",
+      "लक्ष्य समूह: ₹8 लाख से कम वार्षिक पारिवारिक आय वाले स्नातक एवं स्नातकोत्तर छात्र।",
+      "बजट व लाभ: ₹3,600 करोड़ का प्रावधान; ट्यूशन फीस और डिजिटल अध्ययन सामग्री पर सीधी DBT सहायता।",
+      "पात्रता: NIRF रैंकिंग के शीर्ष 860 उच्च शिक्षण संस्थानों में प्रवेश लेने वाले विद्यार्थी।",
+    ],
+    bulletPointsEn: [
+      "Scheme Name: PM-Vidyalaxmi Unnat Scholarship under the Ministry of Education.",
+      "Target Group: Undergraduate and postgraduate students with annual family income below ₹8 lakh.",
+      "Outlay & Benefit: ₹3,600 crore allocation offering direct DBT support for tuition and digital learning tools.",
+      "Eligibility: Students admitted across top 860 NIRF-ranked higher education institutions.",
+    ],
+    examKeyPointHi:
+      "SSC व MPPSC के लिए याद रखें: यह योजना शिक्षा मंत्रालय द्वारा संचालित है और इसमें 100% DBT (Direct Benefit Transfer) प्रणाली लागू होगी।",
+    examKeyPointEn:
+      "Exam Key Point: Operated by the Ministry of Education with 100% Direct Benefit Transfer (DBT) linked to NIRF-ranked institutions.",
+    relevantExams: ["SSC CGL", "MPPSC Prelims", "Railway NTPC"],
+    isTopBriefing: true,
+    briefingOrder: 1,
+  },
+  {
+    id: "ca-02",
+    slug: "rbi-monetary-policy-review-repo-rate",
+    category: "Economy",
+    dateLabelHi: "आज · 20 दिसं",
+    dateLabelEn: "Today · Dec 20",
+    readingTimeMin: 2,
+    headlineHi: "RBI मौद्रिक नीति समीक्षा: रेपो रेट और महंगाई के मुख्य बिंदु",
+    headlineEn: "RBI Monetary Policy Review: Repo Rate & Inflation Outlook Highlights",
+    summaryHi:
+      "भारतीय रिज़र्व बैंक की मौद्रिक नीति समिति (MPC) ने मुद्रास्फीति को 4% के लक्ष्य के भीतर रखते हुए विकास दर को गति देने का संतुलित रुख अपनाया है।",
+    summaryEn:
+      "The RBI's Monetary Policy Committee (MPC) maintained a calibrated stance, balancing GDP growth momentum while keeping CPI inflation anchored near the 4% target.",
+    bulletPointsHi: [
+      "रेपो रेट (Repo Rate): वह दर जिस पर RBI वाणिज्यिक बैंकों को अल्पकालिक ऋण देता है — 6.50% पर स्थिर।",
+      "CPI मुद्रास्फीति अनुमान: वित्त वर्ष के लिए खुदरा महंगाई दर 4.5% के आसपास रहने का अनुमान।",
+      "UPI लाइट वॉलेट सीमा: डिजिटल भुगतान को बढ़ावा देने के लिए प्रति लेनदेन सीमा में बढ़ोतरी।",
+    ],
+    bulletPointsEn: [
+      "Repo Rate: The rate at which RBI lends short-term funds to commercial banks — held steady at 6.50%.",
+      "CPI Inflation Projection: Retail inflation projected around 4.5% for the current fiscal.",
+      "UPI Lite Limit: Enhanced per-transaction cap to accelerate offline-friendly small-value digital payments.",
+    ],
+    examKeyPointHi:
+      "Banking & SSC प्रश्न: मौद्रिक नीति समिति (MPC) में कुल 6 सदस्य होते हैं (3 RBI से + 3 केंद्र सरकार द्वारा नामित) और इसकी अध्यक्षता RBI गवर्नर करते हैं।",
+    examKeyPointEn:
+      "Exam Key Point: The Monetary Policy Committee (MPC) has 6 members (3 RBI + 3 Govt nominees) and is chaired by the RBI Governor.",
+    relevantExams: ["SSC CGL", "Railway NTPC", "MPPSC Prelims"],
+    isTopBriefing: true,
+    briefingOrder: 2,
+  },
+  {
+    id: "ca-03",
+    slug: "mp-new-recruitment-process-exam-pattern-update",
+    category: "MP Special",
+    dateLabelHi: "2 दिन पहले",
+    dateLabelEn: "2 days ago",
+    readingTimeMin: 3,
+    headlineHi: "मध्य प्रदेश में नई भर्ती प्रक्रिया और परीक्षा पैटर्न अपडेट",
+    headlineEn: "Madhya Pradesh Announces Updated Recruitment Process & Exam Pattern",
+    summaryHi:
+      "मध्य प्रदेश कर्मचारी चयन मंडल (MPESB) और MPPSC ने राज्य स्तरीय भर्तियों में पारदर्शिता व तेज़ परिणाम के लिए नॉर्मलाइज़ेशन और डिजिटल वेरिफिकेशन नियम अपडेट किए हैं।",
+    summaryEn:
+      "MPESB and MPPSC have revised normalization and digital document verification norms to ensure faster, transparent state-level recruitments.",
+    bulletPointsHi: [
+      "पात्रता हाइलाइट्स: MP Police Constable एवं ग्रुप-2 सब-ग्रुप-4 के लिए आयु सीमा गणना 1 जनवरी के आधार पर।",
+      "दस्तावेज़ सत्यापन: DigiLocker और आधार e-KYC के माध्यम से तेज़ वेरिफिकेशन प्रक्रिया।",
+      "राज्य GK वेटेज: प्रारंभिक परीक्षा में मध्य प्रदेश के भूगोल, जनजातीय संस्कृति व योजनाओं पर विशेष फोकस।",
+    ],
+    bulletPointsEn: [
+      "Eligibility Highlights: Age cut-off standardized to January 1 for MP Police Constable and Group-2 Sub-Group-4 drives.",
+      "Digital Verification: Faster document verification integrated with DigiLocker and Aadhaar e-KYC.",
+      "State GK Weightage: Increased focus on MP geography, tribal heritage, and state welfare schemes.",
+    ],
+    examKeyPointHi:
+      "MP Special GK: मध्य प्रदेश में कुल 55 जिले और 10 संभाग हैं — नवीनतम प्रशासनिक इकाइयों से जुड़े प्रश्न MPPSC व MP Police में अक्सर पूछे जाते हैं।",
+    examKeyPointEn:
+      "Exam Key Point: Madhya Pradesh comprises 55 districts across 10 divisions—administrative updates are high-yield for MPPSC & MP Police.",
+    relevantExams: ["MPPSC Prelims", "MP Police Constable"],
+    isTopBriefing: true,
+    briefingOrder: 3,
+  },
+  {
+    id: "ca-04",
+    slug: "indian-team-historic-series-win",
+    category: "Sports",
+    dateLabelHi: "कल · 19 दिसं",
+    dateLabelEn: "Yesterday · Dec 19",
+    readingTimeMin: 2,
+    headlineHi: "भारतीय टीम की बड़ी जीत, निर्णायक मुकाबले में सीरीज़ पर कब्ज़ा",
+    headlineEn: "Indian Team Clinches Decisive Series Victory with Dominant Display",
+    summaryHi:
+      "मेजबान टीम के खिलाफ अंतिम मुकाबले में भारतीय गेंदबाज़ों और शीर्ष क्रम के शानदार प्रदर्शन से भारत ने 3-1 से सीरीज़ अपने नाम की।",
+    summaryEn:
+      "Powered by disciplined pace bowling and top-order batting, India sealed a 3-1 series victory in the final clash.",
+    bulletPointsHi: [
+      "प्लेयर ऑफ द मैच: निर्णायक मुकाबले में 88* रन और 2 विकेट के लिए ऑलराउंड प्रदर्शन।",
+      "आयोजन स्थल (Venue): नरेंद्र मोदी स्टेडियम, अहमदाबाद (विश्व का सबसे बड़ा क्रिकेट स्टेडियम)।",
+      "सीरीज़ रिकॉर्ड: लगातार 12वीं घरेलू द्विपक्षीय सीरीज़ जीत का नया कीर्तिमान।",
+    ],
+    bulletPointsEn: [
+      "Player of the Match: Match-winning all-round performance with 88* runs and 2 crucial wickets.",
+      "Venue: Narendra Modi Stadium, Ahmedabad (world's largest cricket stadium by seating capacity).",
+      "Series Record: India's 12th consecutive bilateral home series win across formats.",
+    ],
+    examKeyPointHi:
+      "Sports Current Affairs: किसी भी सीरीज़ से परीक्षा में 'Venue', 'Player of the Series' और 'कप्तान' का नाम मुख्य रूप से पूछा जाता है।",
+    examKeyPointEn:
+      "Exam Key Point: Competitive exams frequently test Match Venue, Player of the Series, and milestone records from major bilateral series.",
+    relevantExams: ["SSC CGL", "Railway NTPC", "MP Police Constable"],
+  },
+  {
+    id: "ca-05",
+    slug: "india-bilateral-defence-trade-energy-pact",
+    category: "International",
+    dateLabelHi: "कल · 19 दिसं",
+    dateLabelEn: "Yesterday · Dec 19",
+    readingTimeMin: 3,
+    headlineHi: "भारत और मित्र देश के बीच रक्षा, व्यापार व हरित ऊर्जा पर नया द्विपक्षीय समझौता",
+    headlineEn: "India Signs Strategic Bilateral Pact on Defence, Trade & Clean Energy",
+    summaryHi:
+      "नई दिल्ली में आयोजित शिखर वार्ता के दौरान दोनों देशों ने हिंद-प्रशांत सुरक्षा, डिजिटल पब्लिक इंफ्रास्ट्रक्चर (UPI) और ग्रीन हाइड्रोजन सहयोग पर हस्ताक्षर किए।",
+    summaryEn:
+      "During bilateral summit talks in New Delhi, both nations signed MoUs spanning Indo-Pacific maritime security, UPI interoperability, and green hydrogen.",
+    bulletPointsHi: [
+      "रक्षा स्तंभ: संयुक्त सैन्य अभ्यास और स्वदेशी रक्षा उपकरणों के सह-उत्पादन पर सहमति।",
+      "व्यापार व UPI: सीमा पार त्वरित भुगतान के लिए भारतीय UPI प्रणाली के एकीकरण पर करार।",
+      "ऊर्जा सहयोग: 2030 तक 500 GW नवीकरणीय ऊर्जा लक्ष्य के तहत सौर व ग्रीन हाइड्रोजन निवेश।",
+    ],
+    bulletPointsEn: [
+      "Defence Pillar: Agreement on joint maritime exercises and co-production of defence hardware.",
+      "Trade & UPI: Framework for cross-border instant settlement using India's UPI rail.",
+      "Energy Cooperation: Joint investments in solar and green hydrogen aligned with India's 500 GW 2030 target.",
+    ],
+    examKeyPointHi:
+      "International Relations: भारत का लक्ष्य 2030 तक 500 GW गैर-जीवाश्म ईंधन ऊर्जा क्षमता और 2070 तक 'नेट ज़ीरो' उत्सर्जन प्राप्त करना है।",
+    examKeyPointEn:
+      "Exam Key Point: India targets 500 GW non-fossil energy capacity by 2030 and Net Zero emissions by 2070.",
+    relevantExams: ["MPPSC Prelims", "SSC CGL"],
+  },
+  {
+    id: "ca-06",
+    slug: "isro-new-mission-successful-launch",
+    category: "Science",
+    dateLabelHi: "2 दिन पहले",
+    dateLabelEn: "2 days ago",
+    readingTimeMin: 2,
+    headlineHi: "ISRO का नया पृथ्वी अवलोकन मिशन सफलतापूर्वक कक्षा में स्थापित",
+    headlineEn: "ISRO Successfully Places New Earth Observation Mission into Orbit",
+    summaryHi:
+      "श्रीहरिकोटा के सतीश धवन अंतरिक्ष केंद्र से ISRO ने उन्नत रडार इमेजिंग उपग्रह को सफलतापूर्वक प्रक्षेपित कर कृषि व आपदा प्रबंधन क्षमता को मजबूत किया।",
+    summaryEn:
+      "From Satish Dhawan Space Centre, Sriharikota, ISRO launched an advanced radar imaging satellite to boost agriculture monitoring and disaster response.",
+    bulletPointsHi: [
+      "प्रक्षेपण यान (Launch Vehicle): PSLV-XL रॉकेट द्वारा सटीक प्रक्षेपण।",
+      "कक्षा (Orbit): 510 किमी ऊंचाई वाली सूर्य-तुल्यकालिक ध्रुवीय कक्षा (Sun-Synchronous Polar Orbit)।",
+      "मिशन उद्देश्य: बादलों और रात के समय भी उच्च-रिज़ॉल्यूशन भू-अवलोकन डेटा उपलब्ध कराना।",
+    ],
+    bulletPointsEn: [
+      "Launch Vehicle: Precision lift-off aboard ISRO's workhorse PSLV-XL rocket.",
+      "Orbit: Placed into a 510 km Sun-Synchronous Polar Orbit (SSPO).",
+      "Mission Objective: All-weather, day-and-night high-resolution Earth imaging for agriculture and disaster mapping.",
+    ],
+    examKeyPointHi:
+      "Science & Tech: ISRO की स्थापना 15 अगस्त 1969 को हुई थी और इसका मुख्यालय बेंगलुरु (कर्नाटक) में स्थित है।",
+    examKeyPointEn:
+      "Exam Key Point: ISRO was founded on 15 August 1969 and is headquartered in Bengaluru, Karnataka.",
+    relevantExams: ["SSC CGL", "Railway NTPC", "MPPSC Prelims"],
+  },
+];
+
+export const MONTHLY_PDFS: MonthlyPdfIssue[] = [
+  {
+    id: "pdf-nov-2026",
+    monthEn: "November",
+    monthHi: "नवंबर",
+    year: "2026",
+    issueNumber: "Issue #11",
+    languageTag: "Hindi + English",
+    pages: 68,
+    fileSize: "4.2 MB",
+    topics: [
+      "National Schemes & Cabinet Approvals",
+      "RBI & Union Budget Mid-Year Indicators",
+      "MP State Current Affairs & GI Tags",
+      "Awards, Summits & Sports Championships",
+      "250+ One-Liner Revision MCQs with Answers",
+    ],
+    topicsHi: [
+      "राष्ट्रीय योजनाएं एवं मंत्रिमंडल निर्णय",
+      "RBI मौद्रिक समीक्षा व आर्थिक संकेतक",
+      "मध्य प्रदेश विशेष करेंट अफेयर्स",
+      "पुरस्कार, सम्मेलन एवं खेल प्रतियोगिताएं",
+      "250+ वन-लाइनर एवं अभ्यास MCQ",
+    ],
+  },
+  {
+    id: "pdf-oct-2026",
+    monthEn: "October",
+    monthHi: "अक्टूबर",
+    year: "2026",
+    issueNumber: "Issue #10",
+    languageTag: "Hindi + English",
+    pages: 74,
+    fileSize: "4.8 MB",
+    topics: [
+      "Nobel Prize 2026 Winners & Contributions",
+      "Defence Exercises & ISRO Milestones",
+      "Constitutional Amendments & Polity Digest",
+      "MP Police & SSC CGL Topic-wise Capsules",
+      "300+ Solved Practice Questions",
+    ],
+    topicsHi: [
+      "नोबेल पुरस्कार विजेता एवं प्रमुख योगदान",
+      "सैन्य अभ्यास एवं ISRO के नए मिशन",
+      "संविधान संशोधन एवं राजव्यवस्था सार",
+      "MP Police व SSC CGL विशेष कैप्सूल",
+      "300+ हल सहित अभ्यास प्रश्न",
+    ],
+  },
+  {
+    id: "pdf-sep-2026",
+    monthEn: "September",
+    monthHi: "सितंबर",
+    year: "2026",
+    issueNumber: "Issue #09",
+    languageTag: "Hindi + English",
+    pages: 62,
+    fileSize: "3.9 MB",
+    topics: [
+      "International Summits & Bilateral Agreements",
+      "Important Indexes & India's Global Rank",
+      "Environment, National Parks & Tiger Reserves",
+      "Static GK + History Timeline Revision",
+      "200+ Bilingual Revision Questions",
+    ],
+    topicsHi: [
+      "अंतर्राष्ट्रीय सम्मेलन व द्विपक्षीय समझौते",
+      "प्रमुख सूचकांक एवं भारत की रैंकिंग",
+      "पर्यावरण, राष्ट्रीय उद्यान व बाघ अभयारण्य",
+      "Static GK एवं इतिहास समयरेखा",
+      "200+ द्विभाषी रिवीज़न प्रश्न",
+    ],
+  },
+];
+
+export const EBOOKS: EbookItem[] = [
+  {
+    id: "eb-static-gk",
+    subjectTag: "Static GK",
+    titleHi: "Complete GK Revision Notes",
+    titleEn: "Complete GK Revision Notes",
+    subtitle: "History, Geography, Art & Culture Capsule",
+    pages: 120,
+    formatLabel: "Free PDF",
+    accentTone: "sky",
+    iconKey: "globe",
+  },
+  {
+    id: "eb-polity",
+    subjectTag: "Polity",
+    titleHi: "Laxmikant Short Notes",
+    titleEn: "Laxmikant Short Notes",
+    subtitle: "Articles, Schedules, Amendments & Parliament",
+    pages: 95,
+    formatLabel: "Free PDF",
+    accentTone: "indigo",
+    iconKey: "landmark",
+  },
+  {
+    id: "eb-mp-gk",
+    subjectTag: "MP GK",
+    titleHi: "MP Special Handbook",
+    titleEn: "MP Special Handbook",
+    subtitle: "55 Districts, Rivers, Tribes & State Schemes",
+    pages: 80,
+    formatLabel: "Free PDF",
+    accentTone: "amber",
+    iconKey: "map-pin",
+  },
+  {
+    id: "eb-maths",
+    subjectTag: "Maths",
+    titleHi: "Quantitative Short Tricks",
+    titleEn: "Quantitative Short Tricks",
+    subtitle: "Percentage, Ratio, Time-Work & Trigonometry",
+    pages: 64,
+    formatLabel: "Free PDF",
+    accentTone: "emerald",
+    iconKey: "calculator",
+  },
+];
+
+export const VIDEO_CLASSES: VideoClassItem[] = [
+  {
+    id: "vid-daily-live",
+    titleHi: "Daily Current Affairs Live",
+    titleEn: "Daily Current Affairs Live",
+    tag: "Daily Briefing",
+    language: "Hindi",
+    duration: "25 min",
+    publishedLabel: "Today",
+    instructor: "Inspire Editorial Desk",
+    descriptionHi:
+      "20 दिसंबर 2026 की सभी महत्वपूर्ण राष्ट्रीय, आर्थिक और मध्य प्रदेश विशेष खबरों का परीक्षा-केंद्रित विश्लेषण व 10 त्वरित MCQ।",
+    descriptionEn:
+      "Exam-focused breakdown of December 20 national, economic, and MP state news with 10 rapid-fire revision MCQs.",
+    chapters: [
+      { time: "00:00", labelHi: "Intro & Exam Alert", labelEn: "Intro & Exam Alert" },
+      { time: "04:15", labelHi: "Top National News", labelEn: "Top National News" },
+      { time: "10:40", labelHi: "RBI & Economy Brief", labelEn: "RBI & Economy Brief" },
+      { time: "14:30", labelHi: "MCQ Practice", labelEn: "MCQ Practice" },
+    ],
+  },
+  {
+    id: "vid-weekly-marathon",
+    titleHi: "Weekly Revision Marathon",
+    titleEn: "Weekly Revision Marathon",
+    tag: "Marathon",
+    language: "Hindi",
+    duration: "42 min",
+    publishedLabel: "This Week",
+    instructor: "Inspire Editorial Desk",
+    descriptionHi:
+      "पूरे सप्ताह के 50 सबसे महत्वपूर्ण करेंट अफेयर्स प्रश्नों का तेज़ रिवीज़न — SSC CGL और Railway NTPC के लिए विशेष।",
+    descriptionEn:
+      "Rapid weekly revision of the top 50 high-yield current affairs questions tailored for SSC CGL and Railway NTPC.",
+    chapters: [
+      { time: "00:00", labelHi: "Week Overview", labelEn: "Week Overview" },
+      { time: "08:20", labelHi: "Schemes & Appointments", labelEn: "Schemes & Appointments" },
+      { time: "21:10", labelHi: "Science, Defence & Sports", labelEn: "Science, Defence & Sports" },
+      { time: "34:00", labelHi: "Rapid Fire Round", labelEn: "Rapid Fire Round" },
+    ],
+  },
+  {
+    id: "vid-static-gk",
+    titleHi: "Static GK Memory Tricks",
+    titleEn: "Static GK Memory Tricks",
+    tag: "Popular",
+    language: "Hindi",
+    duration: "18 min",
+    publishedLabel: "Popular",
+    instructor: "Inspire Editorial Desk",
+    descriptionHi:
+      "संविधान की अनुसूचियां, राष्ट्रीय उद्यान और प्रमुख दर्रे याद रखने की आसान व सटीक मेमोरी ट्रिक्स।",
+    descriptionEn:
+      "Structured memory hooks to recall Constitutional Schedules, National Parks, and Mountain Passes without rote stress.",
+    chapters: [
+      { time: "00:00", labelHi: "Intro & Memory Map", labelEn: "Intro & Memory Map" },
+      { time: "03:45", labelHi: "12 Schedules Trick", labelEn: "12 Schedules Trick" },
+      { time: "11:20", labelHi: "MP National Parks", labelEn: "MP National Parks" },
+      { time: "15:10", labelHi: "Quick PYQ Check", labelEn: "Quick PYQ Check" },
+    ],
+  },
+];
+
+export const DAILY_QUIZ: QuizQuestion[] = [
+  {
+    id: "q1",
+    topicTag: "Indian Polity",
+    questionHi: "भारत के राष्ट्रपति का चुनाव कौन करता है?",
+    questionEn: "Who elects the President of India?",
+    options: [
+      { hi: "केवल लोकसभा के सदस्य", en: "Only Lok Sabha members" },
+      { hi: "निर्वाचक मंडल (Electoral College)", en: "Electoral College" },
+      { hi: "प्रधानमंत्री एवं मंत्रिपरिषद", en: "Prime Minister & Council of Ministers" },
+      { hi: "सर्वोच्च न्यायालय के न्यायाधीश", en: "Supreme Court Judges" },
+    ],
+    correctIndex: 1,
+    explanationHi:
+      "अनुच्छेद 54 के अनुसार राष्ट्रपति का चुनाव संसद के दोनों सदनों और राज्यों की विधानसभाओं के निर्वाचित सदस्यों से बने निर्वाचक मंडल द्वारा होता है।",
+    explanationEn:
+      "Under Article 54, the President is elected by an Electoral College comprising elected members of both Houses of Parliament and State Legislative Assemblies.",
+  },
+  {
+    id: "q2",
+    topicTag: "Science & Space",
+    questionHi: "ISRO (भारतीय अंतरिक्ष अनुसंधान संगठन) का मुख्यालय कहाँ स्थित है?",
+    questionEn: "Where is the headquarters of ISRO located?",
+    options: [
+      { hi: "नई दिल्ली", en: "New Delhi" },
+      { hi: "श्रीहरिकोटा", en: "Sriharikota" },
+      { hi: "बेंगलुरु", en: "Bengaluru" },
+      { hi: "अहमदाबाद", en: "Ahmedabad" },
+    ],
+    correctIndex: 2,
+    explanationHi:
+      "ISRO का मुख्यालय बेंगलुरु (कर्नाटक) में स्थित है, जबकि इसका प्रमुख प्रक्षेपण केंद्र श्रीहरिकोटा (आंध्र प्रदेश) में है।",
+    explanationEn:
+      "ISRO is headquartered in Bengaluru (Karnataka), while its primary launchport Satish Dhawan Space Centre is in Sriharikota.",
+  },
+  {
+    id: "q3",
+    topicTag: "Indian Economy",
+    questionHi: "भारतीय रिज़र्व बैंक (RBI) की स्थापना कब हुई थी?",
+    questionEn: "When was the Reserve Bank of India (RBI) established?",
+    options: [
+      { hi: "1935", en: "1935" },
+      { hi: "1947", en: "1947" },
+      { hi: "1949", en: "1949" },
+      { hi: "1951", en: "1951" },
+    ],
+    correctIndex: 0,
+    explanationHi:
+      "RBI की स्थापना हिल्टन यंग कमीशन की सिफारिश पर RBI अधिनियम 1934 के तहत 1 अप्रैल 1935 को हुई थी (राष्ट्रीयकरण: 1949)।",
+    explanationEn:
+      "RBI was established on 1 April 1935 under the RBI Act, 1934 (Hilton Young Commission), and nationalized in 1949.",
+  },
+  {
+    id: "q4",
+    topicTag: "MP Special GK",
+    questionHi: "मध्य प्रदेश का सबसे बड़ा राष्ट्रीय उद्यान कौन सा है?",
+    questionEn: "Which is the largest National Park in Madhya Pradesh?",
+    options: [
+      { hi: "बांधवगढ़ राष्ट्रीय उद्यान", en: "Bandhavgarh National Park" },
+      { hi: "पेंच राष्ट्रीय उद्यान", en: "Pench National Park" },
+      { hi: "कान्हा राष्ट्रीय उद्यान", en: "Kanha National Park" },
+      { hi: "पन्ना राष्ट्रीय उद्यान", en: "Panna National Park" },
+    ],
+    correctIndex: 2,
+    explanationHi:
+      "कान्हा किसली राष्ट्रीय उद्यान (मंडला-बालाघाट, ~940 वर्ग किमी) मध्य प्रदेश का सबसे बड़ा राष्ट्रीय उद्यान है और बारहसिंगा के लिए प्रसिद्ध है।",
+    explanationEn:
+      "Kanha National Park (~940 sq km in Mandla-Balaghat) is Madhya Pradesh's largest national park, renowned for the Barasingha.",
+  },
+  {
+    id: "q5",
+    topicTag: "Indian Constitution",
+    questionHi: "भारतीय संविधान का अनुच्छेद 32 किससे संबंधित है?",
+    questionEn: "Article 32 of the Indian Constitution is related to which right?",
+    options: [
+      { hi: "समानता का अधिकार", en: "Right to Equality" },
+      { hi: "धार्मिक स्वतंत्रता का अधिकार", en: "Right to Freedom of Religion" },
+      { hi: "शिक्षा का अधिकार", en: "Right to Education" },
+      { hi: "संवैधानिक उपचारों का अधिकार", en: "Right to Constitutional Remedies" },
+    ],
+    correctIndex: 3,
+    explanationHi:
+      "अनुच्छेद 32 संवैधानिक उपचारों का अधिकार देता है, जिसे डॉ. भीमराव अंबेडकर ने 'संविधान की आत्मा और हृदय' कहा था।",
+    explanationEn:
+      "Article 32 guarantees the Right to Constitutional Remedies, called the 'Heart and Soul of the Constitution' by Dr. B.R. Ambedkar.",
+  },
+];
+
+export const EXAM_CALENDAR: ExamCalendarEntry[] = [
+  {
+    id: "ex-ssc-cgl",
+    examName: "SSC CGL (Tier 1)",
+    conductingBody: "Staff Selection Commission",
+    status: "Notification Soon",
+    statusHi: "जल्द सूचना",
+    expectedDate: "Q2 2027 (Expected)",
+    categoryTag: "Central Govt",
+  },
+  {
+    id: "ex-mp-police",
+    examName: "MP Police Constable",
+    conductingBody: "MPESB (Bhopal)",
+    status: "Open",
+    statusHi: "आवेदन शुरू",
+    expectedDate: "Jan–Feb 2027 (Tentative)",
+    categoryTag: "MP State",
+  },
+  {
+    id: "ex-rrb-ntpc",
+    examName: "Railway NTPC",
+    conductingBody: "Railway Recruitment Board",
+    status: "Notification Soon",
+    statusHi: "जल्द सूचना",
+    expectedDate: "Q2 2027 (Expected)",
+    categoryTag: "Railways",
+  },
+  {
+    id: "ex-mppsc",
+    examName: "MPPSC Prelims",
+    conductingBody: "MP Public Service Commission",
+    status: "Open",
+    statusHi: "आवेदन शुरू",
+    expectedDate: "Mar 2027 (Tentative)",
+    categoryTag: "MP Civil Services",
+  },
+];
