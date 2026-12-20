@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState, useSyncExternalStore } from "react";
+import Image from "next/image";
 import {
   AnimatePresence,
   motion,
@@ -90,7 +91,6 @@ export function Header({
   const [mobileOpen, setMobileOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const [activeSection, setActiveSection] = useState<string>("today");
-  const [logoError, setLogoError] = useState(false);
   const [liveTimeStr, setLiveTimeStr] = useState<string>("");
 
   const { scrollYProgress } = useScroll();
@@ -197,45 +197,21 @@ export function Header({
           {/* Center: Official Logo + Red/Black/Green Brand Name in Crisp White Pill */}
           <a
             href="#"
-            className="inline-flex items-center gap-2.5 rounded-full bg-white border border-[#D9ECF8] px-3 sm:px-4 py-1 shadow-xs focus:outline-none shrink-0"
+            className="inline-flex items-center gap-2 sm:gap-2.5 rounded-full bg-white border border-[#D9ECF8] px-2.5 sm:px-4 py-1 shadow-xs focus:outline-none shrink-0"
           >
-            {!logoError ? (
-              /* eslint-disable-next-line @next/next/no-img-element */
-              <img
+            <span className="h-8 w-8 sm:h-9 sm:w-9 shrink-0 rounded-full overflow-hidden bg-white flex items-center justify-center">
+              <Image
                 src="/logo.png"
                 alt="Inspire Current Study Logo"
-                width={32}
-                height={32}
-                onError={() => setLogoError(true)}
-                className="h-7 w-7 sm:h-8 sm:w-8 rounded-full object-cover border border-[#D9ECF8]"
+                width={36}
+                height={36}
+                priority
+                className="h-full w-full object-contain"
               />
-            ) : (
-              <svg
-                width="30"
-                height="30"
-                viewBox="0 0 36 36"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-                aria-hidden="true"
-                className="h-7 w-7 sm:h-8 sm:w-8 shrink-0 rounded-full border border-[#D9ECF8] bg-white"
-              >
-                <circle cx="18" cy="18" r="17" fill="#FFFFFF" />
-                <path
-                  d="M18 7L26 11L18 15L10 11L18 7Z"
-                  fill="#0B7FC7"
-                />
-                <circle cx="18" cy="18" r="3.2" fill="#111827" />
-                <path
-                  d="M10.5 26C12.5 23.2 15.2 22 18 22C20.8 22 23.5 23.2 25.5 26"
-                  stroke="#1B7A2C"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                />
-              </svg>
-            )}
+            </span>
 
             <div className="flex flex-col leading-none">
-              <span className="text-sm sm:text-base font-extrabold tracking-tight whitespace-nowrap">
+              <span className="text-[13px] sm:text-base font-extrabold tracking-tight whitespace-nowrap">
                 <span className="text-[#E53935]">Inspire</span>{" "}
                 <span className="text-[#111827]">Current</span>{" "}
                 <span className="text-[#1B7A2C]">Study</span>
