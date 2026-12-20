@@ -168,24 +168,26 @@ export function ResourcesShelf({ onNotify }: ResourcesShelfProps) {
                   </div>
 
                   <div className="flex items-center gap-2.5">
-                    <button
+                    <motion.button
                       type="button"
+                      whileTap={{ scale: 0.96 }}
                       onClick={() => setPreviewIssue(issue)}
                       className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs font-bold text-[var(--ink)] hover:border-[var(--sky)] transition-colors"
                     >
                       <Eye className="h-3.5 w-3.5" strokeWidth={1.75} />
                       Topics
-                    </button>
-                    <button
+                    </motion.button>
+                    <motion.button
                       type="button"
+                      whileTap={{ scale: 0.96 }}
                       onClick={() =>
                         handleDownload(`${issue.monthEn} ${issue.year}`)
                       }
-                      className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] px-3 py-2 text-xs font-bold text-white transition-colors"
+                      className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] px-3 py-2 text-xs font-bold text-white btn-primary-tactile transition-colors"
                     >
                       <Download className="h-3.5 w-3.5" strokeWidth={1.75} />
                       Download PDF
-                    </button>
+                    </motion.button>
                   </div>
                 </div>
               </motion.article>
@@ -258,14 +260,15 @@ export function ResourcesShelf({ onNotify }: ResourcesShelfProps) {
                       <span className="text-xs font-semibold text-[var(--muted)] tabular-nums">
                         {book.pages} Pages
                       </span>
-                      <button
+                      <motion.button
                         type="button"
+                        whileTap={{ scale: 0.96 }}
                         onClick={() => handleDownload(book.titleEn)}
-                        className="inline-flex items-center gap-1.5 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] px-3.5 py-1.5 text-xs font-bold text-white transition-colors"
+                        className="inline-flex items-center gap-1.5 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] px-3.5 py-1.5 text-xs font-bold text-white btn-primary-tactile transition-colors"
                       >
                         <Download className="h-3.5 w-3.5" strokeWidth={1.75} />
                         Download PDF
-                      </button>
+                      </motion.button>
                     </div>
                   </div>
                 </motion.article>

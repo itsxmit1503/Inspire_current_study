@@ -55,6 +55,16 @@ body {
   overflow-x: clip;
 }
 
+body {
+  padding-bottom: 4.25rem;
+}
+
+@media (min-width: 768px) {
+  body {
+    padding-bottom: 0;
+  }
+}
+
 .font-hindi {
   font-family: var(--font-devanagari), var(--font-jakarta), system-ui, sans-serif;
 }
@@ -103,7 +113,7 @@ html.dark .hero-sky-gradient {
 
 .sky-shadow-hover:hover {
   box-shadow:
-    0 14px 30px -6px rgba(11, 127, 199, 0.2),
+    0 14px 30px -6px rgba(11, 127, 199, 0.22),
     0 4px 10px rgba(11, 42, 63, 0.06);
 }
 
@@ -111,6 +121,58 @@ html.dark .sky-shadow {
   box-shadow:
     0 8px 24px -6px rgba(0, 0, 0, 0.35),
     0 2px 6px rgba(0, 0, 0, 0.2);
+}
+
+/* Tactile primary button highlight */
+.btn-primary-tactile {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 6px 16px -4px rgba(11, 127, 199, 0.28);
+}
+
+/* Dual Moving Headlines (GPU-only translate3d) */
+@keyframes ics-marquee-left {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes ics-marquee-right {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-marquee-left {
+  display: flex;
+  width: max-content;
+  animation: ics-marquee-left 34s linear infinite;
+}
+
+.animate-marquee-right {
+  display: flex;
+  width: max-content;
+  animation: ics-marquee-right 42s linear infinite;
+}
+
+.marquee-wrap:hover .animate-marquee-left,
+.marquee-wrap:hover .animate-marquee-right,
+.marquee-wrap:focus-within .animate-marquee-left,
+.marquee-wrap:focus-within .animate-marquee-right {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee-left,
+  .animate-marquee-right {
+    animation: none;
+  }
 }
 
 /* Native <dialog> scroll containment */

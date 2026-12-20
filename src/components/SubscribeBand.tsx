@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
-import { CheckCircle2 } from "lucide-react";
+import { motion } from "framer-motion";
+import { ArrowRight, CheckCircle2 } from "lucide-react";
 
 interface SubscribeBandProps {
   onNotify: (message: string, tone?: "info" | "success") => void;
@@ -69,12 +70,17 @@ export function SubscribeBand({ onNotify }: SubscribeBandProps) {
                   placeholder="WhatsApp नंबर या ईमेल दर्ज करें..."
                   className="flex-1 rounded-full border border-[var(--border)] bg-[var(--bg)] px-4 py-2.5 text-sm text-[var(--ink)] placeholder:text-[var(--muted)] focus:border-[var(--sky)] focus:outline-none"
                 />
-                <button
+                <motion.button
                   type="submit"
-                  className="rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] px-6 py-2.5 text-sm font-bold text-white transition-colors shrink-0"
+                  whileTap={{ scale: 0.96 }}
+                  className="group inline-flex items-center justify-center gap-1.5 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] px-6 py-2.5 text-sm font-bold text-white btn-primary-tactile transition-colors shrink-0"
                 >
-                  Subscribe
-                </button>
+                  <span>Subscribe</span>
+                  <ArrowRight
+                    className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5"
+                    strokeWidth={2}
+                  />
+                </motion.button>
               </div>
               {error && (
                 <p className="mt-2 text-xs font-medium text-[var(--danger)]">

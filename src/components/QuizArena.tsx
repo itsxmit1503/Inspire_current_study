@@ -215,14 +215,18 @@ export function QuizArena() {
                   <p className="font-hindi text-xs sm:text-sm text-[var(--ink)] leading-[1.7] bg-[var(--surface-soft)] border-l-[3px] border-l-[var(--primary)] rounded-r-xl px-3.5 py-2.5">
                     {currentQ.explanationHi}
                   </p>
-                  <button
+                  <motion.button
                     type="button"
+                    whileTap={{ scale: 0.96 }}
                     onClick={handleNext}
-                    className="shrink-0 inline-flex items-center justify-center gap-1.5 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] px-5 py-2.5 text-xs font-bold text-white transition-colors"
+                    className="group shrink-0 inline-flex items-center justify-center gap-1.5 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] px-5 py-2.5 text-xs font-bold text-white btn-primary-tactile transition-colors"
                   >
                     {currentIndex + 1 >= total ? "परिणाम देखें" : "Next"}
-                    <ArrowRight className="h-3.5 w-3.5" strokeWidth={2} />
-                  </button>
+                    <ArrowRight
+                      className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
+                      strokeWidth={2}
+                    />
+                  </motion.button>
                 </motion.div>
               )}
             </div>
@@ -276,14 +280,15 @@ export function QuizArena() {
                   : "अच्छा प्रयास! आज की करेंट अफेयर्स एक बार फिर दोहराएं।"}
               </p>
 
-              <button
+              <motion.button
                 type="button"
+                whileTap={{ scale: 0.96 }}
                 onClick={handleRetry}
-                className="mt-6 inline-flex items-center gap-2 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] px-6 py-2.5 text-xs font-bold text-white transition-colors"
+                className="mt-6 inline-flex items-center gap-2 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] px-6 py-2.5 text-xs font-bold text-white btn-primary-tactile transition-colors"
               >
                 <RotateCcw className="h-3.5 w-3.5" strokeWidth={2} />
                 Retry Quiz
-              </button>
+              </motion.button>
             </div>
           )}
         </div>

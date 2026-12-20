@@ -3,7 +3,9 @@
 import React, { useCallback, useState, useSyncExternalStore } from "react";
 import { MotionConfig } from "framer-motion";
 import { CurrentAffairArticle, VideoClassItem } from "@/data/mockContent";
+import { TopLiveTicker, BottomExamStrip } from "@/components/DualMarquee";
 import { Header } from "@/components/Header";
+import { MobileBottomNav } from "@/components/MobileBottomNav";
 import { Hero } from "@/components/Hero";
 import { NewsSection } from "@/components/NewsSection";
 import { ReaderDrawer } from "@/components/ReaderDrawer";
@@ -124,6 +126,7 @@ export default function HomePage() {
   return (
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen flex flex-col bg-[var(--bg)] text-[var(--ink)]">
+        <TopLiveTicker />
         <Header />
 
         <main className="flex-1">
@@ -146,7 +149,9 @@ export default function HomePage() {
           <SubscribeBand onNotify={notify} />
         </main>
 
+        <BottomExamStrip />
         <Footer />
+        <MobileBottomNav />
 
         <ReaderDrawer
           article={activeArticle}

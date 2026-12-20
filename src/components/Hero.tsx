@@ -166,12 +166,18 @@ export function Hero({ onSelectArticle }: HeroProps) {
                   <X className="h-4 w-4" strokeWidth={1.75} />
                 </button>
               )}
-              <button
+              <motion.button
                 type="submit"
-                className="shrink-0 rounded-full bg-[#0B7FC7] hover:bg-[#096AA6] px-5 sm:px-6 py-2.5 text-xs sm:text-sm font-bold text-white transition-colors"
+                whileTap={{ scale: 0.96 }}
+                transition={{ type: "spring", stiffness: 450, damping: 28 }}
+                className="group shrink-0 inline-flex items-center gap-1.5 rounded-full bg-[#0B7FC7] hover:bg-[#096AA6] px-5 sm:px-6 py-2.5 text-xs sm:text-sm font-bold text-white btn-primary-tactile transition-colors"
               >
-                Search
-              </button>
+                <span>Search</span>
+                <ArrowUpRight
+                  className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                  strokeWidth={2}
+                />
+              </motion.button>
             </form>
 
             {/* Real-World Exam Trust Line */}
@@ -281,20 +287,21 @@ export function Hero({ onSelectArticle }: HeroProps) {
               <motion.a
                 key={tile.href}
                 href={tile.href}
-                initial={{ opacity: 0, y: 10 }}
+                initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{
                   duration: 0.35,
                   delay: 0.05 * idx,
                   ease: [0.22, 1, 0.36, 1],
                 }}
-                whileHover={{ y: -3 }}
+                whileHover={{ y: -4 }}
+                whileTap={{ scale: 0.96 }}
                 className={`group flex flex-col items-center justify-center rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-3 py-4 text-center sky-shadow sky-shadow-hover hover:border-[var(--sky)] transition-all ${
                   idx === 4 ? "col-span-2 sm:col-span-1" : ""
                 }`}
               >
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--surface-soft)] text-[var(--primary)] group-hover:scale-110 transition-transform duration-200">
-                  <IconComp className="h-5 w-5" strokeWidth={1.75} />
+                <div className="flex h-[42px] w-[42px] items-center justify-center rounded-xl bg-[#E6F5FE] dark:bg-[var(--surface-soft)] border border-[#CFE8F7] dark:border-[var(--border)] text-[#0B7FC7] dark:text-[var(--primary)] group-hover:bg-[#0B7FC7] group-hover:border-[#0B7FC7] group-hover:text-white group-hover:scale-110 transition-all duration-200">
+                  <IconComp className="h-5 w-5" strokeWidth={2} />
                 </div>
                 <span className="mt-2.5 text-sm font-bold text-[var(--ink)]">
                   {tile.label}

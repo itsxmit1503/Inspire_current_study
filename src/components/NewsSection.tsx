@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import { Bookmark, ChevronRight } from "lucide-react";
 import {
   CURRENT_AFFAIRS,
@@ -54,13 +54,15 @@ export function NewsSection({
             आज की Current Affairs
           </h2>
 
-          <button
+          <motion.button
             type="button"
+            whileTap={{ scale: 0.96 }}
+            transition={{ type: "spring", stiffness: 450, damping: 28 }}
             onClick={() => setShowSavedOnly((prev) => !prev)}
             aria-pressed={showSavedOnly}
             className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold transition-colors ${
               showSavedOnly
-                ? "border-[var(--primary)] bg-[var(--primary)] text-white"
+                ? "border-[var(--primary)] bg-[var(--primary)] text-white btn-primary-tactile"
                 : "border-[var(--border)] bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--sky)]"
             }`}
           >
@@ -70,7 +72,7 @@ export function NewsSection({
               fill={showSavedOnly ? "currentColor" : "none"}
             />
             <span className="tabular-nums">Saved ({bookmarkedIds.length})</span>
-          </button>
+          </motion.button>
         </div>
 
         {/* Clean Sky-Blue / White Pill Filter Tabs */}
@@ -82,10 +84,12 @@ export function NewsSection({
           {FILTER_TABS.map((cat) => {
             const isActive = activeCategory === cat;
             return (
-              <button
+              <motion.button
                 key={cat}
                 role="tab"
                 type="button"
+                whileTap={{ scale: 0.96 }}
+                transition={{ type: "spring", stiffness: 450, damping: 28 }}
                 aria-selected={isActive}
                 onClick={() => setActiveCategory(cat)}
                 className={`relative rounded-full px-4 py-2 text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors ${
@@ -96,111 +100,131 @@ export function NewsSection({
               >
                 {isActive && (
                   <motion.span
-                    layoutId="ca-active-pill"
+                    layoutId="activeCatPill"
                     transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                    className="absolute inset-0 rounded-full bg-[var(--sky)]"
+                    className="absolute inset-0 rounded-full bg-[var(--sky)] btn-primary-tactile"
                   />
                 )}
                 <span className="relative z-10">{cat}</span>
-              </button>
+              </motion.button>
             );
           })}
         </div>
 
-        {/* Uniform, Balanced 3-Column Card Grid */}
+        {/* Uniform 3-Column Grid with Smooth AnimatePresence popLayout */}
         {filteredArticles.length === 0 ? (
-          <div className="mt-8 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-8 text-center">
+          <div className="mt-8 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-8 text-center sky-shadow">
             <p className="text-sm font-semibold text-[var(--ink)]">
               {showSavedOnly
                 ? "अभी कोई लेख सेव (Bookmark) नहीं किया गया है।"
                 : "इस श्रेणी में कोई लेख उपलब्ध नहीं है।"}
             </p>
             {showSavedOnly && (
-              <button
+              <motion.button
                 type="button"
+                whileTap={{ scale: 0.96 }}
                 onClick={() => setShowSavedOnly(false)}
-                className="mt-3 rounded-full bg-[var(--primary)] px-4 py-1.5 text-xs font-bold text-white"
+                className="mt-3 rounded-full bg-[var(--primary)] px-4 py-1.5 text-xs font-bold text-white btn-primary-tactile"
               >
                 सभी खबरें देखें
-              </button>
+              </motion.button>
             )}
           </div>
         ) : (
-          <div className="mt-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {filteredArticles.map((article) => {
-              const isSaved = bookmarkedIds.includes(article.id);
-              return (
-                <motion.article
-                  key={article.id}
-                  whileHover={{ y: -3 }}
-                  transition={{ duration: 0.2 }}
-                  className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sky-shadow sky-shadow-hover hover:border-[var(--sky)] transition-all flex flex-col justify-between"
-                >
-                  <div>
-                    {/* Category Pill on Left + Date on Right */}
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="rounded-full bg-[var(--surface-soft)] px-3 py-1 text-[11px] font-bold text-[var(--primary)]">
-                        {article.category}
-                      </span>
-
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-medium text-[var(--muted)]">
-                          {article.dateLabelHi}
+          <motion.div
+            layout
+            className="mt-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"
+          >
+            <AnimatePresence mode="popLayout">
+              {filteredArticles.map((article) => {
+                const isSaved = bookmarkedIds.includes(article.id);
+                return (
+                  <motion.article
+                    key={article.id}
+                    layout
+                    initial={{ opacity: 0, scale: 0.96 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.96 }}
+                    transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                    whileHover={{ y: -3 }}
+                    className="group rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sky-shadow sky-shadow-hover hover:border-[var(--sky)] transition-colors flex flex-col justify-between"
+                  >
+                    <div>
+                      {/* Category Pill on Left + Date on Right */}
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="rounded-full bg-[var(--surface-soft)] px-3 py-1 text-[11px] font-bold text-[var(--primary)]">
+                          {article.category}
                         </span>
-                        <button
-                          type="button"
-                          onClick={() => onToggleBookmark(article.id)}
-                          aria-label={
-                            isSaved ? "Remove bookmark" : "Save article"
-                          }
-                          aria-pressed={isSaved}
-                          className={`p-1 rounded-full transition-colors ${
-                            isSaved
-                              ? "text-[var(--primary)] bg-[var(--surface-soft)]"
-                              : "text-[var(--muted)] hover:text-[var(--primary)]"
-                          }`}
-                        >
-                          <Bookmark
-                            className="h-4 w-4"
-                            strokeWidth={1.75}
-                            fill={isSaved ? "currentColor" : "none"}
-                          />
-                        </button>
+
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-medium text-[var(--muted)]">
+                            {article.dateLabelHi}
+                          </span>
+                          <motion.button
+                            type="button"
+                            whileTap={{ scale: 0.84 }}
+                            animate={isSaved ? { scale: [1, 1.2, 1] } : undefined}
+                            transition={{
+                              type: "spring",
+                              stiffness: 450,
+                              damping: 22,
+                            }}
+                            onClick={() => onToggleBookmark(article.id)}
+                            aria-label={
+                              isSaved ? "Remove bookmark" : "Save article"
+                            }
+                            aria-pressed={isSaved}
+                            className={`p-1.5 rounded-full transition-colors ${
+                              isSaved
+                                ? "text-[var(--primary)] bg-[var(--surface-soft)]"
+                                : "text-[var(--muted)] hover:text-[var(--primary)]"
+                            }`}
+                          >
+                            <Bookmark
+                              className="h-4 w-4"
+                              strokeWidth={1.75}
+                              fill={isSaved ? "currentColor" : "none"}
+                            />
+                          </motion.button>
+                        </div>
                       </div>
+
+                      {/* Hindi Headline & Short Summary */}
+                      <button
+                        type="button"
+                        onClick={() => onSelectArticle(article)}
+                        className="mt-3.5 block text-left w-full"
+                      >
+                        <h3 className="font-hindi text-base sm:text-lg font-bold text-[var(--ink)] group-hover:text-[var(--primary)] transition-colors leading-snug">
+                          {article.headlineHi}
+                        </h3>
+                        <p className="mt-2 text-sm text-[var(--muted)] leading-relaxed line-clamp-3">
+                          {article.summaryHi}
+                        </p>
+                      </button>
                     </div>
 
-                    {/* Hindi Headline & Short Summary */}
-                    <button
-                      type="button"
-                      onClick={() => onSelectArticle(article)}
-                      className="mt-3.5 block text-left w-full group"
-                    >
-                      <h3 className="font-hindi text-base sm:text-lg font-bold text-[var(--ink)] group-hover:text-[var(--primary)] transition-colors leading-snug">
-                        {article.headlineHi}
-                      </h3>
-                      <p className="mt-2 text-sm text-[var(--muted)] leading-relaxed line-clamp-3">
-                        {article.summaryHi}
-                      </p>
-                    </button>
-                  </div>
-
-                  <div className="mt-4 pt-3 border-t border-[var(--border)] flex items-center justify-between">
-                    <span className="text-xs font-medium text-[var(--muted)] tabular-nums">
-                      {article.readingTimeMin} min read
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => onSelectArticle(article)}
-                      className="inline-flex items-center gap-1 text-xs font-bold text-[var(--primary)] hover:underline"
-                    >
-                      पूरा पढ़ें
-                      <ChevronRight className="h-3.5 w-3.5" strokeWidth={2} />
-                    </button>
-                  </div>
-                </motion.article>
-              );
-            })}
-          </div>
+                    <div className="mt-4 pt-3 border-t border-[var(--border)] flex items-center justify-between">
+                      <span className="text-xs font-medium text-[var(--muted)] tabular-nums">
+                        {article.readingTimeMin} min read
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => onSelectArticle(article)}
+                        className="inline-flex items-center gap-1 text-xs font-bold text-[var(--primary)] hover:underline"
+                      >
+                        <span>पूरा पढ़ें</span>
+                        <ChevronRight
+                          className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
+                          strokeWidth={2}
+                        />
+                      </button>
+                    </div>
+                  </motion.article>
+                );
+              })}
+            </AnimatePresence>
+          </motion.div>
         )}
       </div>
     </section>

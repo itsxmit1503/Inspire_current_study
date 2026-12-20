@@ -151,8 +151,10 @@ export function Header() {
 
         {/* Right Controls */}
         <div className="flex items-center gap-2 shrink-0">
-          <button
+          <motion.button
             type="button"
+            whileTap={{ scale: 0.94 }}
+            transition={{ type: "spring", stiffness: 450, damping: 28 }}
             onClick={handleToggleTheme}
             aria-label={
               theme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode"
@@ -162,22 +164,29 @@ export function Header() {
             }
             className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25 transition-colors"
           >
-            {theme === "dark" ? (
-              <Sun className="h-4 w-4" strokeWidth={1.75} />
-            ) : (
-              <Moon className="h-4 w-4" strokeWidth={1.75} />
-            )}
-          </button>
+            <motion.span
+              animate={{ rotate: theme === "dark" ? 180 : 0 }}
+              transition={{ type: "spring", stiffness: 320, damping: 22 }}
+              className="inline-flex"
+            >
+              {theme === "dark" ? (
+                <Sun className="h-4 w-4" strokeWidth={1.75} />
+              ) : (
+                <Moon className="h-4 w-4" strokeWidth={1.75} />
+              )}
+            </motion.span>
+          </motion.button>
 
-          <button
+          <motion.button
             type="button"
+            whileTap={{ scale: 0.94 }}
             onClick={() => setMobileOpen(true)}
             aria-label="Open navigation menu"
             aria-expanded={mobileOpen}
             className="inline-flex lg:hidden h-9 w-9 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25 transition-colors"
           >
             <Menu className="h-5 w-5" strokeWidth={1.75} />
-          </button>
+          </motion.button>
         </div>
       </div>
 
