@@ -3,9 +3,10 @@
 import React, { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Bookmark, Clock, Lightbulb, Share2, X } from "lucide-react";
-import { CurrentAffairArticle } from "@/data/mockContent";
+import { CurrentAffairArticle, Language } from "@/data/mockContent";
 
 interface ReaderDrawerProps {
+  lang: Language;
   article: CurrentAffairArticle | null;
   onClose: () => void;
   isBookmarked: boolean;
@@ -14,6 +15,7 @@ interface ReaderDrawerProps {
 }
 
 export function ReaderDrawer({
+  lang,
   article,
   onClose,
   isBookmarked,
@@ -155,16 +157,21 @@ export function ReaderDrawer({
               </div>
 
               <p className="font-hindi text-sm sm:text-[15px] leading-[1.75] text-[var(--ink)] border-t border-[var(--border)] pt-4">
-                {article.summaryHi}
+                {lang === "hi" ? article.summaryHi : article.summaryEn}
               </p>
 
               {/* Structured Points */}
               <div>
                 <h3 className="text-xs font-extrabold uppercase tracking-wider text-[var(--muted)]">
-                  मुख्य परीक्षा बिंदु (Key Points)
+                  {lang === "hi"
+                    ? "मुख्य परीक्षा बिंदु (Key Points)"
+                    : "Key Exam Points"}
                 </h3>
                 <ul className="mt-3 space-y-2.5">
-                  {article.bulletPointsHi.map((point, idx) => (
+                  {(lang === "hi"
+                    ? article.bulletPointsHi
+                    : article.bulletPointsEn
+                  ).map((point, idx) => (
                     <li
                       key={idx}
                       className="flex items-start gap-3 rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3.5 font-hindi text-sm text-[var(--ink)] leading-[1.75]"
@@ -185,7 +192,9 @@ export function ReaderDrawer({
                   <span>Exam Key Point</span>
                 </div>
                 <p className="mt-2 font-hindi text-sm font-medium text-[var(--ink)] leading-[1.75]">
-                  {article.examKeyPointHi}
+                  {lang === "hi"
+                    ? article.examKeyPointHi
+                    : article.examKeyPointEn}
                 </p>
               </div>
             </div>

@@ -2,7 +2,11 @@
 
 import React, { useCallback, useState, useSyncExternalStore } from "react";
 import { MotionConfig } from "framer-motion";
-import { CurrentAffairArticle, VideoClassItem } from "@/data/mockContent";
+import {
+  CurrentAffairArticle,
+  Language,
+  VideoClassItem,
+} from "@/data/mockContent";
 import { TopLiveTicker, BottomExamStrip } from "@/components/DualMarquee";
 import { Header } from "@/components/Header";
 import { ScrollSystem } from "@/components/ScrollSystem";
@@ -17,6 +21,7 @@ import { QuizArena } from "@/components/QuizArena";
 import { ExamCalendar } from "@/components/ExamCalendar";
 import { SubscribeBand } from "@/components/SubscribeBand";
 import { Footer } from "@/components/Footer";
+import { LoginModal } from "@/components/LoginModal";
 import { ToastContainer, ToastMessage } from "@/components/Toast";
 
 const BOOKMARKS_KEY = "ics-bookmarked-articles";
@@ -58,6 +63,11 @@ function getServerBookmarksSnapshot(): string[] {
 }
 
 export default function HomePage() {
+  const [lang, setLang] = useState<Language>("hi");
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [loginOpen, setLoginOpen] = useState(false);
+  const [pendingItemLabel, setPendingItemLabel] = useState<string | null>(null);
+
   const bookmarkedIds = useSyncExternalStore(
     subscribeBookmarks,
     getBookmarksSnapshot,
@@ -124,38 +134,77 @@ export default function HomePage() {
     [notify]
   );
 
+  const handleRequireLogin = useCallback((itemLabel: string) => {
+    setPendingItemLabel(itemLabel);
+    setLoginOpen(true);
+  }, []);
+
+  const handleLoginSuccess = useCallback(() => {
+    setIsLoggedIn(true);
+    if (pendingItemLabel) {
+      notify(
+        `Logged in as Guest Preview · "${pendingItemLabel}" ready!`,
+        "success"
+      );
+    } else {
+      notify("Logged in as Guest Preview", "success");
+    }
+    setPendingItemLabel(null);
+  }, [pendingItemLabel, notify]);
+
+  const handleLogout = useCallback(() => {
+    setIsLoggedIn(false);
+    notify("Signed out of Guest Preview.", "info");
+  }, [notify]);
+
   return (
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen flex flex-col bg-[var(--bg)] text-[var(--ink)]">
         <TopLiveTicker />
-        <Header />
+        <Header
+          lang={lang}
+          onToggleLang={() => setLang((prev) => (prev === "hi" ? "en" : "hi"))}
+          isLoggedIn={isLoggedIn}
+          onOpenLogin={() => {
+            setPendingItemLabel(null);
+            setLoginOpen(true);
+          }}
+          onLogout={handleLogout}
+        />
         <ScrollSystem />
 
         <main className="flex-1">
-          <Hero onSelectArticle={setActiveArticle} />
+          <Hero lang={lang} onSelectArticle={setActiveArticle} />
 
           <NewsSection
+            lang={lang}
             bookmarkedIds={bookmarkedIds}
             onToggleBookmark={handleToggleBookmark}
             onSelectArticle={setActiveArticle}
           />
 
-          <ResourcesShelf onNotify={notify} />
+          <ResourcesShelf
+            lang={lang}
+            isLoggedIn={isLoggedIn}
+            onRequireLogin={handleRequireLogin}
+            onNotify={notify}
+          />
 
-          <VideosSection onSelectVideo={setActiveVideo} />
+          <VideosSection lang={lang} onSelectVideo={setActiveVideo} />
 
-          <QuizArena />
+          <QuizArena lang={lang} />
 
-          <ExamCalendar />
+          <ExamCalendar lang={lang} />
 
-          <SubscribeBand onNotify={notify} />
+          <SubscribeBand lang={lang} onNotify={notify} />
         </main>
 
         <BottomExamStrip />
-        <Footer />
+        <Footer lang={lang} />
         <MobileBottomNav />
 
         <ReaderDrawer
+          lang={lang}
           article={activeArticle}
           onClose={() => setActiveArticle(null)}
           isBookmarked={
@@ -170,6 +219,17 @@ export default function HomePage() {
           video={activeVideo}
           onClose={() => setActiveVideo(null)}
           onNotify={notify}
+        />
+
+        <LoginModal
+          open={loginOpen}
+          onClose={() => {
+            setLoginOpen(false);
+            setPendingItemLabel(null);
+          }}
+          lang={lang}
+          pendingItemLabel={pendingItemLabel}
+          onLoginSuccess={handleLoginSuccess}
         />
 
         <ToastContainer toasts={toasts} onDismiss={dismissToast} />

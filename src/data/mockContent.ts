@@ -103,6 +103,25 @@ export interface QuizQuestion {
   explanationEn: string;
 }
 
+export type QualificationLevel =
+  | "8th Pass"
+  | "10th Pass"
+  | "12th Pass"
+  | "ITI Pass"
+  | "Graduate";
+
+export const QUALIFICATION_OPTIONS: {
+  id: QualificationLevel;
+  labelHi: string;
+  labelEn: string;
+}[] = [
+  { id: "8th Pass", labelHi: "8th पास", labelEn: "8th Pass" },
+  { id: "10th Pass", labelHi: "10th पास", labelEn: "10th Pass" },
+  { id: "12th Pass", labelHi: "12th पास", labelEn: "12th Pass" },
+  { id: "ITI Pass", labelHi: "ITI पास", labelEn: "ITI Pass" },
+  { id: "Graduate", labelHi: "ग्रेजुएट", labelEn: "Graduate" },
+];
+
 export interface ExamCalendarEntry {
   id: string;
   examName: string;
@@ -111,6 +130,7 @@ export interface ExamCalendarEntry {
   statusHi: string;
   expectedDate: string;
   categoryTag: string;
+  qualifications: QualificationLevel[];
 }
 
 export const TICKER_ALERTS = [
@@ -613,6 +633,7 @@ export const EXAM_CALENDAR: ExamCalendarEntry[] = [
     statusHi: "जल्द सूचना",
     expectedDate: "Q2 2027 (Expected)",
     categoryTag: "Central Govt",
+    qualifications: ["Graduate"],
   },
   {
     id: "ex-mp-police",
@@ -622,6 +643,7 @@ export const EXAM_CALENDAR: ExamCalendarEntry[] = [
     statusHi: "आवेदन शुरू",
     expectedDate: "Jan–Feb 2027 (Tentative)",
     categoryTag: "MP State",
+    qualifications: ["8th Pass", "10th Pass", "12th Pass"],
   },
   {
     id: "ex-rrb-ntpc",
@@ -631,6 +653,7 @@ export const EXAM_CALENDAR: ExamCalendarEntry[] = [
     statusHi: "जल्द सूचना",
     expectedDate: "Q2 2027 (Expected)",
     categoryTag: "Railways",
+    qualifications: ["12th Pass", "Graduate"],
   },
   {
     id: "ex-mppsc",
@@ -640,5 +663,16 @@ export const EXAM_CALENDAR: ExamCalendarEntry[] = [
     statusHi: "आवेदन शुरू",
     expectedDate: "Mar 2027 (Tentative)",
     categoryTag: "MP Civil Services",
+    qualifications: ["Graduate"],
+  },
+  {
+    id: "ex-rrb-alp-tech",
+    examName: "Railway ALP & Technician",
+    conductingBody: "Railway Recruitment Board",
+    status: "Upcoming",
+    statusHi: "आगामी",
+    expectedDate: "Q3 2027 (Expected)",
+    categoryTag: "Railways",
+    qualifications: ["10th Pass", "ITI Pass"],
   },
 ];

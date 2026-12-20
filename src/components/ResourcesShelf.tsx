@@ -15,11 +15,15 @@ import {
 import {
   EBOOKS,
   EbookItem,
+  Language,
   MONTHLY_PDFS,
   MonthlyPdfIssue,
 } from "@/data/mockContent";
 
 interface ResourcesShelfProps {
+  lang: Language;
+  isLoggedIn: boolean;
+  onRequireLogin: (itemLabel: string) => void;
   onNotify: (message: string, tone?: "info" | "success") => void;
 }
 
@@ -37,7 +41,12 @@ const EBOOK_COVER_GRADIENT: Record<EbookItem["accentTone"], string> = {
   emerald: "from-[#0284C7] to-[#38B6F2]",
 };
 
-export function ResourcesShelf({ onNotify }: ResourcesShelfProps) {
+export function ResourcesShelf({
+  lang,
+  isLoggedIn,
+  onRequireLogin,
+  onNotify,
+}: ResourcesShelfProps) {
   const [previewIssue, setPreviewIssue] = useState<MonthlyPdfIssue | null>(
     null
   );
@@ -86,9 +95,13 @@ export function ResourcesShelf({ onNotify }: ResourcesShelfProps) {
   }, []);
 
   const handleDownload = (label: string) => {
+    if (!isLoggedIn) {
+      onRequireLogin(label);
+      return;
+    }
     onNotify(
-      `Preview mode: "${label}" PDF download will connect to live uploads.`,
-      "info"
+      `Preview mode: "${label}" PDF download ready (Guest Preview).`,
+      "success"
     );
   };
 
@@ -105,7 +118,9 @@ export function ResourcesShelf({ onNotify }: ResourcesShelfProps) {
             id="monthly-heading"
             className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--ink)]"
           >
-            Monthly Current Affairs PDF
+            {lang === "hi"
+              ? "मासिक Current Affairs PDF"
+              : "Monthly Current Affairs PDF"}
           </h2>
 
           <div className="mt-6 grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -186,7 +201,7 @@ export function ResourcesShelf({ onNotify }: ResourcesShelfProps) {
                       className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] px-3 py-2 text-xs font-bold text-white btn-primary-tactile transition-colors"
                     >
                       <Download className="h-3.5 w-3.5" strokeWidth={1.75} />
-                      Download PDF
+                      {lang === "hi" ? "Buy / Download" : "Buy / Download"}
                     </motion.button>
                   </div>
                 </div>
@@ -203,7 +218,7 @@ export function ResourcesShelf({ onNotify }: ResourcesShelfProps) {
             id="ebooks-heading"
             className="font-hindi text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--ink)]"
           >
-            E-Books और Notes
+            {lang === "hi" ? "E-Books और Notes" : "E-Books & Revision Notes"}
           </h2>
 
           <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
@@ -267,7 +282,7 @@ export function ResourcesShelf({ onNotify }: ResourcesShelfProps) {
                         className="inline-flex items-center gap-1.5 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] px-3.5 py-1.5 text-xs font-bold text-white btn-primary-tactile transition-colors"
                       >
                         <Download className="h-3.5 w-3.5" strokeWidth={1.75} />
-                        Download PDF
+                        Buy / Download
                       </motion.button>
                     </div>
                   </div>

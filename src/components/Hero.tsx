@@ -17,10 +17,12 @@ import {
   CURRENT_AFFAIRS,
   CurrentAffairArticle,
   EBOOKS,
+  Language,
   MONTHLY_PDFS,
 } from "@/data/mockContent";
 
 interface HeroProps {
+  lang: Language;
   onSelectArticle: (article: CurrentAffairArticle) => void;
 }
 
@@ -57,7 +59,7 @@ const QUICK_TILES = [
   },
 ];
 
-export function Hero({ onSelectArticle }: HeroProps) {
+export function Hero({ lang, onSelectArticle }: HeroProps) {
   const [query, setQuery] = useState("");
   const [showResults, setShowResults] = useState(false);
 
@@ -120,10 +122,12 @@ export function Hero({ onSelectArticle }: HeroProps) {
           className="relative z-10 mx-auto max-w-3xl text-center"
         >
           <h1 className="font-hindi text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight">
-            रोज़ पढ़ो, आगे बढ़ो
+            {lang === "hi" ? "रोज़ पढ़ो, आगे बढ़ो" : "Read Daily, Move Ahead"}
           </h1>
           <p className="mt-3 sm:mt-4 font-hindi text-sm sm:text-lg text-white/95 font-medium max-w-2xl mx-auto leading-relaxed">
-            सरकारी परीक्षाओं के लिए रोज़ की करेंट अफेयर्स, ई-बुक्स, वीडियो और क्विज़ - एक ही जगह।
+            {lang === "hi"
+              ? "सरकारी परीक्षाओं के लिए रोज़ की करेंट अफेयर्स, ई-बुक्स, वीडियो और क्विज़ - एक ही जगह।"
+              : "Daily current affairs, e-books, video classes, and practice quizzes for government exams — all in one place."}
           </p>
 
           {/* Clean White Rounded-Full Search Bar */}
@@ -150,7 +154,11 @@ export function Hero({ onSelectArticle }: HeroProps) {
                   setQuery(e.target.value);
                   setShowResults(true);
                 }}
-                placeholder="Current affairs, PDF, या exam खोजें..."
+                placeholder={
+                  lang === "hi"
+                    ? "Current affairs, PDF, या exam खोजें..."
+                    : "Search current affairs, PDFs, or exams..."
+                }
                 className="w-full bg-transparent px-3 py-2 text-sm text-[#0F2940] placeholder:text-[#6A869E] focus:outline-none"
               />
               {query && (
@@ -182,7 +190,9 @@ export function Hero({ onSelectArticle }: HeroProps) {
 
             {/* Real-World Exam Trust Line */}
             <p className="mt-3 text-xs sm:text-[13px] font-medium text-white/85 tracking-wide">
-              SSC CGL · MPPSC · Railway NTPC · MP Police — रोज़ अपडेटेड
+              {lang === "hi"
+                ? "SSC CGL · MPPSC · Railway NTPC · MP Police — रोज़ अपडेटेड"
+                : "SSC CGL · MPPSC · Railway NTPC · MP Police — Updated Daily"}
             </p>
 
             {/* Instant Search Results Dropdown */}

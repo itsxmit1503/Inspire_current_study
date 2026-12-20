@@ -8,9 +8,13 @@ import {
   RotateCcw,
   XCircle,
 } from "lucide-react";
-import { DAILY_QUIZ } from "@/data/mockContent";
+import { DAILY_QUIZ, Language } from "@/data/mockContent";
 
-export function QuizArena() {
+interface QuizArenaProps {
+  lang: Language;
+}
+
+export function QuizArena({ lang }: QuizArenaProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
   const [score, setScore] = useState(0);
@@ -95,10 +99,12 @@ export function QuizArena() {
             id="quiz-heading"
             className="font-hindi text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--ink)]"
           >
-            आज की Daily Quiz
+            {lang === "hi" ? "आज की Daily Quiz" : "Today's Daily Quiz"}
           </h2>
           <p className="mt-1.5 text-sm text-[var(--muted)]">
-            तुरंत उत्तर जांचें और अपनी तैयारी परखें (Keys 1–4 supported)
+            {lang === "hi"
+              ? "तुरंत उत्तर जांचें और अपनी तैयारी परखें (Keys 1–4 supported)"
+              : "Check answers instantly and test your prep (Keys 1–4 supported)"}
           </p>
         </div>
 
@@ -129,7 +135,7 @@ export function QuizArena() {
                 {currentQ.topicTag}
               </span>
               <h3 className="mt-3 font-hindi text-lg sm:text-xl font-bold text-[var(--ink)] leading-snug">
-                {currentQ.questionHi}
+                {lang === "hi" ? currentQ.questionHi : currentQ.questionEn}
               </h3>
 
               <div className="mt-5 space-y-2.5">
@@ -172,7 +178,7 @@ export function QuizArena() {
                           {idx + 1}
                         </span>
                         <span className="text-sm font-semibold leading-snug">
-                          {opt.hi}
+                          {lang === "hi" ? opt.hi : opt.en}
                         </span>
                       </div>
 
@@ -213,7 +219,9 @@ export function QuizArena() {
                   className="mt-5 pt-4 border-t border-[var(--border)] flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                 >
                   <p className="font-hindi text-xs sm:text-sm text-[var(--ink)] leading-[1.7] bg-[var(--surface-soft)] border-l-[3px] border-l-[var(--primary)] rounded-r-xl px-3.5 py-2.5">
-                    {currentQ.explanationHi}
+                    {lang === "hi"
+                      ? currentQ.explanationHi
+                      : currentQ.explanationEn}
                   </p>
                   <motion.button
                     type="button"

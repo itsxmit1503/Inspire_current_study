@@ -2,8 +2,13 @@
 
 import React from "react";
 import { MessageCircle, Send, Tv } from "lucide-react";
+import { Language } from "@/data/mockContent";
 
-export function Footer() {
+interface FooterProps {
+  lang: Language;
+}
+
+export function Footer({ lang }: FooterProps) {
   return (
     <footer className="mt-auto">
       {/* Subtle Top Gradient Border */}
@@ -21,7 +26,9 @@ export function Footer() {
                 Inspire Current Study
               </p>
               <p className="mt-1 font-hindi text-xs text-white/90 leading-relaxed">
-                रोज़ पढ़ो, आगे बढ़ो · MPPSC, SSC CGL, Railway NTPC और MP Police परीक्षाओं के लिए विश्वसनीय तैयारी मंच।
+                {lang === "hi"
+                  ? "रोज़ पढ़ो, आगे बढ़ो · MPPSC, SSC CGL, Railway NTPC और MP Police परीक्षाओं के लिए विश्वसनीय तैयारी मंच।"
+                  : "Read Daily, Move Ahead · Trusted preparation portal for MPPSC, SSC CGL, Railway NTPC & MP Police."}
               </p>
             </div>
 

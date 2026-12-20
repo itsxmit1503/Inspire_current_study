@@ -3,13 +3,14 @@
 import React from "react";
 import { motion } from "framer-motion";
 import { Play } from "lucide-react";
-import { VIDEO_CLASSES, VideoClassItem } from "@/data/mockContent";
+import { Language, VIDEO_CLASSES, VideoClassItem } from "@/data/mockContent";
 
 interface VideosSectionProps {
+  lang: Language;
   onSelectVideo: (video: VideoClassItem) => void;
 }
 
-export function VideosSection({ onSelectVideo }: VideosSectionProps) {
+export function VideosSection({ lang, onSelectVideo }: VideosSectionProps) {
   return (
     <section
       id="videos"
@@ -21,7 +22,9 @@ export function VideosSection({ onSelectVideo }: VideosSectionProps) {
           id="videos-heading"
           className="font-hindi text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--ink)]"
         >
-          वीडियो क्लासेस (Videos)
+          {lang === "hi"
+            ? "वीडियो क्लासेस (Videos)"
+            : "Video Classes & Revision"}
         </h2>
 
         <div className="mt-6 grid grid-cols-1 md:grid-cols-3 gap-5">
@@ -57,7 +60,7 @@ export function VideosSection({ onSelectVideo }: VideosSectionProps) {
                     {video.titleEn}
                   </h3>
                   <p className="mt-1.5 text-xs sm:text-sm text-[var(--muted)] leading-relaxed line-clamp-2">
-                    {video.descriptionHi}
+                    {lang === "hi" ? video.descriptionHi : video.descriptionEn}
                   </p>
                 </div>
 

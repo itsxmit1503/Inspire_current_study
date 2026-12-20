@@ -6,10 +6,12 @@ import { Bookmark, ChevronRight } from "lucide-react";
 import {
   CURRENT_AFFAIRS,
   CurrentAffairArticle,
+  Language,
   NewsCategory,
 } from "@/data/mockContent";
 
 interface NewsSectionProps {
+  lang: Language;
   bookmarkedIds: string[];
   onToggleBookmark: (id: string) => void;
   onSelectArticle: (article: CurrentAffairArticle) => void;
@@ -26,6 +28,7 @@ const FILTER_TABS: NewsCategory[] = [
 ];
 
 export function NewsSection({
+  lang,
   bookmarkedIds,
   onToggleBookmark,
   onSelectArticle,
@@ -51,7 +54,7 @@ export function NewsSection({
             id="daily-ca-heading"
             className="font-hindi text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--ink)]"
           >
-            आज की Current Affairs
+            {lang === "hi" ? "आज की Current Affairs" : "Today's Current Affairs"}
           </h2>
 
           <motion.button
@@ -158,7 +161,9 @@ export function NewsSection({
 
                         <div className="flex items-center gap-2">
                           <span className="text-xs font-medium text-[var(--muted)]">
-                            {article.dateLabelHi}
+                            {lang === "hi"
+                              ? article.dateLabelHi
+                              : article.dateLabelEn}
                           </span>
                           <motion.button
                             type="button"
@@ -196,10 +201,12 @@ export function NewsSection({
                         className="mt-3.5 block text-left w-full"
                       >
                         <h3 className="font-hindi text-base sm:text-lg font-bold text-[var(--ink)] group-hover:text-[var(--primary)] transition-colors leading-snug">
-                          {article.headlineHi}
+                          {lang === "hi"
+                            ? article.headlineHi
+                            : article.headlineEn}
                         </h3>
                         <p className="mt-2 text-sm text-[var(--muted)] leading-relaxed line-clamp-3">
-                          {article.summaryHi}
+                          {lang === "hi" ? article.summaryHi : article.summaryEn}
                         </p>
                       </button>
                     </div>
@@ -213,7 +220,7 @@ export function NewsSection({
                         onClick={() => onSelectArticle(article)}
                         className="inline-flex items-center gap-1 text-xs font-bold text-[var(--primary)] hover:underline"
                       >
-                        <span>पूरा पढ़ें</span>
+                        <span>{lang === "hi" ? "पूरा पढ़ें" : "Read Notes"}</span>
                         <ChevronRight
                           className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
                           strokeWidth={2}

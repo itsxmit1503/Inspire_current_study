@@ -1,17 +1,50 @@
 "use client";
 
 import React, { useEffect, useState, useSyncExternalStore } from "react";
-import { AnimatePresence, motion } from "framer-motion";
-import { Menu, Moon, Sun, X } from "lucide-react";
+import {
+  AnimatePresence,
+  motion,
+  useScroll,
+  useSpring,
+} from "framer-motion";
+import {
+  Clock,
+  LogIn,
+  LogOut,
+  Menu,
+  Moon,
+  Sun,
+  UserCheck,
+  X,
+} from "lucide-react";
+import { Language } from "@/data/mockContent";
+
+interface HeaderProps {
+  lang: Language;
+  onToggleLang: () => void;
+  isLoggedIn: boolean;
+  onOpenLogin: () => void;
+  onLogout: () => void;
+}
 
 const NAV_LINKS = [
-  { href: "#today", id: "today", label: "Current Affairs" },
-  { href: "#monthly", id: "monthly", label: "Monthly" },
-  { href: "#ebooks", id: "ebooks", label: "E-Books" },
-  { href: "#videos", id: "videos", label: "Videos" },
-  { href: "#quiz", id: "quiz", label: "Quiz" },
-  { href: "#exams", id: "exams", label: "Exam Calendar" },
-  { href: "#join", id: "join", label: "Join" },
+  { href: "#today", id: "today", labelEn: "Current Affairs", labelHi: "करेंट अफेयर्स" },
+  { href: "#monthly", id: "monthly", labelEn: "Monthly", labelHi: "मासिक PDF" },
+  { href: "#ebooks", id: "ebooks", labelEn: "E-Books", labelHi: "ई-बुक्स" },
+  { href: "#videos", id: "videos", labelEn: "Videos", labelHi: "वीडियो" },
+  { href: "#quiz", id: "quiz", labelEn: "Quiz", labelHi: "क्विज़" },
+  { href: "#exams", id: "exams", labelEn: "Exam Calendar", labelHi: "परीक्षा कैलेंडर" },
+  { href: "#join", id: "join", labelEn: "Join", labelHi: "जुड़ें" },
+];
+
+const QUICK_CATEGORIES = [
+  { label: "E-Books", href: "#ebooks" },
+  { label: "UPSC", href: "#today" },
+  { label: "SSC", href: "#exams" },
+  { label: "MPPSC", href: "#exams" },
+  { label: "Hindi", href: "#today" },
+  { label: "Printed Books", href: "#monthly" },
+  { label: "Daily CA", href: "#today" },
 ];
 
 function subscribeTheme(callback: () => void) {
@@ -31,10 +64,41 @@ function getServerThemeSnapshot(): "light" | "dark" {
   return "light";
 }
 
-export function Header() {
+function formatLiveDateTime(date: Date): string {
+  const datePart = date.toLocaleDateString("en-US", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  });
+  const timePart = date.toLocaleTimeString("en-US", {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: true,
+  });
+  return `${datePart} · ${timePart}`;
+}
+
+export function Header({
+  lang,
+  onToggleLang,
+  isLoggedIn,
+  onOpenLogin,
+  onLogout,
+}: HeaderProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const [activeSection, setActiveSection] = useState<string>("today");
+  const [logoError, setLogoError] = useState(false);
+  const [liveTimeStr, setLiveTimeStr] = useState<string>("");
+
+  const { scrollYProgress } = useScroll();
+  const smoothProgress = useSpring(scrollYProgress, {
+    stiffness: 280,
+    damping: 32,
+    restDelta: 0.001,
+  });
 
   const theme = useSyncExternalStore(
     subscribeTheme,
@@ -42,17 +106,21 @@ export function Header() {
     getServerThemeSnapshot
   );
 
-  // Seamless at top, crisp hairline + soft shadow once scrolled > 40px
+  // Live ANI-style date & clock (client timezone, updates every second)
   useEffect(() => {
-    const onScroll = () => {
-      setIsScrolled(window.scrollY > 40);
-    };
+    const updateClock = () => setLiveTimeStr(formatLiveDateTime(new Date()));
+    updateClock();
+    const timer = setInterval(updateClock, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    const onScroll = () => setIsScrolled(window.scrollY > 40);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  // Active nav indicator tracking visible section
   useEffect(() => {
     const sectionIds = NAV_LINKS.map((l) => l.id);
     const elements = sectionIds
@@ -106,91 +174,240 @@ export function Header() {
 
   return (
     <header
-      className={`sticky top-0 z-40 w-full bg-[var(--sky)] text-white transition-all duration-200 ${
+      className={`sticky top-0 z-40 w-full transition-shadow duration-200 ${
         isScrolled
-          ? "border-b border-white/25 shadow-[0_6px_20px_-4px_rgba(11,127,199,0.28)]"
-          : "border-b border-transparent"
+          ? "shadow-[0_6px_20px_-4px_rgba(11,127,199,0.26)]"
+          : ""
       }`}
     >
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-4 sm:px-6 h-16 gap-4">
-        <a
-          href="#"
-          className="text-lg sm:text-xl font-extrabold tracking-tight text-white whitespace-nowrap focus:outline-none"
-        >
-          Inspire Current Study
-        </a>
+      {/* Row 1: Top Brand & Live Date/Clock Bar */}
+      <div className="bg-[var(--surface)] border-b border-[var(--border)]">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-3 sm:px-6 h-14 sm:h-16 gap-2">
+          {/* Left: Live Daily Date & Clock (ANI News Style) */}
+          <div className="hidden md:flex items-center gap-1.5 text-xs font-semibold text-[var(--muted)] tabular-nums min-w-0">
+            <Clock
+              className="h-3.5 w-3.5 shrink-0 text-[var(--primary)]"
+              strokeWidth={2}
+            />
+            <span className="truncate">
+              {liveTimeStr || "Sunday, December 20, 2026"}
+            </span>
+          </div>
 
-        {/* Navigation with Animated Active Indicator */}
-        <nav
-          aria-label="Primary navigation"
-          className="hidden lg:flex items-center gap-1"
-        >
-          {NAV_LINKS.map((link) => {
-            const isActive = activeSection === link.id;
-            return (
-              <a
-                key={link.href}
-                href={link.href}
-                onClick={() => setActiveSection(link.id)}
-                className={`relative px-3 py-1.5 text-sm font-semibold transition-colors whitespace-nowrap rounded-full ${
-                  isActive ? "text-white" : "text-white/85 hover:text-white"
-                }`}
+          {/* Center: Official Logo + Red/Black/Green Brand Name in Crisp White Pill */}
+          <a
+            href="#"
+            className="inline-flex items-center gap-2.5 rounded-full bg-white border border-[#D9ECF8] px-3 sm:px-4 py-1 shadow-xs focus:outline-none shrink-0"
+          >
+            {!logoError ? (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img
+                src="/logo.png"
+                alt="Inspire Current Study Logo"
+                width={32}
+                height={32}
+                onError={() => setLogoError(true)}
+                className="h-7 w-7 sm:h-8 sm:w-8 rounded-full object-cover border border-[#D9ECF8]"
+              />
+            ) : (
+              <svg
+                width="30"
+                height="30"
+                viewBox="0 0 36 36"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+                aria-hidden="true"
+                className="h-7 w-7 sm:h-8 sm:w-8 shrink-0 rounded-full border border-[#D9ECF8] bg-white"
               >
-                {isActive && (
-                  <motion.span
-                    layoutId="header-active-nav"
-                    transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                    className="absolute inset-0 rounded-full bg-white/18"
-                  />
-                )}
-                <span className="relative z-10">{link.label}</span>
-              </a>
-            );
-          })}
-        </nav>
+                <circle cx="18" cy="18" r="17" fill="#FFFFFF" />
+                <path
+                  d="M18 7L26 11L18 15L10 11L18 7Z"
+                  fill="#0B7FC7"
+                />
+                <circle cx="18" cy="18" r="3.2" fill="#111827" />
+                <path
+                  d="M10.5 26C12.5 23.2 15.2 22 18 22C20.8 22 23.5 23.2 25.5 26"
+                  stroke="#1B7A2C"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                />
+              </svg>
+            )}
 
-        {/* Right Controls */}
-        <div className="flex items-center gap-2 shrink-0">
-          <motion.button
-            type="button"
-            whileTap={{ scale: 0.94 }}
-            transition={{ type: "spring", stiffness: 450, damping: 28 }}
-            onClick={handleToggleTheme}
-            aria-label={
-              theme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode"
-            }
-            title={
-              theme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode"
-            }
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25 transition-colors"
-          >
-            <motion.span
-              animate={{ rotate: theme === "dark" ? 180 : 0 }}
-              transition={{ type: "spring", stiffness: 320, damping: 22 }}
-              className="inline-flex"
+            <div className="flex flex-col leading-none">
+              <span className="text-sm sm:text-base font-extrabold tracking-tight whitespace-nowrap">
+                <span className="text-[#E53935]">Inspire</span>{" "}
+                <span className="text-[#111827]">Current</span>{" "}
+                <span className="text-[#1B7A2C]">Study</span>
+              </span>
+              <span className="hidden sm:block text-[9px] font-semibold tracking-wide text-[#527089] mt-0.5">
+                One Step to Success...
+              </span>
+            </div>
+          </a>
+
+          {/* Right: Language Toggle, Login, Theme Toggle, Mobile Menu */}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {/* हिं | EN Language Toggle */}
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.94 }}
+              onClick={onToggleLang}
+              aria-label="Toggle language between Hindi and English"
+              className="inline-flex items-center rounded-full border border-[var(--border)] bg-[var(--surface-soft)] px-2.5 py-1.5 text-xs font-extrabold tracking-tight hover:border-[var(--sky)] transition-colors"
             >
-              {theme === "dark" ? (
-                <Sun className="h-4 w-4" strokeWidth={1.75} />
-              ) : (
-                <Moon className="h-4 w-4" strokeWidth={1.75} />
-              )}
-            </motion.span>
-          </motion.button>
+              <span
+                className={
+                  lang === "hi"
+                    ? "text-[var(--primary)]"
+                    : "text-[var(--muted)]"
+                }
+              >
+                हिं
+              </span>
+              <span className="mx-1 text-[var(--border)]">|</span>
+              <span
+                className={
+                  lang === "en"
+                    ? "text-[var(--primary)]"
+                    : "text-[var(--muted)]"
+                }
+              >
+                EN
+              </span>
+            </motion.button>
 
-          <motion.button
-            type="button"
-            whileTap={{ scale: 0.94 }}
-            onClick={() => setMobileOpen(true)}
-            aria-label="Open navigation menu"
-            aria-expanded={mobileOpen}
-            className="inline-flex lg:hidden h-9 w-9 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25 transition-colors"
-          >
-            <Menu className="h-5 w-5" strokeWidth={1.75} />
-          </motion.button>
+            {/* Login / Guest Badge */}
+            {isLoggedIn ? (
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.95 }}
+                onClick={onLogout}
+                title="Logged in as Guest Preview (click to sign out)"
+                className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface-soft)] px-3 py-1.5 text-xs font-bold text-[var(--primary)] hover:border-[var(--sky)] transition-colors"
+              >
+                <UserCheck className="h-3.5 w-3.5" strokeWidth={2} />
+                <span>Guest</span>
+                <LogOut className="h-3 w-3 opacity-70" strokeWidth={2} />
+              </motion.button>
+            ) : (
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.95 }}
+                onClick={onOpenLogin}
+                className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] px-3.5 py-1.5 text-xs font-bold text-white btn-primary-tactile transition-colors"
+              >
+                <LogIn className="h-3.5 w-3.5" strokeWidth={2} />
+                <span>{lang === "hi" ? "लॉगिन" : "Login"}</span>
+              </motion.button>
+            )}
+
+            {/* Theme Toggle */}
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.94 }}
+              transition={{ type: "spring", stiffness: 450, damping: 28 }}
+              onClick={handleToggleTheme}
+              aria-label={
+                theme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode"
+              }
+              title={
+                theme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode"
+              }
+              className="inline-flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface-soft)] text-[var(--ink)] hover:border-[var(--sky)] transition-colors"
+            >
+              <motion.span
+                animate={{ rotate: theme === "dark" ? 180 : 0 }}
+                transition={{ type: "spring", stiffness: 320, damping: 22 }}
+                className="inline-flex"
+              >
+                {theme === "dark" ? (
+                  <Sun className="h-4 w-4" strokeWidth={1.75} />
+                ) : (
+                  <Moon className="h-4 w-4" strokeWidth={1.75} />
+                )}
+              </motion.span>
+            </motion.button>
+
+            {/* Mobile Hamburger */}
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.94 }}
+              onClick={() => setMobileOpen(true)}
+              aria-label="Open navigation menu"
+              aria-expanded={mobileOpen}
+              className="inline-flex lg:hidden h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full bg-[var(--sky)] text-white"
+            >
+              <Menu className="h-4 w-4 sm:h-5 sm:w-5" strokeWidth={1.75} />
+            </motion.button>
+          </div>
         </div>
       </div>
 
-      {/* Mobile Slide-Over Drawer */}
+      {/* Row 2: Sky-Blue Primary Navigation (Desktop) + Horizontal Quick Category Strip */}
+      <div className="bg-[var(--sky)] text-white">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-3 sm:px-6 h-10 sm:h-11 gap-4">
+          {/* Desktop Main Links */}
+          <nav
+            aria-label="Primary navigation"
+            className="hidden lg:flex items-center gap-1"
+          >
+            {NAV_LINKS.map((link) => {
+              const isActive = activeSection === link.id;
+              return (
+                <a
+                  key={link.href}
+                  href={link.href}
+                  onClick={() => setActiveSection(link.id)}
+                  className={`relative px-2.5 py-1 text-xs font-bold transition-colors whitespace-nowrap rounded-full ${
+                    isActive ? "text-white" : "text-white/90 hover:text-white"
+                  }`}
+                >
+                  {isActive && (
+                    <motion.span
+                      layoutId="header-active-nav"
+                      transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                      className="absolute inset-0 rounded-full bg-white/20"
+                    />
+                  )}
+                  <span className="relative z-10">
+                    {lang === "hi" ? link.labelHi : link.labelEn}
+                  </span>
+                </a>
+              );
+            })}
+          </nav>
+
+          {/* Horizontal Quick Category Strip (GKToday-inspired, visible on all screens) */}
+          <div
+            aria-label="Quick categories"
+            className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1 w-full lg:w-auto lg:justify-end"
+          >
+            {QUICK_CATEGORIES.map((cat) => (
+              <a
+                key={cat.label}
+                href={cat.href}
+                className="shrink-0 rounded-full bg-white/15 hover:bg-white/25 px-2.5 py-0.5 text-[11px] font-bold text-white whitespace-nowrap transition-colors"
+              >
+                {cat.label}
+              </a>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Top Razor-Thin Reading Progress Bar Glued Underneath Sticky Header */}
+      <div
+        aria-hidden="true"
+        className="h-[2.5px] w-full bg-transparent pointer-events-none"
+      >
+        <motion.div
+          style={{ scaleX: smoothProgress }}
+          className="h-full w-full origin-left bg-gradient-to-r from-[#38B6F2] to-[#0B7FC7]"
+        />
+      </div>
+
+      {/* Mobile Slide-Over Drawer (All Links + Login + Language + Dark Mode) */}
       <AnimatePresence>
         {mobileOpen && (
           <div className="fixed inset-0 z-50 lg:hidden">
@@ -208,13 +425,15 @@ export function Header() {
               animate={{ x: 0 }}
               exit={{ x: "100%" }}
               transition={{ type: "spring", stiffness: 380, damping: 34 }}
-              className="fixed inset-y-0 right-0 w-72 max-w-[85vw] bg-[var(--surface)] text-[var(--ink)] p-5 flex flex-col justify-between shadow-2xl border-l border-[var(--border)]"
+              className="fixed inset-y-0 right-0 w-72 max-w-[85vw] bg-[var(--surface)] text-[var(--ink)] p-5 flex flex-col justify-between shadow-2xl border-l border-[var(--border)] overflow-y-auto"
               aria-label="Mobile menu"
             >
               <div>
-                <div className="flex items-center justify-between border-b border-[var(--border)] pb-4">
-                  <span className="text-base font-extrabold text-[var(--primary)]">
-                    Inspire Current Study
+                <div className="flex items-center justify-between border-b border-[var(--border)] pb-3.5">
+                  <span className="text-sm font-extrabold">
+                    <span className="text-[#E53935]">Inspire</span>{" "}
+                    <span className="text-[var(--ink)]">Current</span>{" "}
+                    <span className="text-[#1B7A2C]">Study</span>
                   </span>
                   <button
                     type="button"
@@ -226,7 +445,12 @@ export function Header() {
                   </button>
                 </div>
 
-                <nav className="mt-4 flex flex-col divide-y divide-[var(--border)]">
+                {/* Live Date/Time on Mobile */}
+                <p className="mt-3 text-[11px] font-semibold text-[var(--muted)] tabular-nums">
+                  {liveTimeStr}
+                </p>
+
+                <nav className="mt-3 flex flex-col divide-y divide-[var(--border)]">
                   {NAV_LINKS.map((link) => (
                     <a
                       key={link.href}
@@ -235,32 +459,69 @@ export function Header() {
                         setActiveSection(link.id);
                         setMobileOpen(false);
                       }}
-                      className="py-3 text-sm font-semibold text-[var(--ink)] hover:text-[var(--primary)] flex items-center justify-between"
+                      className="py-2.5 text-sm font-semibold text-[var(--ink)] hover:text-[var(--primary)] flex items-center justify-between"
                     >
-                      <span>{link.label}</span>
+                      <span>{lang === "hi" ? link.labelHi : link.labelEn}</span>
                       <span className="text-xs text-[var(--muted)]">→</span>
                     </a>
                   ))}
                 </nav>
               </div>
 
-              <button
-                type="button"
-                onClick={handleToggleTheme}
-                className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface-soft)] py-2.5 text-xs font-bold text-[var(--ink)]"
-              >
-                {theme === "dark" ? (
-                  <>
-                    <Sun className="h-4 w-4" strokeWidth={1.75} />
-                    Light Mode
-                  </>
+              <div className="mt-5 pt-4 border-t border-[var(--border)] space-y-2.5">
+                {isLoggedIn ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onLogout();
+                      setMobileOpen(false);
+                    }}
+                    className="w-full inline-flex items-center justify-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface-soft)] py-2 text-xs font-bold text-[var(--primary)]"
+                  >
+                    <UserCheck className="h-4 w-4" strokeWidth={2} />
+                    Guest Preview (Sign Out)
+                  </button>
                 ) : (
-                  <>
-                    <Moon className="h-4 w-4" strokeWidth={1.75} />
-                    Dark Mode
-                  </>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileOpen(false);
+                      onOpenLogin();
+                    }}
+                    className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-[var(--primary)] py-2.5 text-xs font-bold text-white btn-primary-tactile"
+                  >
+                    <LogIn className="h-4 w-4" strokeWidth={2} />
+                    {lang === "hi" ? "लॉगिन करें" : "Login"}
+                  </button>
                 )}
-              </button>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={onToggleLang}
+                    className="rounded-xl border border-[var(--border)] bg-[var(--surface-soft)] py-2 text-xs font-bold text-[var(--ink)]"
+                  >
+                    {lang === "hi" ? "English (EN)" : "हिन्दी (हिं)"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleToggleTheme}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface-soft)] py-2 text-xs font-bold text-[var(--ink)]"
+                  >
+                    {theme === "dark" ? (
+                      <>
+                        <Sun className="h-3.5 w-3.5" strokeWidth={1.75} />
+                        Light
+                      </>
+                    ) : (
+                      <>
+                        <Moon className="h-3.5 w-3.5" strokeWidth={1.75} />
+                        Dark
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
             </motion.aside>
           </div>
         )}

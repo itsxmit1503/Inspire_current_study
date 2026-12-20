@@ -3,12 +3,14 @@
 import React, { useState } from "react";
 import { motion } from "framer-motion";
 import { ArrowRight, CheckCircle2 } from "lucide-react";
+import { Language } from "@/data/mockContent";
 
 interface SubscribeBandProps {
+  lang: Language;
   onNotify: (message: string, tone?: "info" | "success") => void;
 }
 
-export function SubscribeBand({ onNotify }: SubscribeBandProps) {
+export function SubscribeBand({ lang, onNotify }: SubscribeBandProps) {
   const [contact, setContact] = useState("");
   const [error, setError] = useState("");
   const [subscribedValue, setSubscribedValue] = useState<string | null>(null);
@@ -38,10 +40,12 @@ export function SubscribeBand({ onNotify }: SubscribeBandProps) {
             id="subscribe-heading"
             className="font-hindi text-2xl sm:text-3xl font-extrabold text-[var(--ink)]"
           >
-            रोज़ का अपडेट पाएं
+            {lang === "hi" ? "रोज़ का अपडेट पाएं" : "Get Daily PDF Updates"}
           </h2>
           <p className="mt-2 text-sm text-[var(--muted)] max-w-md mx-auto">
-            WhatsApp नंबर या ईमेल डालें और हर सुबह Current Affairs PDF का सीधा अपडेट पाएं।
+            {lang === "hi"
+              ? "WhatsApp नंबर या ईमेल डालें और हर सुबह Current Affairs PDF का सीधा अपडेट पाएं।"
+              : "Enter your WhatsApp number or email to receive morning Current Affairs PDF alerts."}
           </p>
 
           {subscribedValue ? (
