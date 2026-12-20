@@ -182,9 +182,9 @@ export function Header({
     >
       {/* Row 1: Top Brand & Live Date/Clock Bar */}
       <div className="bg-[var(--surface)] border-b border-[var(--border)]">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-3 sm:px-6 h-14 sm:h-16 gap-2">
+        <div className="mx-auto flex items-center justify-between md:grid md:grid-cols-[1fr_auto_1fr] max-w-7xl px-3 sm:px-6 h-14 sm:h-16 gap-2">
           {/* Left: Live Daily Date & Clock (ANI News Style) */}
-          <div className="hidden md:flex items-center gap-1.5 text-xs font-semibold text-[var(--muted)] tabular-nums min-w-0">
+          <div className="hidden md:flex md:justify-self-start items-center gap-1.5 text-xs font-semibold text-[var(--muted)] tabular-nums min-w-0">
             <Clock
               className="h-3.5 w-3.5 shrink-0 text-[var(--primary)]"
               strokeWidth={2}
@@ -197,7 +197,7 @@ export function Header({
           {/* Center: Official Logo + Red/Black/Green Brand Name in Crisp White Pill */}
           <a
             href="#"
-            className="inline-flex items-center gap-2 sm:gap-2.5 rounded-full bg-white border border-[#D9ECF8] px-2.5 sm:px-4 py-1 shadow-xs focus:outline-none shrink-0"
+            className="md:justify-self-center inline-flex items-center gap-2 sm:gap-2.5 rounded-full bg-white border border-[#D9ECF8] px-2.5 sm:px-4 py-1 shadow-xs focus:outline-none shrink-0"
           >
             <span className="h-8 w-8 sm:h-9 sm:w-9 shrink-0 rounded-full overflow-hidden bg-white flex items-center justify-center">
               <Image
@@ -223,7 +223,7 @@ export function Header({
           </a>
 
           {/* Right: Language Toggle, Login, Theme Toggle, Mobile Menu */}
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div className="md:justify-self-end flex items-center gap-1.5 sm:gap-2 shrink-0">
             {/* हिं | EN Language Toggle */}
             <motion.button
               type="button"
