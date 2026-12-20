@@ -1,102 +1,80 @@
 "use client";
 
 import React from "react";
-import { Play, Video } from "lucide-react";
-import { Language, VIDEO_CLASSES, VideoClassItem } from "@/data/mockContent";
+import { motion } from "framer-motion";
+import { Play } from "lucide-react";
+import { VIDEO_CLASSES, VideoClassItem } from "@/data/mockContent";
 
 interface VideosSectionProps {
-  lang: Language;
   onSelectVideo: (video: VideoClassItem) => void;
 }
 
-export function VideosSection({ lang, onSelectVideo }: VideosSectionProps) {
+export function VideosSection({ onSelectVideo }: VideosSectionProps) {
   return (
     <section
       id="videos"
       aria-labelledby="videos-heading"
-      className="border-b border-[var(--hairline)] bg-[var(--surface)]"
+      className="py-12 sm:py-16 bg-[var(--surface-soft)]/55 border-y border-[var(--border)]"
     >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 py-10 sm:py-14">
-        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--hairline)] pb-4">
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--accent)]">
-              Video Classroom
-            </p>
-            <h2
-              id="videos-heading"
-              className="mt-1 text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--ink)]"
-            >
-              {lang === "hi"
-                ? "वीडियो क्लासेस एवं रिवीज़न"
-                : "Video Classes & Revision"}
-            </h2>
-          </div>
-          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--muted)]">
-            <Video className="h-3.5 w-3.5 text-[var(--accent)]" strokeWidth={1.75} />
-            {lang === "hi"
-              ? "चैप्टर टाइमस्टैम्प के साथ देखें"
-              : "Click any class for chapter timestamps"}
-          </span>
-        </div>
+      <div className="mx-auto max-w-7xl px-4 sm:px-6">
+        <h2
+          id="videos-heading"
+          className="font-hindi text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--ink)]"
+        >
+          वीडियो क्लासेस (Videos)
+        </h2>
 
-        <div className="mt-6 grid grid-cols-1 md:grid-cols-3 gap-6">
-          {VIDEO_CLASSES.map((video, index) => (
-            <article
+        <div className="mt-6 grid grid-cols-1 md:grid-cols-3 gap-5">
+          {VIDEO_CLASSES.map((video) => (
+            <motion.article
               key={video.id}
-              className="border border-[var(--hairline)] bg-[var(--bg)] flex flex-col justify-between group"
+              whileHover={{ y: -3 }}
+              transition={{ duration: 0.2 }}
+              className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden shadow-xs hover:shadow-md transition-shadow flex flex-col justify-between group"
             >
-              {/* Crisp Dark-Slate Editorial Thumbnail */}
+              {/* Clean 16:9 Sky-Blue Gradient Thumbnail with Centered Play Button */}
               <button
                 type="button"
                 onClick={() => onSelectVideo(video)}
-                className="relative aspect-video w-full bg-[#081624] p-4 flex flex-col justify-between text-left overflow-hidden focus:outline-none"
-                aria-label={`Play preview for ${video.titleEn}`}
+                aria-label={`Play ${video.titleEn}`}
+                className="relative aspect-video w-full bg-gradient-to-br from-[#38B6F2] to-[#8FD3F8] flex items-center justify-center p-4 focus:outline-none"
               >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="border border-[#1A3348] bg-[#0C1D2C] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#38BDF8]">
-                    {video.tag}
-                  </span>
-                  <span className="bg-[#06111B]/90 border border-[#1A3348] px-2 py-0.5 text-[11px] font-bold tabular-nums text-[#EBF4FA]">
-                    {video.duration}
-                  </span>
-                </div>
+                <span className="absolute top-3 left-3 rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-bold text-[#0F2940]">
+                  {video.tag}
+                </span>
+                <span className="absolute bottom-3 right-3 rounded-full bg-[#0F2940]/80 px-2.5 py-0.5 text-[11px] font-bold text-white tabular-nums">
+                  {video.duration}
+                </span>
 
-                {/* Editorial Frame Center */}
-                <div className="flex items-center justify-between gap-3 my-auto">
-                  <div>
-                    <span className="tabular-nums text-[11px] font-bold text-[#8EA8BD]">
-                      EP. 0{index + 1}
-                    </span>
-                    <p className="mt-0.5 text-sm sm:text-base font-bold text-[#EBF4FA] leading-snug">
-                      {lang === "hi" ? video.titleHi : video.titleEn}
-                    </p>
-                  </div>
-                  <div className="h-10 w-10 shrink-0 flex items-center justify-center border border-[#38BDF8] bg-[#0E2A42] text-[#38BDF8] group-hover:bg-[#38BDF8] group-hover:text-[#06111B] transition-colors">
-                    <Play className="h-4 w-4 ml-0.5" strokeWidth={1.75} />
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between text-[11px] text-[#8EA8BD]">
-                  <span>
-                    {video.language} · {video.publishedLabel}
-                  </span>
-                  <span>{video.chapters.length} Chapters</span>
+                <div className="h-14 w-14 rounded-full bg-white text-[#0B7FC7] shadow-lg flex items-center justify-center group-hover:scale-105 transition-transform">
+                  <Play className="h-6 w-6 ml-0.5 fill-current" strokeWidth={1.75} />
                 </div>
               </button>
 
-              <div className="p-4 flex items-center justify-between gap-3 border-t border-[var(--hairline)]">
-                <p className="text-xs text-[var(--muted)] line-clamp-1">
-                  {lang === "hi" ? video.descriptionHi : video.descriptionEn}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => onSelectVideo(video)}
-                  className="shrink-0 text-xs font-bold text-[var(--accent)] hover:underline"
-                >
-                  Watch
-                </button>
+              <div className="p-5 flex-1 flex flex-col justify-between">
+                <div>
+                  <h3 className="text-base font-extrabold text-[var(--ink)] leading-snug">
+                    {video.titleEn}
+                  </h3>
+                  <p className="mt-1.5 text-xs sm:text-sm text-[var(--muted)] leading-relaxed line-clamp-2">
+                    {video.descriptionHi}
+                  </p>
+                </div>
+
+                <div className="mt-4 pt-3 border-t border-[var(--border)] flex items-center justify-between text-xs">
+                  <span className="font-medium text-[var(--muted)]">
+                    {video.language} · {video.publishedLabel}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => onSelectVideo(video)}
+                    className="font-bold text-[var(--primary)] hover:underline"
+                  >
+                    Watch Preview →
+                  </button>
+                </div>
               </div>
-            </article>
+            </motion.article>
           ))}
         </div>
       </div>

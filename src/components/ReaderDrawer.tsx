@@ -3,12 +3,11 @@
 import React, { useEffect } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Bookmark, Clock, Lightbulb, Share2, X } from "lucide-react";
-import { CurrentAffairArticle, Language } from "@/data/mockContent";
+import { CurrentAffairArticle } from "@/data/mockContent";
 
 interface ReaderDrawerProps {
   article: CurrentAffairArticle | null;
   onClose: () => void;
-  lang: Language;
   isBookmarked: boolean;
   onToggleBookmark: (id: string) => void;
   onShareLink: (article: CurrentAffairArticle) => void;
@@ -17,7 +16,6 @@ interface ReaderDrawerProps {
 export function ReaderDrawer({
   article,
   onClose,
-  lang,
   isBookmarked,
   onToggleBookmark,
   onShareLink,
@@ -40,33 +38,31 @@ export function ReaderDrawer({
           aria-modal="true"
           aria-labelledby="reader-drawer-title"
         >
-          {/* Backdrop */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
             onClick={onClose}
-            className="fixed inset-0 bg-[#06111B]/55"
+            className="fixed inset-0 bg-[#0F2940]/45"
             aria-hidden="true"
           />
 
-          {/* Slide-Over Panel (Right on md+, Bottom sheet on mobile) */}
           <motion.div
             initial={{ opacity: 0, x: 40, y: 20 }}
             animate={{ opacity: 1, x: 0, y: 0 }}
             exit={{ opacity: 0, x: 40, y: 20 }}
             transition={{ type: "spring", stiffness: 380, damping: 34 }}
-            className="relative z-10 w-full md:max-w-xl max-h-[88vh] md:max-h-screen flex flex-col border-t md:border-t-0 md:border-l border-[var(--hairline)] bg-[var(--surface)] shadow-2xl overscroll-contain"
+            className="relative z-10 w-full md:max-w-xl max-h-[88vh] md:max-h-screen flex flex-col rounded-t-2xl md:rounded-none border-t md:border-t-0 md:border-l border-[var(--border)] bg-[var(--surface)] shadow-2xl overscroll-contain"
           >
-            {/* Sticky Drawer Header */}
-            <div className="flex items-center justify-between gap-3 border-b border-[var(--hairline)] px-5 py-3.5 bg-[var(--surface)]">
+            {/* Header */}
+            <div className="flex items-center justify-between gap-3 border-b border-[var(--border)] px-5 py-3.5">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="border border-[var(--hairline)] bg-[var(--soft-wash)] px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[var(--accent)]">
+                <span className="rounded-full bg-[var(--surface-soft)] px-3 py-0.5 text-xs font-bold text-[var(--primary)]">
                   {article.category}
                 </span>
                 <span className="text-xs text-[var(--muted)] truncate">
-                  {lang === "hi" ? article.dateLabelHi : article.dateLabelEn}
+                  {article.dateLabelHi}
                 </span>
               </div>
 
@@ -74,10 +70,10 @@ export function ReaderDrawer({
                 <button
                   type="button"
                   onClick={() => onToggleBookmark(article.id)}
-                  className={`inline-flex items-center gap-1.5 border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
                     isBookmarked
-                      ? "border-[var(--accent)] bg-[var(--soft-wash)] text-[var(--accent)]"
-                      : "border-[var(--hairline)] bg-[var(--bg)] text-[var(--ink)] hover:border-[var(--accent)]"
+                      ? "border-[var(--primary)] bg-[var(--surface-soft)] text-[var(--primary)]"
+                      : "border-[var(--border)] bg-[var(--bg)] text-[var(--ink)] hover:border-[var(--sky)]"
                   }`}
                   aria-pressed={isBookmarked}
                 >
@@ -94,7 +90,7 @@ export function ReaderDrawer({
                 <button
                   type="button"
                   onClick={() => onShareLink(article)}
-                  className="inline-flex items-center gap-1.5 border border-[var(--hairline)] bg-[var(--bg)] px-2.5 py-1.5 text-xs font-semibold text-[var(--ink)] hover:border-[var(--accent)] transition-colors"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-xs font-semibold text-[var(--ink)] hover:border-[var(--sky)] transition-colors"
                 >
                   <Share2 className="h-3.5 w-3.5" strokeWidth={1.75} />
                   <span className="hidden sm:inline">Share</span>
@@ -104,15 +100,15 @@ export function ReaderDrawer({
                   type="button"
                   onClick={onClose}
                   aria-label="Close reader"
-                  className="p-1.5 border border-[var(--hairline)] bg-[var(--bg)] text-[var(--muted)] hover:text-[var(--ink)]"
+                  className="p-1.5 rounded-full border border-[var(--border)] bg-[var(--bg)] text-[var(--muted)] hover:text-[var(--ink)]"
                 >
                   <X className="h-4 w-4" strokeWidth={1.75} />
                 </button>
               </div>
             </div>
 
-            {/* Scrollable Article Content */}
-            <div className="flex-1 overflow-y-auto px-5 sm:px-7 py-6 space-y-6 overscroll-contain">
+            {/* Body */}
+            <div className="flex-1 overflow-y-auto px-5 sm:px-7 py-6 space-y-5 overscroll-contain">
               <div>
                 <div className="flex items-center gap-2 text-xs text-[var(--muted)] tabular-nums">
                   <Clock className="h-3.5 w-3.5" strokeWidth={1.75} />
@@ -127,34 +123,27 @@ export function ReaderDrawer({
                 >
                   {article.headlineHi}
                 </h2>
-                <p className="mt-2 text-sm font-medium text-[var(--muted)] leading-relaxed">
+                <p className="mt-1.5 text-sm font-medium text-[var(--muted)] leading-relaxed">
                   {article.headlineEn}
                 </p>
               </div>
 
-              <div className="border-t border-[var(--hairline)] pt-4">
-                <p className="text-sm sm:text-[15px] leading-relaxed text-[var(--ink)]">
-                  {lang === "hi" ? article.summaryHi : article.summaryEn}
-                </p>
-              </div>
+              <p className="text-sm sm:text-[15px] leading-relaxed text-[var(--ink)] border-t border-[var(--border)] pt-4">
+                {article.summaryHi}
+              </p>
 
-              {/* Structured Bullet Notes */}
+              {/* Structured Points */}
               <div>
                 <h3 className="text-xs font-extrabold uppercase tracking-wider text-[var(--muted)]">
-                  {lang === "hi"
-                    ? "मुख्य परीक्षा बिंदु (Structured Notes)"
-                    : "Structured Exam Notes"}
+                  मुख्य परीक्षा बिंदु (Key Points)
                 </h3>
                 <ul className="mt-3 space-y-2.5">
-                  {(lang === "hi"
-                    ? article.bulletPointsHi
-                    : article.bulletPointsEn
-                  ).map((point, idx) => (
+                  {article.bulletPointsHi.map((point, idx) => (
                     <li
                       key={idx}
-                      className="flex items-start gap-3 border border-[var(--hairline)] bg-[var(--bg)] p-3 text-sm text-[var(--ink)] leading-relaxed"
+                      className="flex items-start gap-3 rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3 text-sm text-[var(--ink)] leading-relaxed"
                     >
-                      <span className="tabular-nums text-xs font-bold text-[var(--accent)] pt-0.5 shrink-0">
+                      <span className="tabular-nums text-xs font-bold text-[var(--primary)] pt-0.5 shrink-0">
                         0{idx + 1}
                       </span>
                       <span>{point}</span>
@@ -163,16 +152,14 @@ export function ReaderDrawer({
                 </ul>
               </div>
 
-              {/* Exam Key Point Highlighted Callout Box */}
-              <div className="border border-[var(--accent)] bg-[var(--soft-wash)] p-4">
-                <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[var(--accent)]">
+              {/* Exam Key Point */}
+              <div className="rounded-xl border border-[var(--sky)] bg-[var(--surface-soft)] p-4">
+                <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[var(--primary)]">
                   <Lightbulb className="h-4 w-4" strokeWidth={1.75} />
                   <span>Exam Key Point</span>
                 </div>
                 <p className="mt-2 text-sm font-medium text-[var(--ink)] leading-relaxed">
-                  {lang === "hi"
-                    ? article.examKeyPointHi
-                    : article.examKeyPointEn}
+                  {article.examKeyPointHi}
                 </p>
               </div>
             </div>

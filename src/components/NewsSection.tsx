@@ -2,24 +2,30 @@
 
 import React, { useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { ArrowUpRight, Bookmark, Clock, Sparkles } from "lucide-react";
+import { Bookmark, ChevronRight } from "lucide-react";
 import {
   CURRENT_AFFAIRS,
   CurrentAffairArticle,
-  Language,
-  NEWS_CATEGORIES,
   NewsCategory,
 } from "@/data/mockContent";
 
 interface NewsSectionProps {
-  lang: Language;
   bookmarkedIds: string[];
   onToggleBookmark: (id: string) => void;
   onSelectArticle: (article: CurrentAffairArticle) => void;
 }
 
+const FILTER_TABS: NewsCategory[] = [
+  "All",
+  "National",
+  "Economy",
+  "Sports",
+  "International",
+  "Science",
+  "MP Special",
+];
+
 export function NewsSection({
-  lang,
   bookmarkedIds,
   onToggleBookmark,
   onSelectArticle,
@@ -37,56 +43,43 @@ export function NewsSection({
   }, [activeCategory, showSavedOnly, bookmarkedIds]);
 
   return (
-    <section
-      id="today"
-      aria-labelledby="daily-news-heading"
-      className="border-b border-[var(--hairline)] bg-[var(--bg)]"
-    >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 py-10 sm:py-14">
-        {/* Section Header + Saved Counter */}
-        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--hairline)] pb-4">
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--accent)]">
-              {lang === "hi" ? "Daily Dispatch" : "Daily Dispatch"}
-            </p>
-            <h2
-              id="daily-news-heading"
-              className="mt-1 text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--ink)]"
-            >
-              {lang === "hi" ? "आज की Current Affairs" : "Today's Current Affairs"}
-            </h2>
-          </div>
+    <section id="today" aria-labelledby="daily-ca-heading" className="py-12 sm:py-16">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6">
+        {/* Section Heading + Saved Filter */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2
+            id="daily-ca-heading"
+            className="font-hindi text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--ink)]"
+          >
+            आज की Current Affairs
+          </h2>
 
           <button
             type="button"
             onClick={() => setShowSavedOnly((prev) => !prev)}
-            className={`inline-flex items-center gap-2 border px-3 py-1.5 text-xs font-bold transition-colors ${
-              showSavedOnly
-                ? "border-[var(--accent)] bg-[var(--soft-wash)] text-[var(--accent)]"
-                : "border-[var(--hairline)] bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--accent)]"
-            }`}
             aria-pressed={showSavedOnly}
+            className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold transition-colors ${
+              showSavedOnly
+                ? "border-[var(--primary)] bg-[var(--primary)] text-white"
+                : "border-[var(--border)] bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--sky)]"
+            }`}
           >
             <Bookmark
               className="h-3.5 w-3.5"
               strokeWidth={1.75}
               fill={showSavedOnly ? "currentColor" : "none"}
             />
-            <span className="tabular-nums">
-              {lang === "hi"
-                ? `Saved: ${bookmarkedIds.length}`
-                : `Saved: ${bookmarkedIds.length}`}
-            </span>
+            <span className="tabular-nums">Saved ({bookmarkedIds.length})</span>
           </button>
         </div>
 
-        {/* Category Filter Tabs with Sliding layoutId Underline */}
+        {/* Clean Sky-Blue / White Pill Filter Tabs */}
         <div
           role="tablist"
           aria-label="Filter current affairs by category"
-          className="mt-1 flex items-center gap-1 overflow-x-auto no-scrollbar border-b border-[var(--hairline)]"
+          className="mt-5 flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"
         >
-          {NEWS_CATEGORIES.map((cat) => {
+          {FILTER_TABS.map((cat) => {
             const isActive = activeCategory === cat;
             return (
               <button
@@ -95,93 +88,76 @@ export function NewsSection({
                 type="button"
                 aria-selected={isActive}
                 onClick={() => setActiveCategory(cat)}
-                className={`relative px-3.5 py-3 text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors ${
+                className={`relative rounded-full px-4 py-2 text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors ${
                   isActive
-                    ? "text-[var(--accent)]"
-                    : "text-[var(--muted)] hover:text-[var(--ink)]"
+                    ? "text-white"
+                    : "border border-[var(--border)] bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--sky)]"
                 }`}
               >
-                {cat}
                 {isActive && (
                   <motion.span
-                    layoutId="news-category-underline"
+                    layoutId="ca-active-pill"
                     transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                    className="absolute bottom-0 left-0 right-0 h-[2px] bg-[var(--accent)]"
+                    className="absolute inset-0 rounded-full bg-[var(--sky)]"
                   />
                 )}
+                <span className="relative z-10">{cat}</span>
               </button>
             );
           })}
         </div>
 
-        {/* Asymmetric Editorial Grid */}
+        {/* Uniform, Balanced 3-Column Card Grid */}
         {filteredArticles.length === 0 ? (
-          <div className="mt-8 border border-[var(--hairline)] bg-[var(--surface)] p-8 text-center">
+          <div className="mt-8 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-8 text-center">
             <p className="text-sm font-semibold text-[var(--ink)]">
               {showSavedOnly
-                ? lang === "hi"
-                  ? "अभी कोई लेख सेव (Bookmark) नहीं किया गया है।"
-                  : "No bookmarked articles yet."
-                : lang === "hi"
-                  ? "इस श्रेणी में कोई लेख नहीं मिला।"
-                  : "No articles found in this category."}
+                ? "अभी कोई लेख सेव (Bookmark) नहीं किया गया है।"
+                : "इस श्रेणी में कोई लेख उपलब्ध नहीं है।"}
             </p>
             {showSavedOnly && (
               <button
                 type="button"
                 onClick={() => setShowSavedOnly(false)}
-                className="mt-3 border border-[var(--hairline)] bg-[var(--bg)] px-4 py-1.5 text-xs font-semibold text-[var(--accent)] hover:border-[var(--accent)]"
+                className="mt-3 rounded-full bg-[var(--primary)] px-4 py-1.5 text-xs font-bold text-white"
               >
-                {lang === "hi" ? "सभी खबरें देखें" : "Show all articles"}
+                सभी खबरें देखें
               </button>
             )}
           </div>
         ) : (
-          <div className="mt-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-px bg-[var(--hairline)] border border-[var(--hairline)]">
-            {filteredArticles.map((article, index) => {
-              const isLead = index === 0;
+          <div className="mt-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {filteredArticles.map((article) => {
               const isSaved = bookmarkedIds.includes(article.id);
-              const bullets =
-                lang === "hi" ? article.bulletPointsHi : article.bulletPointsEn;
-
               return (
-                <article
+                <motion.article
                   key={article.id}
-                  className={`bg-[var(--surface)] p-5 sm:p-6 flex flex-col justify-between transition-colors hover:bg-[var(--surface-elevated)] ${
-                    isLead ? "md:col-span-2" : ""
-                  }`}
+                  whileHover={{ y: -3 }}
+                  transition={{ duration: 0.2 }}
+                  className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-xs hover:shadow-md hover:border-[var(--sky)] transition-shadow flex flex-col justify-between"
                 >
                   <div>
-                    {/* Card Top Metadata */}
+                    {/* Category Pill on Left + Date on Right */}
                     <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <span className="border border-[var(--hairline)] bg-[var(--soft-wash)] px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[var(--accent)]">
-                          {article.category}
-                        </span>
-                        {isLead && (
-                          <span className="inline-flex items-center gap-1 bg-[var(--amber-wash)] px-2 py-0.5 text-[11px] font-bold text-[var(--amber)]">
-                            <Sparkles className="h-3 w-3" strokeWidth={1.75} />
-                            Lead Story
-                          </span>
-                        )}
-                      </div>
+                      <span className="rounded-full bg-[var(--surface-soft)] px-3 py-1 text-[11px] font-bold text-[var(--primary)]">
+                        {article.category}
+                      </span>
 
                       <div className="flex items-center gap-2">
-                        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--muted)] tabular-nums">
-                          <Clock className="h-3 w-3" strokeWidth={1.75} />
-                          {article.readingTimeMin} min
+                        <span className="text-xs font-medium text-[var(--muted)]">
+                          {article.dateLabelHi}
                         </span>
                         <button
                           type="button"
                           onClick={() => onToggleBookmark(article.id)}
                           aria-label={
-                            isSaved ? "Remove bookmark" : "Bookmark article"
+                            isSaved ? "Remove bookmark" : "Save article"
                           }
                           aria-pressed={isSaved}
-                          className={`p-1 border transition-colors ${
+                          className={`p-1 rounded-full transition-colors ${
                             isSaved
-                              ? "border-[var(--accent)] bg-[var(--soft-wash)] text-[var(--accent)]"
-                              : "border-transparent text-[var(--muted)] hover:text-[var(--ink)]"
+                              ? "text-[var(--primary)] bg-[var(--surface-soft)]"
+                              : "text-[var(--muted)] hover:text-[var(--primary)]"
                           }`}
                         >
                           <Bookmark
@@ -193,62 +169,35 @@ export function NewsSection({
                       </div>
                     </div>
 
-                    {/* Headline & Summary */}
+                    {/* Hindi Headline & Short Summary */}
                     <button
                       type="button"
                       onClick={() => onSelectArticle(article)}
-                      className="mt-3 block text-left group w-full"
+                      className="mt-3.5 block text-left w-full group"
                     >
-                      <h3
-                        className={`font-bold tracking-tight text-[var(--ink)] group-hover:text-[var(--accent)] transition-colors leading-snug ${
-                          isLead
-                            ? "text-xl sm:text-2xl"
-                            : "text-base sm:text-lg"
-                        }`}
-                      >
-                        {lang === "hi" ? article.headlineHi : article.headlineEn}
+                      <h3 className="font-hindi text-base sm:text-lg font-bold text-[var(--ink)] group-hover:text-[var(--primary)] transition-colors leading-snug">
+                        {article.headlineHi}
                       </h3>
                       <p className="mt-2 text-sm text-[var(--muted)] leading-relaxed line-clamp-3">
-                        {lang === "hi" ? article.summaryHi : article.summaryEn}
+                        {article.summaryHi}
                       </p>
                     </button>
-
-                    {/* Lead Story Exam Takeaways Box */}
-                    {isLead && (
-                      <div className="mt-4 border-l-2 border-[var(--accent)] bg-[var(--bg)] px-4 py-3">
-                        <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--accent)]">
-                          {lang === "hi"
-                            ? "Exam Takeaways"
-                            : "Key Exam Takeaways"}
-                        </p>
-                        <ul className="mt-2 space-y-1.5 text-xs sm:text-[13px] text-[var(--ink)]">
-                          {bullets.slice(0, 3).map((pt, i) => (
-                            <li key={i} className="flex items-start gap-2">
-                              <span className="mt-1.5 h-1 w-1 rounded-full bg-[var(--accent)] shrink-0" />
-                              <span>{pt}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
                   </div>
 
-                  {/* Card Footer */}
-                  <div className="mt-5 pt-3 border-t border-[var(--hairline)] flex items-center justify-between gap-2">
-                    <span className="text-xs font-medium text-[var(--muted)]">
-                      {lang === "hi" ? article.dateLabelHi : article.dateLabelEn}
+                  <div className="mt-4 pt-3 border-t border-[var(--border)] flex items-center justify-between">
+                    <span className="text-xs font-medium text-[var(--muted)] tabular-nums">
+                      {article.readingTimeMin} min read
                     </span>
-
                     <button
                       type="button"
                       onClick={() => onSelectArticle(article)}
-                      className="inline-flex items-center gap-1 text-xs font-bold text-[var(--accent)] hover:underline"
+                      className="inline-flex items-center gap-1 text-xs font-bold text-[var(--primary)] hover:underline"
                     >
-                      {lang === "hi" ? "पूरा पढ़ें" : "Read Notes"}
-                      <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} />
+                      पूरा पढ़ें
+                      <ChevronRight className="h-3.5 w-3.5" strokeWidth={2} />
                     </button>
                   </div>
-                </article>
+                </motion.article>
               );
             })}
           </div>

@@ -1,12 +1,8 @@
 "use client";
 
-import React, { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import React, { useCallback, useState, useSyncExternalStore } from "react";
 import { MotionConfig } from "framer-motion";
-import {
-  CurrentAffairArticle,
-  Language,
-  VideoClassItem,
-} from "@/data/mockContent";
+import { CurrentAffairArticle, VideoClassItem } from "@/data/mockContent";
 import { Header } from "@/components/Header";
 import { Hero } from "@/components/Hero";
 import { NewsSection } from "@/components/NewsSection";
@@ -18,7 +14,6 @@ import { QuizArena } from "@/components/QuizArena";
 import { ExamCalendar } from "@/components/ExamCalendar";
 import { SubscribeBand } from "@/components/SubscribeBand";
 import { Footer } from "@/components/Footer";
-import { SearchCommandModal } from "@/components/SearchCommandModal";
 import { ToastContainer, ToastMessage } from "@/components/Toast";
 
 const BOOKMARKS_KEY = "ics-bookmarked-articles";
@@ -60,7 +55,6 @@ function getServerBookmarksSnapshot(): string[] {
 }
 
 export default function HomePage() {
-  const [lang, setLang] = useState<Language>("hi");
   const bookmarkedIds = useSyncExternalStore(
     subscribeBookmarks,
     getBookmarksSnapshot,
@@ -69,20 +63,7 @@ export default function HomePage() {
   const [activeArticle, setActiveArticle] =
     useState<CurrentAffairArticle | null>(null);
   const [activeVideo, setActiveVideo] = useState<VideoClassItem | null>(null);
-  const [searchOpen, setSearchOpen] = useState(false);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
-
-  // Global Cmd+K / Ctrl+K shortcut for search
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        setSearchOpen((prev) => !prev);
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
 
   const dismissToast = useCallback((id: string) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
@@ -143,40 +124,33 @@ export default function HomePage() {
   return (
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen flex flex-col bg-[var(--bg)] text-[var(--ink)]">
-        <Header
-          lang={lang}
-          onToggleLang={() => setLang((prev) => (prev === "hi" ? "en" : "hi"))}
-          onOpenSearch={() => setSearchOpen(true)}
-        />
+        <Header />
 
         <main className="flex-1">
-          <Hero lang={lang} onSelectArticle={setActiveArticle} />
+          <Hero onSelectArticle={setActiveArticle} />
 
           <NewsSection
-            lang={lang}
             bookmarkedIds={bookmarkedIds}
             onToggleBookmark={handleToggleBookmark}
             onSelectArticle={setActiveArticle}
           />
 
-          <ResourcesShelf lang={lang} onNotify={notify} />
+          <ResourcesShelf onNotify={notify} />
 
-          <VideosSection lang={lang} onSelectVideo={setActiveVideo} />
+          <VideosSection onSelectVideo={setActiveVideo} />
 
-          <QuizArena lang={lang} />
+          <QuizArena />
 
-          <ExamCalendar lang={lang} onNotify={notify} />
+          <ExamCalendar />
 
-          <SubscribeBand lang={lang} onNotify={notify} />
+          <SubscribeBand onNotify={notify} />
         </main>
 
-        <Footer lang={lang} onNotify={notify} />
+        <Footer />
 
-        {/* Slide-Over Article Reader Drawer */}
         <ReaderDrawer
           article={activeArticle}
           onClose={() => setActiveArticle(null)}
-          lang={lang}
           isBookmarked={
             activeArticle ? bookmarkedIds.includes(activeArticle.id) : false
           }
@@ -184,24 +158,13 @@ export default function HomePage() {
           onShareLink={handleShareArticle}
         />
 
-        {/* Video Preview Modal */}
         <VideoModal
           key={activeVideo?.id ?? "closed"}
           video={activeVideo}
           onClose={() => setActiveVideo(null)}
-          lang={lang}
           onNotify={notify}
         />
 
-        {/* Cmd+K Search Command Modal */}
-        <SearchCommandModal
-          open={searchOpen}
-          onClose={() => setSearchOpen(false)}
-          lang={lang}
-          onSelectArticle={setActiveArticle}
-        />
-
-        {/* Toast Feedback */}
         <ToastContainer toasts={toasts} onDismiss={dismissToast} />
       </div>
     </MotionConfig>

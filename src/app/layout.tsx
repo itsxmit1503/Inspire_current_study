@@ -1,23 +1,11 @@
 import type { Metadata } from "next";
-import {
-  Plus_Jakarta_Sans,
-  Instrument_Serif,
-  Noto_Sans_Devanagari,
-} from "next/font/google";
+import { Plus_Jakarta_Sans, Noto_Sans_Devanagari } from "next/font/google";
 import "./globals.css";
 
 const plusJakarta = Plus_Jakarta_Sans({
   variable: "--font-jakarta",
   subsets: ["latin"],
   weight: ["400", "500", "600", "700", "800"],
-  display: "swap",
-});
-
-const instrumentSerif = Instrument_Serif({
-  variable: "--font-serif",
-  subsets: ["latin"],
-  weight: ["400"],
-  style: ["normal", "italic"],
   display: "swap",
 });
 
@@ -29,9 +17,9 @@ const notoDevanagari = Noto_Sans_Devanagari({
 });
 
 export const metadata: Metadata = {
-  title: "Inspire Current Study — रोज़ पढ़ो, आगे बढ़ो | Bilingual Exam & Current Affairs",
+  title: "Inspire Current Study — रोज़ पढ़ो, आगे बढ़ो | Current Affairs & Exam Prep",
   description:
-    "Daily Current Affairs, Monthly PDFs, Free E-Books, Video Classes, and Interactive Quizzes for SSC CGL, Railway NTPC, MPPSC, and MP Police Constable.",
+    "सरकारी परीक्षाओं (SSC CGL, Railway NTPC, MPPSC, MP Police) के लिए रोज़ की करेंट अफेयर्स, ई-बुक्स, वीडियो और क्विज़ - एक ही जगह।",
 };
 
 export default function RootLayout({
@@ -43,17 +31,17 @@ export default function RootLayout({
     <html
       lang="hi"
       suppressHydrationWarning
-      className={`${plusJakarta.variable} ${instrumentSerif.variable} ${notoDevanagari.variable} scroll-smooth`}
+      className={`${plusJakarta.variable} ${notoDevanagari.variable} scroll-smooth`}
     >
       <head>
-        <meta name="color-scheme" content="light dark" />
+        <meta name="color-scheme" content="light" />
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{var s=localStorage.getItem("ics-color-scheme");if(s==="light"||s==="dark"){document.querySelector('meta[name="color-scheme"]').setAttribute("content",s);}}catch(e){}`,
+            __html: `try{var s=localStorage.getItem("ics-theme");if(s==="dark"){document.documentElement.classList.add("dark");document.querySelector('meta[name="color-scheme"]').setAttribute("content","dark");}}catch(e){}`,
           }}
         />
       </head>
-      <body className="min-h-screen flex flex-col antialiased selection:bg-[var(--soft-wash)] selection:text-[var(--ink)]">
+      <body className="min-h-screen flex flex-col antialiased selection:bg-[#BCE6FB] selection:text-[#0F2940]">
         {children}
       </body>
     </html>
