@@ -5,6 +5,7 @@ import { MotionConfig } from "framer-motion";
 import { CurrentAffairArticle, VideoClassItem } from "@/data/mockContent";
 import { TopLiveTicker, BottomExamStrip } from "@/components/DualMarquee";
 import { Header } from "@/components/Header";
+import { ScrollSystem } from "@/components/ScrollSystem";
 import { MobileBottomNav } from "@/components/MobileBottomNav";
 import { Hero } from "@/components/Hero";
 import { NewsSection } from "@/components/NewsSection";
@@ -128,6 +129,7 @@ export default function HomePage() {
       <div className="min-h-screen flex flex-col bg-[var(--bg)] text-[var(--ink)]">
         <TopLiveTicker />
         <Header />
+        <ScrollSystem />
 
         <main className="flex-1">
           <Hero onSelectArticle={setActiveArticle} />
