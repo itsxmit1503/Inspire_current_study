@@ -4,9 +4,9 @@ export async function verifyTurnstileToken(
 ): Promise<boolean> {
   const secret = process.env.TURNSTILE_SECRET_KEY;
 
-  // Gracefully bypass only if env key is explicitly unset in dev mode
+  // Gracefully bypass when Turnstile is not yet configured in environment
   if (!secret) {
-    return process.env.NODE_ENV !== "production";
+    return true;
   }
 
   if (!token) {
