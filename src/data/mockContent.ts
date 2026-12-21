@@ -40,6 +40,8 @@ export interface CurrentAffairArticle {
   examKeyPointHi: string;
   examKeyPointEn: string;
   relevantExams: string[];
+  imageUrl?: string;
+  source?: string;
   isTopBriefing?: boolean;
   briefingOrder?: number;
 }
@@ -258,6 +260,7 @@ export const CURRENT_AFFAIRS: CurrentAffairArticle[] = [
     examKeyPointEn:
       "Exam Key Point: Operated by the Ministry of Education with 100% Direct Benefit Transfer (DBT) linked to NIRF-ranked institutions.",
     relevantExams: ["SSC CGL", "MPPSC Prelims", "Railway NTPC"],
+    source: "PIB",
     isTopBriefing: true,
     briefingOrder: 1,
   },
@@ -289,6 +292,7 @@ export const CURRENT_AFFAIRS: CurrentAffairArticle[] = [
     examKeyPointEn:
       "Exam Key Point: The Monetary Policy Committee (MPC) has 6 members (3 RBI + 3 Govt nominees) and is chaired by the RBI Governor.",
     relevantExams: ["SSC CGL", "Railway NTPC", "MPPSC Prelims"],
+    source: "RBI Press Release",
     isTopBriefing: true,
     briefingOrder: 2,
   },
@@ -320,6 +324,7 @@ export const CURRENT_AFFAIRS: CurrentAffairArticle[] = [
     examKeyPointEn:
       "Exam Key Point: Madhya Pradesh comprises 55 districts across 10 divisions—administrative updates are high-yield for MPPSC & MP Police.",
     relevantExams: ["MPPSC Prelims", "MP Police Constable"],
+    source: "MPInfo",
     isTopBriefing: true,
     briefingOrder: 3,
   },
@@ -351,6 +356,7 @@ export const CURRENT_AFFAIRS: CurrentAffairArticle[] = [
     examKeyPointEn:
       "Exam Key Point: Competitive exams frequently test Match Venue, Player of the Series, and milestone records from major bilateral series.",
     relevantExams: ["SSC CGL", "Railway NTPC", "MP Police Constable"],
+    source: "DD Sports",
   },
   {
     id: "ca-05",
@@ -380,6 +386,7 @@ export const CURRENT_AFFAIRS: CurrentAffairArticle[] = [
     examKeyPointEn:
       "Exam Key Point: India targets 500 GW non-fossil energy capacity by 2030 and Net Zero emissions by 2070.",
     relevantExams: ["MPPSC Prelims", "SSC CGL"],
+    source: "MEA / PIB",
   },
   {
     id: "ca-06",
@@ -409,6 +416,7 @@ export const CURRENT_AFFAIRS: CurrentAffairArticle[] = [
     examKeyPointEn:
       "Exam Key Point: ISRO was founded on 15 August 1969 and is headquartered in Bengaluru, Karnataka.",
     relevantExams: ["SSC CGL", "Railway NTPC", "MPPSC Prelims"],
+    source: "ISRO / PIB",
   },
 ];
 

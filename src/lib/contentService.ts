@@ -57,6 +57,8 @@ export async function ensureSeededIfConnected(): Promise<boolean> {
         examKeyPointHi: a.examKeyPointHi,
         examKeyPointEn: a.examKeyPointEn,
         relevantExams: a.relevantExams,
+        imageUrl: a.imageUrl || "",
+        source: a.source || "",
         published: true,
       }))
     );
@@ -118,10 +120,36 @@ export async function ensureSeededIfConnected(): Promise<boolean> {
 
     await EbookModel.insertMany([...monthlyDocs, ...ebookDocs]);
   } else {
-    // Upsert/sync all real disk resources without deleting admin-added items
+    // 1) Remove stale mock Issues (#09, #10, #11) and empty/placeholder URLs
+    await EbookModel.deleteMany({
+      $or: [
+        { issueNumber: { $in: ["Issue #09", "Issue #10", "Issue #11"] } },
+        { pdfUrl: { $in: ["", "#"] } },
+      ],
+    });
+
+    // 2) Deduplicate any duplicate pdfUrl documents in MongoDB
+    const existingAll = await EbookModel.find()
+      .sort({ createdAt: 1 })
+      .select("_id pdfUrl isPaid priceInr")
+      .lean();
+    const seenUrls = new Set<string>();
+    const duplicateIds: string[] = [];
+    for (const doc of existingAll) {
+      const key = doc.pdfUrl || String(doc._id);
+      if (seenUrls.has(key)) {
+        duplicateIds.push(String(doc._id));
+      } else {
+        seenUrls.add(key);
+      }
+    }
+    if (duplicateIds.length > 0) {
+      await EbookModel.deleteMany({ _id: { $in: duplicateIds } });
+    }
+
+    // 3) Upsert/sync all real disk resources without deleting admin-added items
     for (const m of MONTHLY_PDFS) {
-      const exists = await EbookModel.exists({ pdfUrl: m.pdfUrl });
-      if (!exists) {
+      if (m.pdfUrl && !seenUrls.has(m.pdfUrl)) {
         await EbookModel.create({
           kind: "monthly",
           subjectTag: `${m.monthEn} ${m.year}`,
@@ -143,12 +171,12 @@ export async function ensureSeededIfConnected(): Promise<boolean> {
           topics: m.topics,
           published: true,
         });
+        seenUrls.add(m.pdfUrl);
       }
     }
 
     for (const b of EBOOKS) {
-      const exists = await EbookModel.exists({ pdfUrl: b.pdfUrl });
-      if (!exists) {
+      if (b.pdfUrl && !seenUrls.has(b.pdfUrl)) {
         await EbookModel.create({
           kind: "ebook",
           subjectTag: b.subjectTag,
@@ -166,8 +194,19 @@ export async function ensureSeededIfConnected(): Promise<boolean> {
           topics: [],
           published: true,
         });
+        seenUrls.add(b.pdfUrl);
       }
     }
+
+    // Ensure Paid prices on Khel Ratna (₹29) & RPF Constable PYQ (₹49) if seeded earlier as free
+    await EbookModel.updateOne(
+      { pdfUrl: "/resources/khel-ratna-puraskar.pptx", isPaid: false, priceInr: 0 },
+      { $set: { isPaid: true, priceInr: 29 } }
+    );
+    await EbookModel.updateOne(
+      { pdfUrl: "/resources/rpf-con-pyq-ebook-1.pdf", isPaid: false, priceInr: 0 },
+      { $set: { isPaid: true, priceInr: 49 } }
+    );
   }
 
   if (examCount === 0) {
@@ -239,11 +278,14 @@ export async function getPublicBootstrapData(userId?: string) {
       communityPosts: COMMUNITY_POSTS,
       ebooks: EBOOKS.map((b) => ({
         ...b,
+        coverImageUrl: b.isPaid ? undefined : b.coverImageUrl,
         pdfUrl: b.isPaid ? undefined : b.pdfUrl,
         unlocked: !b.isPaid,
       })),
       monthlyPdfs: MONTHLY_PDFS.map((m) => ({
         ...m,
+        coverImageUrl: m.isPaid ? undefined : m.coverImageUrl,
+        pdfUrl: m.isPaid ? undefined : m.pdfUrl,
         unlocked: !m.isPaid,
       })),
       videos: VIDEO_CLASSES,
@@ -281,7 +323,13 @@ export async function getPublicBootstrapData(userId?: string) {
     paidOrders.map((o) => String(o.ebookId))
   );
 
-  const monthlyPdfs = ebooksAll
+  const uniqueEbooksAll = Array.from(
+    new Map(
+      ebooksAll.map((item) => [item.pdfUrl || String(item._id), item])
+    ).values()
+  );
+
+  const monthlyPdfs = uniqueEbooksAll
     .filter((e) => e.kind === "monthly")
     .map((m) => {
       const id = String(m._id);
@@ -299,13 +347,13 @@ export async function getPublicBootstrapData(userId?: string) {
         topicsHi: m.topicsHi,
         isPaid: m.isPaid,
         priceInr: m.priceInr,
-        coverImageUrl: m.coverImageUrl,
-        pdfUrl: m.pdfUrl,
+        coverImageUrl: unlocked ? m.coverImageUrl : undefined,
+        pdfUrl: unlocked ? m.pdfUrl : undefined,
         unlocked,
       };
     });
 
-  const ebooks = ebooksAll
+  const ebooks = uniqueEbooksAll
     .filter((e) => e.kind === "ebook")
     .map((b, idx) => {
       const id = String(b._id);
@@ -322,7 +370,7 @@ export async function getPublicBootstrapData(userId?: string) {
         formatLabel: b.isPaid ? `₹${b.priceInr}` : "Free PDF",
         isPaid: b.isPaid,
         priceInr: b.priceInr,
-        coverImageUrl: b.coverImageUrl,
+        coverImageUrl: unlocked ? b.coverImageUrl : undefined,
         unlocked,
         accentTone: tones[idx % tones.length],
         iconKey: icons[idx % icons.length],
@@ -347,6 +395,8 @@ export async function getPublicBootstrapData(userId?: string) {
       examKeyPointHi: a.examKeyPointHi,
       examKeyPointEn: a.examKeyPointEn,
       relevantExams: a.relevantExams,
+      imageUrl: a.imageUrl || undefined,
+      source: a.source || undefined,
     })),
     communityPosts: posts.map((p) => {
       const cat = p.category || "Current Affairs";

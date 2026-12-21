@@ -328,9 +328,11 @@ export function ResourcesShelf({
                 transition={{ duration: 0.2 }}
                 className="group rounded-2xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden sky-shadow sky-shadow-hover hover:border-[var(--sky)] transition-all flex flex-col justify-between"
               >
-                {/* Real Cover Slide Thumbnail or Structured Cover */}
+                {/* Real Cover Slide Thumbnail (Free/Unlocked only) or Branded Locked Cover */}
                 <div className="relative aspect-[16/10] w-full bg-[#F4F9FD] dark:bg-[#091826] border-b border-[var(--border)] overflow-hidden">
-                  {issue.coverImageUrl && issue.coverImageUrl !== "/logo.png" ? (
+                  {!(issue.isPaid && !issue.unlocked) &&
+                  issue.coverImageUrl &&
+                  issue.coverImageUrl !== "/logo.png" ? (
                     /* eslint-disable-next-line @next/next/no-img-element */
                     <img
                       src={issue.coverImageUrl}
@@ -338,18 +340,30 @@ export function ResourcesShelf({
                       className="h-full w-full object-contain p-1.5 transition-transform duration-300 group-hover:scale-[1.02]"
                     />
                   ) : (
-                    <div className="h-full w-full flex flex-col items-center justify-center p-4 text-center bg-gradient-to-br from-[#EAF6FE] to-[#FFFFFF] dark:from-[#0C2134] dark:to-[#081523]">
+                    <div className="h-full w-full flex flex-col items-center justify-center p-4 text-center bg-gradient-to-br from-[#E6F4FE] via-[#F7FBFF] to-[#FFFFFF] dark:from-[#0C2134] dark:to-[#081523]">
                       <div className="inline-flex items-center gap-1.5 rounded-full bg-white dark:bg-[#0F2940] px-2.5 py-1 border border-[var(--border)] shadow-sm">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src="/logo.png" alt="Inspire Current Study" className="h-4 w-4 rounded-full object-contain" />
-                        <span className="text-[10px] font-extrabold text-[var(--primary)]">Inspire Current Study</span>
+                        <img
+                          src="/logo.png"
+                          alt="Inspire Current Study"
+                          className="h-4 w-4 rounded-full object-contain"
+                        />
+                        <span className="text-[10px] font-extrabold text-[var(--primary)]">
+                          Inspire Current Study
+                        </span>
                       </div>
-                      <p className="mt-2 font-hindi text-sm font-extrabold text-[var(--ink)] line-clamp-2">
+                      <p className="mt-2.5 font-hindi text-sm font-extrabold text-[var(--ink)] line-clamp-2">
                         {lang === "hi" ? issue.monthHi : issue.monthEn}
                       </p>
-                      <span className="mt-1 text-[10px] font-semibold text-[var(--muted)] tabular-nums">
-                        {issue.pages} Slides / Pages
+                      <span className="mt-1 text-[11px] font-semibold text-[var(--muted)] tabular-nums">
+                        {issue.pages} Slides / Pages · {issue.languageTag}
                       </span>
+                      {issue.isPaid && !issue.unlocked && (
+                        <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-amber-500/15 border border-amber-500/30 px-2.5 py-0.5 text-[10px] font-extrabold text-amber-700 dark:text-amber-300">
+                          <Lock className="h-3 w-3" strokeWidth={2} />
+                          LOCKED · ₹{issue.priceInr}
+                        </span>
+                      )}
                     </div>
                   )}
                   <span className="absolute top-2.5 left-2.5 rounded-full bg-[#0F2940]/85 px-2.5 py-0.5 text-[10px] font-extrabold text-white tabular-nums">
@@ -478,9 +492,11 @@ export function ResourcesShelf({
                   transition={{ duration: 0.2 }}
                   className="group rounded-2xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden sky-shadow sky-shadow-hover hover:border-[var(--sky)] transition-all flex flex-col justify-between"
                 >
-                  {/* Actual First-Page Cover Thumbnail or Structured Cover */}
+                  {/* Actual First-Page Cover Thumbnail (Free/Unlocked only) or Branded Locked Cover */}
                   <div className="relative aspect-[3/4] max-h-56 w-full bg-[#F4F9FD] dark:bg-[#091826] border-b border-[var(--border)] overflow-hidden">
-                    {book.coverImageUrl && book.coverImageUrl !== "/logo.png" ? (
+                    {!needsPayment &&
+                    book.coverImageUrl &&
+                    book.coverImageUrl !== "/logo.png" ? (
                       /* eslint-disable-next-line @next/next/no-img-element */
                       <img
                         src={book.coverImageUrl}
@@ -488,18 +504,30 @@ export function ResourcesShelf({
                         className="h-full w-full object-contain p-1.5 transition-transform duration-300 group-hover:scale-[1.02]"
                       />
                     ) : (
-                      <div className="h-full w-full flex flex-col items-center justify-center p-4 text-center bg-gradient-to-br from-[#EAF6FE] to-[#FFFFFF] dark:from-[#0C2134] dark:to-[#081523]">
+                      <div className="h-full w-full flex flex-col items-center justify-center p-4 text-center bg-gradient-to-br from-[#E6F4FE] via-[#F7FBFF] to-[#FFFFFF] dark:from-[#0C2134] dark:to-[#081523]">
                         <div className="inline-flex items-center gap-1.5 rounded-full bg-white dark:bg-[#0F2940] px-2.5 py-1 border border-[var(--border)] shadow-sm">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src="/logo.png" alt="Inspire Current Study" className="h-4 w-4 rounded-full object-contain" />
-                          <span className="text-[10px] font-extrabold text-[var(--primary)]">Inspire Current Study</span>
+                          <img
+                            src="/logo.png"
+                            alt="Inspire Current Study"
+                            className="h-4 w-4 rounded-full object-contain"
+                          />
+                          <span className="text-[10px] font-extrabold text-[var(--primary)]">
+                            Inspire Current Study
+                          </span>
                         </div>
-                        <p className="mt-2 font-hindi text-sm font-extrabold text-[var(--ink)] line-clamp-3">
+                        <p className="mt-2.5 font-hindi text-sm font-extrabold text-[var(--ink)] line-clamp-3">
                           {lang === "hi" ? book.titleHi : book.titleEn}
                         </p>
-                        <span className="mt-1 text-[10px] font-semibold text-[var(--muted)] tabular-nums">
-                          {book.pages} Pages
+                        <span className="mt-1 text-[11px] font-semibold text-[var(--muted)] tabular-nums">
+                          {book.pages} Pages · {book.subjectTag}
                         </span>
+                        {needsPayment && (
+                          <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-amber-500/15 border border-amber-500/30 px-2.5 py-0.5 text-[10px] font-extrabold text-amber-700 dark:text-amber-300">
+                            <Lock className="h-3 w-3" strokeWidth={2} />
+                            LOCKED · ₹{book.priceInr}
+                          </span>
+                        )}
                       </div>
                     )}
                     <span className="absolute top-2.5 left-2.5 rounded-full bg-[#0B7FC7] px-2.5 py-0.5 text-[10px] font-extrabold text-white">

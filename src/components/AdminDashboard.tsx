@@ -47,10 +47,18 @@ interface AdminOverviewData {
   };
   articles: {
     id: string;
+    slug?: string;
     category: string;
+    dateLabelHi?: string;
+    dateLabelEn: string;
     headlineHi: string;
     headlineEn: string;
-    dateLabelEn: string;
+    summaryHi?: string;
+    summaryEn?: string;
+    examKeyPointHi?: string;
+    examKeyPointEn?: string;
+    imageUrl?: string;
+    source?: string;
   }[];
   communityPosts: {
     id: string;
@@ -155,8 +163,13 @@ export function AdminDashboard() {
   const [errMsg, setErrMsg] = useState("");
 
   // Article form
+  const [editingArticleId, setEditingArticleId] = useState<string | null>(null);
   const [artSlug, setArtSlug] = useState("");
   const [artCat, setArtCat] = useState("National");
+  const [artDateHi, setArtDateHi] = useState("आज");
+  const [artDateEn, setArtDateEn] = useState("Today");
+  const [artSource, setArtSource] = useState("");
+  const [artImageUrl, setArtImageUrl] = useState("");
   const [artHeadHi, setArtHeadHi] = useState("");
   const [artHeadEn, setArtHeadEn] = useState("");
   const [artSumHi, setArtSumHi] = useState("");
@@ -407,16 +420,79 @@ export function AdminDashboard() {
     }
   };
 
+  const handleUploadArticleImage = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    try {
+      const url = await uploadDirectToCloudinary(file, "articles", "image");
+      setArtImageUrl(url);
+      flash("Article cover image uploaded to Cloudinary.");
+    } catch (err) {
+      flash(err instanceof Error ? err.message : "Upload failed.", true);
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const resetArticleForm = () => {
+    setEditingArticleId(null);
+    setArtSlug("");
+    setArtCat("National");
+    setArtDateHi("आज");
+    setArtDateEn("Today");
+    setArtSource("");
+    setArtImageUrl("");
+    setArtHeadHi("");
+    setArtHeadEn("");
+    setArtSumHi("");
+    setArtSumEn("");
+    setArtKeyHi("");
+    setArtKeyEn("");
+  };
+
   const handleCreateArticle = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (editingArticleId) {
+      const res = await fetch("/api/admin/articles", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: editingArticleId,
+          category: artCat,
+          dateLabelHi: artDateHi || "आज",
+          dateLabelEn: artDateEn || "Today",
+          headlineHi: artHeadHi,
+          headlineEn: artHeadEn,
+          summaryHi: artSumHi,
+          summaryEn: artSumEn,
+          examKeyPointHi: artKeyHi,
+          examKeyPointEn: artKeyEn,
+          imageUrl: artImageUrl,
+          source: artSource,
+        }),
+      });
+      if (res.ok) {
+        flash("Article updated.");
+        resetArticleForm();
+        loadData();
+      } else {
+        const err = (await res.json()) as { error?: string };
+        flash(err.error || "Failed to update article.", true);
+      }
+      return;
+    }
+
     const res = await fetch("/api/admin/articles", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         slug: artSlug.toLowerCase().replace(/[^a-z0-9-]/g, "-"),
         category: artCat,
-        dateLabelHi: "आज",
-        dateLabelEn: "Today",
+        dateLabelHi: artDateHi || "आज",
+        dateLabelEn: artDateEn || "Today",
         readingTimeMin: 3,
         headlineHi: artHeadHi,
         headlineEn: artHeadEn,
@@ -427,18 +503,14 @@ export function AdminDashboard() {
         examKeyPointHi: artKeyHi,
         examKeyPointEn: artKeyEn,
         relevantExams: ["MPPSC Prelims", "SSC CGL"],
+        imageUrl: artImageUrl,
+        source: artSource,
         published: true,
       }),
     });
     if (res.ok) {
       flash("Article published.");
-      setArtSlug("");
-      setArtHeadHi("");
-      setArtHeadEn("");
-      setArtSumHi("");
-      setArtSumEn("");
-      setArtKeyHi("");
-      setArtKeyEn("");
+      resetArticleForm();
       loadData();
     } else {
       const err = (await res.json()) as { error?: string };
@@ -705,16 +777,30 @@ export function AdminDashboard() {
                   onSubmit={handleCreateArticle}
                   className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3 sky-shadow"
                 >
-                  <h2 className="text-base font-extrabold">
-                    Publish Bilingual Article
-                  </h2>
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-base font-extrabold">
+                      {editingArticleId
+                        ? "Edit Bilingual Article"
+                        : "Publish Bilingual Article"}
+                    </h2>
+                    {editingArticleId && (
+                      <button
+                        type="button"
+                        onClick={resetArticleForm}
+                        className="text-xs font-bold text-[var(--muted)] hover:underline"
+                      >
+                        Cancel Edit
+                      </button>
+                    )}
+                  </div>
                   <div className="grid grid-cols-2 gap-3">
                     <input
-                      required
+                      required={!editingArticleId}
+                      disabled={Boolean(editingArticleId)}
                       placeholder="slug-like-this"
                       value={artSlug}
                       onChange={(e) => setArtSlug(e.target.value)}
-                      className="rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs"
+                      className="rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs disabled:opacity-60"
                     />
                     <select
                       value={artCat}
@@ -734,6 +820,59 @@ export function AdminDashboard() {
                         </option>
                       ))}
                     </select>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2">
+                    <input
+                      placeholder="Date (Hi) e.g. आज"
+                      value={artDateHi}
+                      onChange={(e) => setArtDateHi(e.target.value)}
+                      className="rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs"
+                    />
+                    <input
+                      placeholder="Date (En) e.g. Today"
+                      value={artDateEn}
+                      onChange={(e) => setArtDateEn(e.target.value)}
+                      className="rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs"
+                    />
+                    <input
+                      placeholder="Source (PIB, Akashvani...)"
+                      value={artSource}
+                      onChange={(e) => setArtSource(e.target.value)}
+                      className="rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs"
+                    />
+                  </div>
+                  <div className="rounded-xl border border-dashed border-[var(--border)] bg-[var(--bg)] p-3 space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <label className="inline-flex items-center gap-1.5 cursor-pointer rounded-full bg-[var(--surface-soft)] px-3 py-1 text-[11px] font-bold text-[var(--primary)]">
+                        <Upload className="h-3.5 w-3.5" />
+                        <span>
+                          {uploading
+                            ? "Uploading..."
+                            : "Upload Cover Image (Cloudinary)"}
+                        </span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={handleUploadArticleImage}
+                          className="sr-only"
+                        />
+                      </label>
+                      {artImageUrl && (
+                        <button
+                          type="button"
+                          onClick={() => setArtImageUrl("")}
+                          className="text-[11px] font-bold text-[var(--danger)] hover:underline"
+                        >
+                          Remove Image
+                        </button>
+                      )}
+                    </div>
+                    <input
+                      placeholder="Or paste Cover Image URL (optional)"
+                      value={artImageUrl}
+                      onChange={(e) => setArtImageUrl(e.target.value)}
+                      className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-[11px]"
+                    />
                   </div>
                   <input
                     required
@@ -783,7 +922,7 @@ export function AdminDashboard() {
                     type="submit"
                     className="rounded-full bg-[var(--primary)] px-5 py-2 text-xs font-bold text-white btn-primary-tactile"
                   >
-                    Publish Article
+                    {editingArticleId ? "Save Changes" : "Publish Article"}
                   </button>
                 </form>
 
@@ -791,7 +930,7 @@ export function AdminDashboard() {
                   <h2 className="text-base font-extrabold">
                     Existing Articles ({data.articles.length})
                   </h2>
-                  <div className="divide-y divide-[var(--border)] max-h-96 overflow-y-auto">
+                  <div className="divide-y divide-[var(--border)] max-h-[30rem] overflow-y-auto">
                     {data.articles.map((a) => (
                       <div
                         key={a.id}
@@ -803,21 +942,46 @@ export function AdminDashboard() {
                           </p>
                           <p className="text-[11px] text-[var(--muted)]">
                             {a.category} · {a.dateLabelEn}
+                            {a.source ? ` · ${a.source}` : ""}
+                            {a.imageUrl ? " · Has Image" : ""}
                           </p>
                         </div>
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            await fetch(`/api/admin/articles?id=${a.id}`, {
-                              method: "DELETE",
-                            });
-                            loadData();
-                          }}
-                          className="p-1.5 text-[var(--danger)] hover:bg-[var(--danger-bg)] rounded-lg"
-                          aria-label="Delete article"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingArticleId(a.id);
+                              setArtSlug(a.slug || "");
+                              setArtCat(a.category || "National");
+                              setArtDateHi(a.dateLabelHi || "आज");
+                              setArtDateEn(a.dateLabelEn || "Today");
+                              setArtSource(a.source || "");
+                              setArtImageUrl(a.imageUrl || "");
+                              setArtHeadHi(a.headlineHi || "");
+                              setArtHeadEn(a.headlineEn || "");
+                              setArtSumHi(a.summaryHi || "");
+                              setArtSumEn(a.summaryEn || "");
+                              setArtKeyHi(a.examKeyPointHi || "");
+                              setArtKeyEn(a.examKeyPointEn || "");
+                            }}
+                            className="px-2.5 py-1 text-[11px] font-bold text-[var(--primary)] bg-[var(--surface-soft)] rounded-lg hover:underline"
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              await fetch(`/api/admin/articles?id=${a.id}`, {
+                                method: "DELETE",
+                              });
+                              loadData();
+                            }}
+                            className="p-1.5 text-[var(--danger)] hover:bg-[var(--danger-bg)] rounded-lg"
+                            aria-label="Delete article"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
                       </div>
                     ))}
                   </div>

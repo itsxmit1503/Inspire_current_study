@@ -114,7 +114,83 @@ export const ArticleInputSchema = z
     relevantExams: z
       .array(z.string().trim().min(2).max(60).transform(sanitizePlainText))
       .max(10),
+    imageUrl: safeUrlSchema.optional().or(z.literal("")),
+    source: z.string().trim().max(80).transform(sanitizePlainText).optional(),
     published: z.boolean().default(true),
+  })
+  .strict();
+
+export const ArticleUpdateSchema = z
+  .object({
+    id: z.string().refine(isValidObjectId, "Invalid article ID"),
+    category: z
+      .enum([
+        "National",
+        "Economy",
+        "MP Special",
+        "Science",
+        "Sports",
+        "International",
+      ])
+      .optional(),
+    dateLabelHi: z
+      .string()
+      .trim()
+      .min(2)
+      .max(40)
+      .transform(sanitizePlainText)
+      .optional(),
+    dateLabelEn: z
+      .string()
+      .trim()
+      .min(2)
+      .max(40)
+      .transform(sanitizePlainText)
+      .optional(),
+    headlineHi: z
+      .string()
+      .trim()
+      .min(4)
+      .max(240)
+      .transform(sanitizePlainText)
+      .optional(),
+    headlineEn: z
+      .string()
+      .trim()
+      .min(4)
+      .max(240)
+      .transform(sanitizePlainText)
+      .optional(),
+    summaryHi: z
+      .string()
+      .trim()
+      .min(10)
+      .max(1000)
+      .transform(sanitizePlainText)
+      .optional(),
+    summaryEn: z
+      .string()
+      .trim()
+      .min(10)
+      .max(1000)
+      .transform(sanitizePlainText)
+      .optional(),
+    examKeyPointHi: z
+      .string()
+      .trim()
+      .min(4)
+      .max(500)
+      .transform(sanitizePlainText)
+      .optional(),
+    examKeyPointEn: z
+      .string()
+      .trim()
+      .min(4)
+      .max(500)
+      .transform(sanitizePlainText)
+      .optional(),
+    imageUrl: safeUrlSchema.optional().or(z.literal("")),
+    source: z.string().trim().max(80).transform(sanitizePlainText).optional(),
   })
   .strict();
 

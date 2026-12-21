@@ -137,12 +137,30 @@ export function ReaderDrawer({
               onScroll={handleScroll}
               className="flex-1 overflow-y-auto px-5 sm:px-7 py-6 space-y-5 overscroll-contain"
             >
+              {article.imageUrl && (
+                <div className="aspect-video w-full overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface-soft)]">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={article.imageUrl}
+                    alt={article.headlineEn}
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+              )}
               <div>
-                <div className="flex items-center gap-2 text-xs text-[var(--muted)] tabular-nums">
+                <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--muted)] tabular-nums">
                   <Clock className="h-3.5 w-3.5" strokeWidth={1.75} />
                   <span>{article.readingTimeMin} min read</span>
                   <span>·</span>
                   <span>{article.relevantExams.join(" · ")}</span>
+                  {article.source && (
+                    <>
+                      <span>·</span>
+                      <span className="rounded-full bg-[var(--surface-soft)] px-2 py-0.5 text-[11px] font-bold text-[var(--primary)]">
+                        Source: {article.source}
+                      </span>
+                    </>
+                  )}
                 </div>
 
                 <h2

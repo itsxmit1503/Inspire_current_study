@@ -151,9 +151,23 @@ export function NewsSection({
                     exit={{ opacity: 0, scale: 0.96 }}
                     transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
                     whileHover={{ y: -3 }}
-                    className="group rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sky-shadow sky-shadow-hover hover:border-[var(--sky)] transition-colors flex flex-col justify-between"
+                    className="group rounded-2xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden p-5 sky-shadow sky-shadow-hover hover:border-[var(--sky)] transition-colors flex flex-col justify-between"
                   >
                     <div>
+                      {article.imageUrl && (
+                        <button
+                          type="button"
+                          onClick={() => onSelectArticle(article)}
+                          className="-mx-5 -mt-5 mb-4 block w-[calc(100%+2.5rem)] aspect-video overflow-hidden bg-[var(--surface-soft)] border-b border-[var(--border)]"
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={article.imageUrl}
+                            alt={article.headlineEn}
+                            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                          />
+                        </button>
+                      )}
                       {/* Category Pill on Left + Date on Right */}
                       <div className="flex items-center justify-between gap-2">
                         <span className="rounded-full bg-[var(--surface-soft)] px-3 py-1 text-[11px] font-bold text-[var(--primary)]">
@@ -212,9 +226,10 @@ export function NewsSection({
                       </button>
                     </div>
 
-                    <div className="mt-4 pt-3 border-t border-[var(--border)] flex items-center justify-between">
-                      <span className="text-xs font-medium text-[var(--muted)] tabular-nums">
+                    <div className="mt-4 pt-3 border-t border-[var(--border)] flex items-center justify-between gap-2">
+                      <span className="text-xs font-medium text-[var(--muted)] tabular-nums truncate">
                         {article.readingTimeMin} min read
+                        {article.source ? ` · ${article.source}` : ""}
                       </span>
                       <button
                         type="button"
