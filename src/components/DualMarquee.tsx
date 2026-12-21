@@ -1,27 +1,46 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
+import { TickerItemData } from "@/data/mockContent";
 
 const TOP_HEADLINES = [
   "MPPSC Prelims 2026: Exam Calendar & Syllabus Updated",
-  "Daily Current Affairs — 20 दिसंबर 2026 PDF Live",
-  "SSC CGL Tier 1: November Revision Booklet Available",
-  "MP Police Constable: New GK Notes Added",
+  "RPF Constable 220-Page PYQ E-Book (₹49) & Khel Ratna PPTX (₹29) Live",
+  "MP Police (SI, ASI, Constable) & UP Police Exam Tracker Updated",
+  "TCS/NTA Exam-Grade Hindi & English Typing Test Now Live",
 ];
 
 const BOTTOM_ITEMS = [
   "रोज़ पढ़ो, आगे बढ़ो",
-  "SSC CGL",
+  "SSC CGL · CHSL",
   "MPPSC Prelims",
-  "Railway NTPC",
-  "MP Police Constable",
-  "Static GK",
-  "Hindi + English PDFs",
+  "Railway NTPC · ALP · RPF",
+  "MP Police (SI, ASI, Constable)",
+  "UP Police",
+  "Hindi + English Typing",
   "Daily MCQ Quiz",
 ];
 
-export function TopLiveTicker({ headlines }: { headlines?: string[] }) {
-  const items = headlines && headlines.length > 0 ? headlines : TOP_HEADLINES;
+export function TopLiveTicker({
+  headlines,
+  tickerItems,
+}: {
+  headlines?: string[];
+  tickerItems?: TickerItemData[];
+}) {
+  const activeItems =
+    tickerItems && tickerItems.length > 0
+      ? tickerItems.filter((t) => t.enabled)
+      : (headlines && headlines.length > 0 ? headlines : TOP_HEADLINES).map(
+          (text, i) => ({
+            id: `h-${i}`,
+            text,
+            link: "/#today",
+            enabled: true,
+          })
+        );
+
   return (
     <div
       aria-label="Live exam updates"
@@ -38,9 +57,11 @@ export function TopLiveTicker({ headlines }: { headlines?: string[] }) {
 
         <div className="marquee-wrap relative flex-1 overflow-hidden">
           <div className="animate-marquee-left items-center gap-7 whitespace-nowrap text-xs font-medium">
-            {[...items, ...items].map((headline, idx) => (
-              <span key={idx} className="inline-flex items-center gap-7">
-                <span className="text-white/95">{headline}</span>
+            {[...activeItems, ...activeItems].map((item, idx) => (
+              <span key={`${item.id}-${idx}`} className="inline-flex items-center gap-7">
+                <Link href={item.link || "/#today"} className="text-white/95 hover:underline">
+                  {item.text}
+                </Link>
                 <span className="text-white/50" aria-hidden="true">
                   •
                 </span>

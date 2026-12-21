@@ -7,11 +7,17 @@ import { YouTubeIcon } from "@/components/SocialPlatformIcon";
 
 interface VideosSectionProps {
   lang: Language;
+  videos?: VideoClassItem[];
   onSelectVideo: (video: VideoClassItem) => void;
 }
 
-export function VideosSection({ lang, onSelectVideo }: VideosSectionProps) {
+export function VideosSection({
+  lang,
+  videos,
+  onSelectVideo,
+}: VideosSectionProps) {
   const [brokenThumbs, setBrokenThumbs] = useState<Record<string, boolean>>({});
+  const list = videos && videos.length > 0 ? videos : VIDEO_CLASSES;
 
   return (
     <section
@@ -41,7 +47,7 @@ export function VideosSection({ lang, onSelectVideo }: VideosSectionProps) {
         </div>
 
         <div className="mt-6 grid grid-cols-1 md:grid-cols-3 gap-6">
-          {VIDEO_CLASSES.map((video) => {
+          {list.map((video) => {
             const thumbFailed = brokenThumbs[video.id];
             return (
               <article

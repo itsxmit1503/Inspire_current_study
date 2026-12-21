@@ -10,6 +10,7 @@ import {
 } from "@/lib/validators";
 import { TypingPlanModel } from "@/models/TypingPlan";
 import { CouponModel } from "@/models/Coupon";
+import { TypingPassageModel } from "@/models/TypingPassageModel";
 import { UserModel } from "@/models/User";
 
 const ApproveUpiSchema = z
@@ -37,9 +38,10 @@ export async function GET() {
 
     await ensureTypingSeeded();
 
-    const [plans, coupons, pendingUpiUsers] = await Promise.all([
+    const [plans, coupons, passages, pendingUpiUsers] = await Promise.all([
       TypingPlanModel.find().sort({ sortOrder: 1 }).lean(),
       CouponModel.find().sort({ updatedAt: -1 }).lean(),
+      TypingPassageModel.find().sort({ createdAt: -1 }).lean(),
       UserModel.find({ "typingSubscription.status": "pending_upi" })
         .select("name email typingSubscription")
         .lean(),
@@ -52,6 +54,7 @@ export async function GET() {
         id: String(c._id),
         validUntil: c.validUntil.toISOString(),
       })),
+      passages: passages.map((p) => ({ ...p, id: String(p._id) })),
       pendingUpiUsers: pendingUpiUsers.map((u) => ({
         id: String(u._id),
         name: u.name,
@@ -169,7 +172,11 @@ export async function POST(req: NextRequest) {
       {
         $set: {
           code: parsed.data.code,
+          discountType: parsed.data.discountType,
           discountPercent: parsed.data.discountPercent,
+          flatOffInr: parsed.data.flatOffInr,
+          scope: parsed.data.scope,
+          selectedItemIds: parsed.data.selectedItemIds,
           validUntil: new Date(parsed.data.validUntil),
           isActive: parsed.data.isActive,
           requireCouponBeforeCheckout: parsed.data.requireCouponBeforeCheckout,

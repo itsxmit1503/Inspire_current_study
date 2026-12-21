@@ -35,6 +35,14 @@ export async function PUT(req: NextRequest) {
           ...parsed.data,
           instagramUrl: parsed.data.instagramUrl || "",
           whatsappChannelUrl: parsed.data.whatsappChannelUrl || "",
+          upiId: parsed.data.upiId || "",
+          upiQrUrl: parsed.data.upiQrUrl || "",
+          tickerHeadlines:
+            parsed.data.tickerItems && parsed.data.tickerItems.length > 0
+              ? parsed.data.tickerItems
+                  .filter((t) => t.enabled)
+                  .map((t) => t.text)
+              : parsed.data.tickerHeadlines || [],
         },
       },
       { upsert: true, new: true }

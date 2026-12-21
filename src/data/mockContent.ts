@@ -61,13 +61,35 @@ export interface CommunityPostItem {
   createdAt: string;
 }
 
+export interface TickerItemData {
+  id: string;
+  text: string;
+  link: string;
+  enabled: boolean;
+}
+
+export interface SectionVisibilityData {
+  news: boolean;
+  community: boolean;
+  monthly: boolean;
+  ebooks: boolean;
+  videos: boolean;
+  quiz: boolean;
+  typingSpotlight: boolean;
+  exams: boolean;
+}
+
 export interface SiteSettingsData {
   email: string;
   telegramUrl: string;
   youtubeUrl: string;
   instagramUrl: string;
   whatsappChannelUrl: string;
+  upiId?: string;
+  upiQrUrl?: string;
   tickerHeadlines: string[];
+  tickerItems?: TickerItemData[];
+  sectionVisibility?: SectionVisibilityData;
 }
 
 export interface MonthlyPdfIssue {
@@ -396,12 +418,50 @@ export const DEFAULT_SITE_SETTINGS: SiteSettingsData = {
   youtubeUrl: "https://youtube.com/@ics72",
   instagramUrl: "https://www.instagram.com/inspire_current_study01/",
   whatsappChannelUrl: "",
+  upiId: "",
+  upiQrUrl: "",
   tickerHeadlines: [
     "MPPSC Prelims 2026: Exam Calendar & Syllabus Updated",
-    "Daily Current Affairs — 20 दिसंबर 2026 PDF Live",
+    "RPF Constable 220-Page PYQ E-Book (₹49) & Khel Ratna PPTX (₹29) Live",
     "MP Police (SI, ASI, Constable) & UP Police Exam Tracker Updated",
-    "Railway NTPC (UG & Graduate), ALP & Technician Notes Added",
+    "TCS/NTA Exam-Grade Hindi & English Typing Test Now Live",
   ],
+  tickerItems: [
+    {
+      id: "tk-1",
+      text: "MPPSC Prelims 2026: Exam Calendar & Syllabus Updated",
+      link: "/#exams",
+      enabled: true,
+    },
+    {
+      id: "tk-2",
+      text: "RPF Constable 220-Page PYQ E-Book (₹49) & Khel Ratna PPTX (₹29) Live",
+      link: "/#ebooks",
+      enabled: true,
+    },
+    {
+      id: "tk-3",
+      text: "MP Police (SI, ASI, Constable) & UP Police Exam Tracker Updated",
+      link: "/#exams",
+      enabled: true,
+    },
+    {
+      id: "tk-4",
+      text: "TCS/NTA Exam-Grade Hindi & English Typing Test Now Live",
+      link: "/typing-test",
+      enabled: true,
+    },
+  ],
+  sectionVisibility: {
+    news: true,
+    community: true,
+    monthly: true,
+    ebooks: true,
+    videos: true,
+    quiz: true,
+    typingSpotlight: true,
+    exams: true,
+  },
 };
 
 export const COMMUNITY_POSTS: CommunityPostItem[] = [
@@ -488,8 +548,8 @@ export const MONTHLY_PDFS: MonthlyPdfIssue[] = [
     languageTag: "Hindi + English",
     pages: 34,
     fileSize: "0.9 MB",
-    isPaid: false,
-    priceInr: 0,
+    isPaid: true,
+    priceInr: 29,
     coverImageUrl: "/thumbnails/khel-ratna-puraskar.jpg",
     pdfUrl: "/resources/khel-ratna-puraskar.pptx",
     topics: [
@@ -531,8 +591,23 @@ export const MONTHLY_PDFS: MonthlyPdfIssue[] = [
 
 export const EBOOKS: EbookItem[] = [
   {
+    id: "eb-rpf-con-pyq-1",
+    subjectTag: "RPF Constable",
+    titleHi: "RPF Constable PYQ ई-बुक (220 पेज)",
+    titleEn: "RPF Constable PYQ E-Book",
+    subtitle: "Complete RPF Constable Previous Year Papers — 220 Pages (6 MB)",
+    pages: 220,
+    formatLabel: "₹49",
+    isPaid: true,
+    priceInr: 49,
+    coverImageUrl: "/thumbnails/rpf-con-pyq-ebook-1.png",
+    pdfUrl: "/resources/rpf-con-pyq-ebook-1.pdf",
+    accentTone: "sky",
+    iconKey: "globe",
+  },
+  {
     id: "eb-ntpc-all-sub-gk",
-    subjectTag: "Railways NTPC",
+    subjectTag: "Railway NTPC",
     titleHi: "रेलवे वस्तुनिष्ठ सामान्य ज्ञान (E-Book)",
     titleEn: "NTPC All Subject GK ICS E-Book",
     subtitle: "PSC · SSC · Railway · Police · Banking — 181 Pages",
@@ -547,7 +622,7 @@ export const EBOOKS: EbookItem[] = [
   },
   {
     id: "eb-rpf-si-gk-11",
-    subjectTag: "RPF SI 2025",
+    subjectTag: "RPF",
     titleHi: "RPF SI GK PYQ हल पेपर",
     titleEn: "RPF SI GK ICS 11 PYQ",
     subtitle: "RPF Sub Inspector 2024 PYQ Bilingual Set — 72 Pages",
@@ -562,7 +637,7 @@ export const EBOOKS: EbookItem[] = [
   },
   {
     id: "eb-hindi-english-typing",
-    subjectTag: "Typing Practice",
+    subjectTag: "MP Police",
     titleHi: "हिन्दी English Typing अभ्यास पुस्तिका",
     titleEn: "Hindi & English Typing PDF",
     subtitle: "MP Police / CPCT / Court Typing Practice — 9 Pages",
@@ -574,21 +649,6 @@ export const EBOOKS: EbookItem[] = [
     pdfUrl: "/resources/hindi-english-typing.pdf",
     accentTone: "amber",
     iconKey: "map-pin",
-  },
-  {
-    id: "eb-cm-gov-pptx",
-    subjectTag: "Current PPTX",
-    titleHi: "CM & Governor 2026 स्लाइड डेक",
-    titleEn: "CM & Governor 26 Dec PPTX",
-    subtitle: "Updated State CM & Governor Presentation — 38 Slides",
-    pages: 38,
-    formatLabel: "Free PPTX",
-    isPaid: false,
-    priceInr: 0,
-    coverImageUrl: "/thumbnails/cm-gov-26dec.jpg",
-    pdfUrl: "/resources/cm-gov-26dec.pptx",
-    accentTone: "emerald",
-    iconKey: "calculator",
   },
 ];
 

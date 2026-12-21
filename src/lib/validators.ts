@@ -200,10 +200,38 @@ export const SiteSettingsInputSchema = z
     youtubeUrl: safeUrlSchema,
     instagramUrl: safeUrlSchema.optional().or(z.literal("")),
     whatsappChannelUrl: safeUrlSchema.optional().or(z.literal("")),
+    upiId: z.string().trim().max(100).transform(sanitizePlainText).optional().or(z.literal("")),
+    upiQrUrl: safeUrlSchema.optional().or(z.literal("")),
     tickerHeadlines: z
-      .array(z.string().trim().min(3).max(180).transform(sanitizePlainText))
-      .min(1)
-      .max(10),
+      .array(z.string().trim().min(2).max(180).transform(sanitizePlainText))
+      .max(15)
+      .optional(),
+    tickerItems: z
+      .array(
+        z
+          .object({
+            id: z.string().trim().min(1).max(40),
+            text: z.string().trim().min(2).max(180).transform(sanitizePlainText),
+            link: z.string().trim().max(200).default("/#today"),
+            enabled: z.boolean().default(true),
+          })
+          .strict()
+      )
+      .max(15)
+      .optional(),
+    sectionVisibility: z
+      .object({
+        news: z.boolean(),
+        community: z.boolean(),
+        monthly: z.boolean(),
+        ebooks: z.boolean(),
+        videos: z.boolean(),
+        quiz: z.boolean(),
+        typingSpotlight: z.boolean(),
+        exams: z.boolean(),
+      })
+      .strict()
+      .optional(),
   })
   .strict();
 
@@ -290,9 +318,47 @@ export const CouponInputSchema = z
       .max(24)
       .toUpperCase()
       .regex(/^[A-Z0-9]+$/, "Alphanumeric code only"),
-    discountPercent: z.coerce.number().int().min(1).max(90),
+    discountType: z.enum(["percent", "flat"]).default("percent"),
+    discountPercent: z.coerce.number().int().min(0).max(90).default(20),
+    flatOffInr: z.coerce.number().min(0).max(10000).default(0),
+    scope: z.enum(["all", "ebooks", "typing", "selected"]).default("all"),
+    selectedItemIds: z.array(z.string().trim().max(64)).max(50).default([]),
     validUntil: z.string().datetime(),
     isActive: z.boolean(),
     requireCouponBeforeCheckout: z.boolean().default(false),
+  })
+  .strict();
+
+export const VideoClassInputSchema = z
+  .object({
+    youtubeId: z.string().trim().min(5).max(32).regex(/^[a-zA-Z0-9_-]+$/),
+    youtubeUrl: safeUrlSchema,
+    thumbnailUrl: safeUrlSchema.optional().or(z.literal("")),
+    titleHi: z.string().trim().min(3).max(200).transform(sanitizePlainText),
+    titleEn: z.string().trim().min(3).max(200).transform(sanitizePlainText),
+    tag: z.string().trim().min(2).max(40).transform(sanitizePlainText),
+    language: z.string().trim().min(2).max(30).default("Hindi"),
+    duration: z.string().trim().min(2).max(20).default("15:00"),
+    publishedLabel: z.string().trim().min(2).max(30).default("New"),
+    descriptionHi: z.string().trim().min(5).max(600).transform(sanitizePlainText),
+    descriptionEn: z.string().trim().min(5).max(600).transform(sanitizePlainText),
+  })
+  .strict();
+
+export const TypingPassageInputSchema = z
+  .object({
+    category: z.enum([
+      "SSC CGL/CHSL",
+      "Railway NTPC",
+      "MP Police / UP Police",
+      "CPCT",
+      "High Court",
+      "State Exams",
+    ]),
+    language: z.enum(["en", "hi"]),
+    title: z.string().trim().min(3).max(160).transform(sanitizePlainText),
+    targetWpm: z.coerce.number().int().min(10).max(120).default(30),
+    isFreeDemo: z.boolean().default(false),
+    text: z.string().trim().min(20).max(5000).transform(sanitizePlainText),
   })
   .strict();

@@ -63,8 +63,50 @@ export function ResourcesShelf({
   const [previewIssue, setPreviewIssue] = useState<MonthlyPdfIssue | null>(
     null
   );
+  const [priceFilter, setPriceFilter] = useState<"All" | "Free" | "Paid">(
+    "All"
+  );
+  const [examFilter, setExamFilter] = useState<string>("All");
   const [busyId, setBusyId] = useState<string | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
+
+  const EXAM_CHIPS = [
+    "All",
+    "SSC",
+    "Railway NTPC",
+    "RPF",
+    "MP Police",
+    "UP Police",
+    "Current Affairs",
+    "Sports GK",
+  ];
+
+  const matchesFilter = (item: {
+    isPaid?: boolean;
+    subjectTag?: string;
+    titleEn?: string;
+    monthEn?: string;
+    subtitle?: string;
+  }) => {
+    const isPaid = Boolean(item.isPaid);
+    if (priceFilter === "Free" && isPaid) return false;
+    if (priceFilter === "Paid" && !isPaid) return false;
+    if (examFilter === "All") return true;
+    const hay = `${item.subjectTag || ""} ${item.titleEn || ""} ${
+      item.monthEn || ""
+    } ${item.subtitle || ""}`.toLowerCase();
+    const needle = examFilter.toLowerCase();
+    if (needle === "sports gk") {
+      return hay.includes("khel") || hay.includes("sports");
+    }
+    if (needle === "current affairs") {
+      return hay.includes("cm") || hay.includes("governor") || hay.includes("current");
+    }
+    return hay.includes(needle) || (needle === "railway ntpc" && hay.includes("ntpc"));
+  };
+
+  const visibleMonthly = monthlyPdfs.filter(matchesFilter);
+  const visibleEbooks = ebooks.filter(matchesFilter);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -223,6 +265,45 @@ export function ResourcesShelf({
 
   return (
     <>
+      {/* Universal All | Free | Paid + Exam Category Filter Bar */}
+      <div className="bg-[var(--surface)] border-t border-[var(--border)] py-5">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div className="inline-flex rounded-full border border-[var(--border)] bg-[var(--bg)] p-1 text-xs font-extrabold self-start">
+            {(["All", "Free", "Paid"] as const).map((pf) => (
+              <button
+                key={pf}
+                type="button"
+                onClick={() => setPriceFilter(pf)}
+                className={`rounded-full px-4 py-1.5 transition-colors ${
+                  priceFilter === pf
+                    ? "bg-[var(--primary)] text-white"
+                    : "text-[var(--muted)] hover:text-[var(--ink)]"
+                }`}
+              >
+                {pf}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+            {EXAM_CHIPS.map((chip) => (
+              <button
+                key={chip}
+                type="button"
+                onClick={() => setExamFilter(chip)}
+                className={`rounded-full px-3 py-1.5 text-xs font-bold whitespace-nowrap transition-colors ${
+                  examFilter === chip
+                    ? "bg-[var(--sky)] text-white"
+                    : "border border-[var(--border)] bg-[var(--bg)] text-[var(--ink)] hover:border-[var(--sky)]"
+                }`}
+              >
+                {chip}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
       {/* PPTX Slides & Topic Compilations */}
       <section
         id="monthly"
@@ -240,7 +321,7 @@ export function ResourcesShelf({
           </h2>
 
           <div className="mt-6 grid grid-cols-1 md:grid-cols-3 gap-6">
-            {monthlyPdfs.map((issue) => (
+            {visibleMonthly.map((issue) => (
               <motion.article
                 key={issue.id}
                 whileHover={{ y: -3 }}
@@ -258,6 +339,13 @@ export function ResourcesShelf({
                   <span className="absolute top-2.5 left-2.5 rounded-full bg-[#0F2940]/85 px-2.5 py-0.5 text-[10px] font-extrabold text-white tabular-nums">
                     {issue.issueNumber}
                   </span>
+                  <span
+                    className={`absolute top-2.5 right-2.5 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold text-white tabular-nums ${
+                      issue.isPaid ? "bg-[#0B7FC7]" : "bg-[#059669]"
+                    }`}
+                  >
+                    {issue.isPaid ? `₹${issue.priceInr}` : "FREE"}
+                  </span>
                 </div>
 
                 <div className="p-5 flex flex-col gap-3.5">
@@ -271,8 +359,22 @@ export function ResourcesShelf({
                         {issue.fileSize} ·{" "}
                         {issue.isPaid ? `₹${issue.priceInr}` : "Free"}
                       </span>
-                    </div>
-                  </div>
+                      <span
+                    className={`absolute top-2.5 right-2.5 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold text-white tabular-nums ${
+                      issue.isPaid ? "bg-[#0B7FC7]" : "bg-[#059669]"
+                    }`}
+                  >
+                    {issue.isPaid ? `₹${issue.priceInr}` : "FREE"}
+                  </span>
+                </div>
+                    <span
+                    className={`absolute top-2.5 right-2.5 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold text-white tabular-nums ${
+                      issue.isPaid ? "bg-[#0B7FC7]" : "bg-[#059669]"
+                    }`}
+                  >
+                    {issue.isPaid ? `₹${issue.priceInr}` : "FREE"}
+                  </span>
+                </div>
 
                   <div className="flex items-center gap-2.5">
                     <motion.button
@@ -304,7 +406,21 @@ export function ResourcesShelf({
                         ? `Buy ₹${issue.priceInr}`
                         : "Download"}
                     </motion.button>
-                  </div>
+                    <span
+                    className={`absolute top-2.5 right-2.5 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold text-white tabular-nums ${
+                      issue.isPaid ? "bg-[#0B7FC7]" : "bg-[#059669]"
+                    }`}
+                  >
+                    {issue.isPaid ? `₹${issue.priceInr}` : "FREE"}
+                  </span>
+                </div>
+                  <span
+                    className={`absolute top-2.5 right-2.5 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold text-white tabular-nums ${
+                      issue.isPaid ? "bg-[#0B7FC7]" : "bg-[#059669]"
+                    }`}
+                  >
+                    {issue.isPaid ? `₹${issue.priceInr}` : "FREE"}
+                  </span>
                 </div>
               </motion.article>
             ))}
@@ -336,7 +452,7 @@ export function ResourcesShelf({
           </div>
 
           <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {ebooks.map((book) => {
+            {visibleEbooks.map((book) => {
               const needsPayment = book.isPaid && !book.unlocked;
               const isTypingBook = book.id === "eb-hindi-english-typing";
               return (
@@ -357,8 +473,12 @@ export function ResourcesShelf({
                     <span className="absolute top-2.5 left-2.5 rounded-full bg-[#0B7FC7] px-2.5 py-0.5 text-[10px] font-extrabold text-white">
                       {book.subjectTag}
                     </span>
-                    <span className="absolute bottom-2.5 right-2.5 rounded-full bg-[#0F2940]/85 px-2.5 py-0.5 text-[10px] font-bold text-white tabular-nums">
-                      {needsPayment ? `₹${book.priceInr}` : book.formatLabel}
+                    <span
+                      className={`absolute bottom-2.5 right-2.5 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold text-white tabular-nums ${
+                        book.isPaid ? "bg-[#0B7FC7]" : "bg-[#059669]"
+                      }`}
+                    >
+                      {book.isPaid ? `₹${book.priceInr}` : "FREE"}
                     </span>
                   </div>
 

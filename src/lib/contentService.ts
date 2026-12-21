@@ -6,6 +6,7 @@ import { ExamModel } from "@/models/Exam";
 import { QuizModel } from "@/models/Quiz";
 import { SiteSettingsModel } from "@/models/SiteSettings";
 import { OrderModel } from "@/models/Order";
+import { VideoClassModel } from "@/models/VideoClass";
 import {
   COMMUNITY_POSTS,
   CURRENT_AFFAIRS,
@@ -14,6 +15,7 @@ import {
   EBOOKS,
   EXAM_CALENDAR,
   MONTHLY_PDFS,
+  VIDEO_CLASSES,
 } from "@/data/mockContent";
 
 export async function ensureSeededIfConnected(): Promise<boolean> {
@@ -27,6 +29,7 @@ export async function ensureSeededIfConnected(): Promise<boolean> {
     examCount,
     quizCount,
     settingsCount,
+    videoCount,
   ] = await Promise.all([
     ArticleModel.countDocuments(),
     CommunityPostModel.countDocuments(),
@@ -34,6 +37,7 @@ export async function ensureSeededIfConnected(): Promise<boolean> {
     ExamModel.countDocuments(),
     QuizModel.countDocuments(),
     SiteSettingsModel.countDocuments(),
+    VideoClassModel.countDocuments(),
   ]);
 
   if (articleCount === 0) {
@@ -85,8 +89,9 @@ export async function ensureSeededIfConnected(): Promise<boolean> {
       languageTag: m.languageTag,
       pages: m.pages,
       fileSize: m.fileSize,
-      isPaid: false,
-      priceInr: 0,
+      isPaid: Boolean(m.isPaid),
+      priceInr: m.priceInr ?? 0,
+      coverImageUrl: m.coverImageUrl,
       pdfUrl: m.pdfUrl,
       topicsHi: m.topicsHi,
       topics: m.topics,
@@ -101,9 +106,10 @@ export async function ensureSeededIfConnected(): Promise<boolean> {
       subtitle: b.subtitle,
       languageTag: "Hindi + English",
       pages: b.pages,
-      fileSize: "4.5 MB",
+      fileSize: b.pages > 100 ? "5.8 MB" : "2.5 MB",
       isPaid: b.isPaid,
       priceInr: b.priceInr,
+      coverImageUrl: b.coverImageUrl,
       pdfUrl: b.pdfUrl,
       topicsHi: [],
       topics: [],
@@ -111,6 +117,31 @@ export async function ensureSeededIfConnected(): Promise<boolean> {
     }));
 
     await EbookModel.insertMany([...monthlyDocs, ...ebookDocs]);
+  } else {
+    // Ensure newly added RPF Constable PYQ E-Book exists in DB
+    const rpfExists = await EbookModel.exists({
+      pdfUrl: "/resources/rpf-con-pyq-ebook-1.pdf",
+    });
+    if (!rpfExists) {
+      const rpf = EBOOKS[0];
+      await EbookModel.create({
+        kind: "ebook",
+        subjectTag: rpf.subjectTag,
+        titleHi: rpf.titleHi,
+        titleEn: rpf.titleEn,
+        subtitle: rpf.subtitle,
+        languageTag: "Hindi + English",
+        pages: rpf.pages,
+        fileSize: "5.8 MB",
+        isPaid: rpf.isPaid,
+        priceInr: rpf.priceInr,
+        coverImageUrl: rpf.coverImageUrl,
+        pdfUrl: rpf.pdfUrl,
+        topicsHi: [],
+        topics: [],
+        published: true,
+      });
+    }
   }
 
   if (examCount === 0) {
@@ -149,6 +180,26 @@ export async function ensureSeededIfConnected(): Promise<boolean> {
     });
   }
 
+  if (videoCount === 0) {
+    await VideoClassModel.insertMany(
+      VIDEO_CLASSES.map((v) => ({
+        youtubeId: v.youtubeId,
+        youtubeUrl: v.youtubeUrl,
+        thumbnailUrl: v.thumbnailUrl,
+        titleHi: v.titleHi,
+        titleEn: v.titleEn,
+        tag: v.tag,
+        language: v.language,
+        duration: v.duration,
+        publishedLabel: v.publishedLabel,
+        instructor: v.instructor,
+        descriptionHi: v.descriptionHi,
+        descriptionEn: v.descriptionEn,
+        published: true,
+      }))
+    );
+  }
+
   return true;
 }
 
@@ -167,30 +218,38 @@ export async function getPublicBootstrapData(userId?: string) {
       })),
       monthlyPdfs: MONTHLY_PDFS.map((m) => ({
         ...m,
-        isPaid: false,
-        priceInr: 0,
-        unlocked: true,
+        unlocked: !m.isPaid,
       })),
+      videos: VIDEO_CLASSES,
       exams: EXAM_CALENDAR,
       quiz: DAILY_QUIZ,
       settings: DEFAULT_SITE_SETTINGS,
     };
   }
 
-  const [articles, posts, ebooksAll, exams, quiz, settingsDoc, paidOrders] =
-    await Promise.all([
-      ArticleModel.find({ published: true }).sort({ createdAt: -1 }).lean(),
-      CommunityPostModel.find({ status: "Published" })
-        .sort({ createdAt: -1 })
-        .lean(),
-      EbookModel.find({ published: true }).sort({ createdAt: -1 }).lean(),
-      ExamModel.find().sort({ createdAt: 1 }).lean(),
-      QuizModel.find({ active: true }).sort({ createdAt: 1 }).lean(),
-      SiteSettingsModel.findOne({ key: "default" }).lean(),
-      userId
-        ? OrderModel.find({ userId, status: "paid" }).select("ebookId").lean()
-        : Promise.resolve([]),
-    ]);
+  const [
+    articles,
+    posts,
+    ebooksAll,
+    exams,
+    quiz,
+    settingsDoc,
+    videos,
+    paidOrders,
+  ] = await Promise.all([
+    ArticleModel.find({ published: true }).sort({ createdAt: -1 }).lean(),
+    CommunityPostModel.find({ status: "Published" })
+      .sort({ createdAt: -1 })
+      .lean(),
+    EbookModel.find({ published: true }).sort({ createdAt: -1 }).lean(),
+    ExamModel.find().sort({ createdAt: 1 }).lean(),
+    QuizModel.find({ active: true }).sort({ createdAt: 1 }).lean(),
+    SiteSettingsModel.findOne({ key: "default" }).lean(),
+    VideoClassModel.find({ published: true }).sort({ createdAt: -1 }).lean(),
+    userId
+      ? OrderModel.find({ userId, status: "paid" }).select("ebookId").lean()
+      : Promise.resolve([]),
+  ]);
 
   const unlockedSet = new Set(
     paidOrders.map((o) => String(o.ebookId))
@@ -297,6 +356,22 @@ export async function getPublicBootstrapData(userId?: string) {
     }),
     ebooks,
     monthlyPdfs,
+    videos: videos.map((v) => ({
+      id: String(v._id),
+      youtubeId: v.youtubeId,
+      youtubeUrl: v.youtubeUrl,
+      thumbnailUrl: v.thumbnailUrl,
+      titleHi: v.titleHi,
+      titleEn: v.titleEn,
+      tag: v.tag,
+      language: v.language,
+      duration: v.duration,
+      publishedLabel: v.publishedLabel,
+      instructor: v.instructor,
+      descriptionHi: v.descriptionHi,
+      descriptionEn: v.descriptionEn,
+      chapters: [],
+    })),
     exams: exams.map((e) => ({
       id: String(e._id),
       examName: e.examName,
@@ -326,7 +401,21 @@ export async function getPublicBootstrapData(userId?: string) {
             settingsDoc.instagramUrl ||
             "https://www.instagram.com/inspire_current_study01/",
           whatsappChannelUrl: settingsDoc.whatsappChannelUrl || "",
-          tickerHeadlines: settingsDoc.tickerHeadlines,
+          upiId: settingsDoc.upiId || "",
+          upiQrUrl: settingsDoc.upiQrUrl || "",
+          tickerHeadlines:
+            settingsDoc.tickerItems && settingsDoc.tickerItems.length > 0
+              ? settingsDoc.tickerItems
+                  .filter((t) => t.enabled)
+                  .map((t) => t.text)
+              : settingsDoc.tickerHeadlines,
+          tickerItems:
+            settingsDoc.tickerItems && settingsDoc.tickerItems.length > 0
+              ? settingsDoc.tickerItems
+              : DEFAULT_SITE_SETTINGS.tickerItems,
+          sectionVisibility:
+            settingsDoc.sectionVisibility ||
+            DEFAULT_SITE_SETTINGS.sectionVisibility,
         }
       : DEFAULT_SITE_SETTINGS,
   };

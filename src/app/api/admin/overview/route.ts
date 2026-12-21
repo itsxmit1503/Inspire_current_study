@@ -10,6 +10,7 @@ import { OrderModel } from "@/models/Order";
 import { SiteSettingsModel } from "@/models/SiteSettings";
 import { SubscriberModel } from "@/models/Subscriber";
 import { UserModel } from "@/models/User";
+import { VideoClassModel } from "@/models/VideoClass";
 
 export async function GET() {
   try {
@@ -37,6 +38,7 @@ export async function GET() {
       paidOrdersCount,
       subscribersCount,
       settings,
+      videos,
     ] = await Promise.all([
       ArticleModel.find().sort({ createdAt: -1 }).lean(),
       CommunityPostModel.find().sort({ createdAt: -1 }).lean(),
@@ -46,6 +48,7 @@ export async function GET() {
       OrderModel.countDocuments({ status: "paid" }),
       SubscriberModel.countDocuments({ active: true }),
       SiteSettingsModel.findOne({ key: "default" }).lean(),
+      VideoClassModel.find().sort({ createdAt: -1 }).lean(),
     ]);
 
     return NextResponse.json({
@@ -65,6 +68,7 @@ export async function GET() {
       })),
       ebooks: ebooks.map((e) => ({ ...e, id: String(e._id) })),
       exams: exams.map((e) => ({ ...e, id: String(e._id) })),
+      videos: videos.map((v) => ({ ...v, id: String(v._id) })),
       settings,
     });
   } catch {

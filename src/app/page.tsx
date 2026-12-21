@@ -18,6 +18,7 @@ import {
   MonthlyPdfIssue,
   QuizQuestion,
   SiteSettingsData,
+  VIDEO_CLASSES,
   VideoClassItem,
 } from "@/data/mockContent";
 import { TopLiveTicker } from "@/components/DualMarquee";
@@ -30,6 +31,7 @@ import { CommunityFeed } from "@/components/CommunityFeed";
 import { ReaderDrawer } from "@/components/ReaderDrawer";
 import { ResourcesShelf } from "@/components/ResourcesShelf";
 import { VideosSection } from "@/components/VideosSection";
+import { TypingSpotlight } from "@/components/TypingSpotlight";
 import { VideoModal } from "@/components/VideoModal";
 import { QuizArena } from "@/components/QuizArena";
 import { ExamCalendar } from "@/components/ExamCalendar";
@@ -90,6 +92,7 @@ export default function HomePage() {
     useState<MonthlyPdfIssue[]>(MONTHLY_PDFS);
   const [ebooks, setEbooks] = useState<EbookItem[]>(EBOOKS);
   const [exams, setExams] = useState<ExamCalendarEntry[]>(EXAM_CALENDAR);
+  const [videos, setVideos] = useState<VideoClassItem[]>(VIDEO_CLASSES);
   const [quizQuestions, setQuizQuestions] =
     useState<QuizQuestion[]>(DAILY_QUIZ);
   const [settings, setSettings] = useState<SiteSettingsData>(
@@ -122,6 +125,7 @@ export default function HomePage() {
           communityPosts?: CommunityPostItem[];
           monthlyPdfs?: MonthlyPdfIssue[];
           ebooks?: EbookItem[];
+          videos?: VideoClassItem[];
           exams?: ExamCalendarEntry[];
           quiz?: QuizQuestion[];
           settings?: SiteSettingsData;
@@ -131,6 +135,7 @@ export default function HomePage() {
           setCommunityPosts(cData.communityPosts);
         if (cData.monthlyPdfs?.length) setMonthlyPdfs(cData.monthlyPdfs);
         if (cData.ebooks?.length) setEbooks(cData.ebooks);
+        if (cData.videos?.length) setVideos(cData.videos);
         if (cData.exams?.length) setExams(cData.exams);
         if (cData.quiz?.length) setQuizQuestions(cData.quiz);
         if (cData.settings) setSettings(cData.settings);
@@ -159,6 +164,7 @@ export default function HomePage() {
             communityPosts?: CommunityPostItem[];
             monthlyPdfs?: MonthlyPdfIssue[];
             ebooks?: EbookItem[];
+            videos?: VideoClassItem[];
             exams?: ExamCalendarEntry[];
             quiz?: QuizQuestion[];
             settings?: SiteSettingsData;
@@ -168,6 +174,7 @@ export default function HomePage() {
             setCommunityPosts(cData.communityPosts);
           if (cData.monthlyPdfs?.length) setMonthlyPdfs(cData.monthlyPdfs);
           if (cData.ebooks?.length) setEbooks(cData.ebooks);
+          if (cData.videos?.length) setVideos(cData.videos);
           if (cData.exams?.length) setExams(cData.exams);
           if (cData.quiz?.length) setQuizQuestions(cData.quiz);
           if (cData.settings) setSettings(cData.settings);
@@ -268,10 +275,15 @@ export default function HomePage() {
     );
   }, []);
 
+  const vis = settings.sectionVisibility || DEFAULT_SITE_SETTINGS.sectionVisibility!;
+
   return (
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen flex flex-col bg-[var(--bg)] text-[var(--ink)]">
-        <TopLiveTicker headlines={settings.tickerHeadlines} />
+        <TopLiveTicker
+          headlines={settings.tickerHeadlines}
+          tickerItems={settings.tickerItems}
+        />
         <Header
           lang={lang}
           onToggleLang={() => setLang((prev) => (prev === "hi" ? "en" : "hi"))}
@@ -293,35 +305,49 @@ export default function HomePage() {
             onSelectArticle={setActiveArticle}
           />
 
-          <NewsSection
-            lang={lang}
-            articles={articles}
-            bookmarkedIds={bookmarkedIds}
-            onToggleBookmark={handleToggleBookmark}
-            onSelectArticle={setActiveArticle}
-          />
+          {vis.news && (
+            <NewsSection
+              lang={lang}
+              articles={articles}
+              bookmarkedIds={bookmarkedIds}
+              onToggleBookmark={handleToggleBookmark}
+              onSelectArticle={setActiveArticle}
+            />
+          )}
 
-          <CommunityFeed
-            lang={lang}
-            posts={communityPosts}
-            onNotify={notify}
-          />
+          {vis.community && (
+            <CommunityFeed
+              lang={lang}
+              posts={communityPosts}
+              onNotify={notify}
+            />
+          )}
 
-          <ResourcesShelf
-            lang={lang}
-            monthlyPdfs={monthlyPdfs}
-            ebooks={ebooks}
-            user={user}
-            onRequireLogin={handleRequireLogin}
-            onUnlocked={handleUnlocked}
-            onNotify={notify}
-          />
+          {(vis.monthly || vis.ebooks) && (
+            <ResourcesShelf
+              lang={lang}
+              monthlyPdfs={monthlyPdfs}
+              ebooks={ebooks}
+              user={user}
+              onRequireLogin={handleRequireLogin}
+              onUnlocked={handleUnlocked}
+              onNotify={notify}
+            />
+          )}
 
-          <VideosSection lang={lang} onSelectVideo={setActiveVideo} />
+          {vis.typingSpotlight && <TypingSpotlight lang={lang} />}
 
-          <QuizArena lang={lang} questions={quizQuestions} />
+          {vis.videos && (
+            <VideosSection
+              lang={lang}
+              videos={videos}
+              onSelectVideo={setActiveVideo}
+            />
+          )}
 
-          <ExamCalendar lang={lang} exams={exams} />
+          {vis.quiz && <QuizArena lang={lang} questions={quizQuestions} />}
+
+          {vis.exams && <ExamCalendar lang={lang} exams={exams} />}
 
           <SubscribeBand lang={lang} onNotify={notify} />
         </main>
