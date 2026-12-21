@@ -81,6 +81,22 @@ export async function ensureSeededIfConnected(): Promise<boolean> {
       { category: "Inspiretion" as unknown as "Inspiration" },
       { $set: { category: "Inspiration" } }
     );
+
+    // Ensure the seeded Inspiration quote post exists in MongoDB
+    const hasInspiration = await CommunityPostModel.exists({
+      category: "Inspiration",
+    });
+    if (!hasInspiration) {
+      const insp = COMMUNITY_POSTS[0];
+      await CommunityPostModel.create({
+        category: insp.category,
+        captionHi: insp.captionHi,
+        captionEn: insp.captionEn,
+        images: insp.images,
+        status: insp.status,
+        reactions: insp.reactions,
+      });
+    }
   }
 
   if (ebookCount === 0) {
