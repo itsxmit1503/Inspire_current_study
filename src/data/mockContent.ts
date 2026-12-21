@@ -412,7 +412,7 @@ export const COMMUNITY_POSTS: CommunityPostItem[] = [
       "नियत साफ रखिए... नियति अपने आप बदल जाती है ॥ क्योंकि सबूत इंसान को चाहिए ... ईश्वर तो सब जानता है ॥",
     captionEn:
       "Keep your intentions pure — destiny transforms on its own. Humans seek proof, while the Almighty knows everything.",
-    images: ["/thumbnails/inspiretion-quote.png"],
+    images: ["/resources/inspiretion-quote.png"],
     status: "Published",
     reactions: 214,
     createdAt: "2026-12-21T08:00:00.000Z",

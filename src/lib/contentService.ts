@@ -268,7 +268,7 @@ export async function getPublicBootstrapData(userId?: string) {
       category: p.category || "Current Affairs",
       captionHi: p.captionHi,
       captionEn: p.captionEn,
-      images: p.images,
+      images: (p.images || []).filter((img) => img && img !== "/logo.png"),
       status: p.status,
       reactions: p.reactions,
       createdAt: p.createdAt.toISOString(),

@@ -8,6 +8,7 @@ import {
   Heart,
   Radio,
   Share2,
+  Sparkles,
 } from "lucide-react";
 import {
   CommunityPostCategory,
@@ -29,11 +30,19 @@ const FEED_FILTERS: ("All" | CommunityPostCategory)[] = [
   "Current Affairs",
 ];
 
+const CATEGORY_TINTS: Record<CommunityPostCategory, string> = {
+  Inspiretion: "from-[#6B141A] to-[#991B1B] text-[#FEF08A]",
+  Akashvani: "from-[#E6F5FE] to-[#D9ECF8] text-[#0B7FC7]",
+  "Exam Alert": "from-[#FEF3C7] to-[#FDE68A] text-[#B45309]",
+  "Current Affairs": "from-[#E0F2FE] to-[#BAE6FD] text-[#0369A1]",
+};
+
 export function CommunityFeed({ lang, posts, onNotify }: CommunityFeedProps) {
   const [activeCat, setActiveCat] = useState<"All" | CommunityPostCategory>(
     "All"
   );
   const [slideIdx, setSlideIdx] = useState<Record<string, number>>({});
+  const [brokenUrls, setBrokenUrls] = useState<Record<string, boolean>>({});
   const [reactionCounts, setReactionCounts] = useState<Record<string, number>>(
     {}
   );
@@ -82,7 +91,9 @@ export function CommunityFeed({ lang, posts, onNotify }: CommunityFeedProps) {
 
   const handleShare = async (post: CommunityPostItem) => {
     const url =
-      typeof window !== "undefined" ? `${window.location.origin}/#community` : "";
+      typeof window !== "undefined"
+        ? `${window.location.origin}/#community`
+        : "";
     try {
       if (navigator.clipboard && url) {
         await navigator.clipboard.writeText(
@@ -114,7 +125,7 @@ export function CommunityFeed({ lang, posts, onNotify }: CommunityFeedProps) {
               >
                 {lang === "hi"
                   ? "कम्युनिटी एवं त्वरित अपडेट्स"
-                  : "Community & Quick News Feed"}
+                  : "Community & Quick Updates"}
               </h2>
               <p className="text-xs text-[var(--muted)]">
                 {lang === "hi"
@@ -124,7 +135,7 @@ export function CommunityFeed({ lang, posts, onNotify }: CommunityFeedProps) {
             </div>
           </div>
 
-          {/* Category Filter Tabs including "Inspiretion" */}
+          {/* Crisp Sky-Blue Category Filter Pills */}
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
             {FEED_FILTERS.map((cat) => {
               const active = activeCat === cat;
@@ -148,9 +159,15 @@ export function CommunityFeed({ lang, posts, onNotify }: CommunityFeedProps) {
 
         <div className="mt-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {visiblePosts.map((post) => {
-            const imgs = post.images.length > 0 ? post.images : ["/logo.png"];
-            const currentSlide = slideIdx[post.id] ?? 0;
-            const totalSlides = imgs.length;
+            const validImgs = (post.images || []).filter(
+              (url) => url && url !== "/logo.png" && !brokenUrls[url]
+            );
+            const currentSlide =
+              validImgs.length > 0
+                ? (slideIdx[post.id] ?? 0) % validImgs.length
+                : 0;
+            const activeImg = validImgs[currentSlide];
+            const totalSlides = validImgs.length;
             const count = reactionCounts[post.id] ?? post.reactions;
             const hasReacted = reactedIds.includes(post.id);
             const dateLabel = new Date(post.createdAt).toLocaleDateString(
@@ -161,54 +178,84 @@ export function CommunityFeed({ lang, posts, onNotify }: CommunityFeedProps) {
             return (
               <motion.article
                 key={post.id}
-                whileHover={{ y: -3 }}
+                whileHover={{ y: -2 }}
                 transition={{ duration: 0.2 }}
-                className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden sky-shadow sky-shadow-hover hover:border-[var(--sky)] transition-all flex flex-col justify-between"
+                className="group rounded-2xl border border-slate-200/80 dark:border-[var(--border)] bg-[var(--surface)] overflow-hidden sky-shadow sky-shadow-hover hover:border-[var(--sky)] transition-all flex flex-col justify-between"
               >
-                {/* Real Photo(s) on Top with object-cover & 1/N Badge */}
-                <div className="relative aspect-[16/10] w-full bg-[#0F2940]/5 overflow-hidden">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={imgs[currentSlide]}
-                    alt={lang === "hi" ? post.captionHi : post.captionEn}
-                    className="h-full w-full object-cover"
-                  />
+                {/* Photo(s) or Topic-Matched Editorial Banner (NEVER stretched logo) */}
+                {activeImg ? (
+                  <div className="relative aspect-video w-full bg-[#0F2940]/5 overflow-hidden">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={activeImg}
+                      alt={lang === "hi" ? post.captionHi : post.captionEn}
+                      onError={() =>
+                        setBrokenUrls((prev) => ({
+                          ...prev,
+                          [activeImg]: true,
+                        }))
+                      }
+                      className="h-full w-full object-cover object-top"
+                    />
 
-                  <span className="absolute top-2.5 left-2.5 rounded-full bg-[#0B7FC7] px-2.5 py-0.5 text-[10px] font-extrabold text-white shadow-xs">
-                    {post.category}
-                  </span>
-
-                  {totalSlides > 1 && (
-                    <>
-                      <span className="absolute top-2.5 right-2.5 rounded-full bg-[#0F2940]/80 px-2.5 py-0.5 text-[11px] font-bold text-white tabular-nums">
-                        {currentSlide + 1}/{totalSlides}
+                    {totalSlides > 1 && (
+                      <>
+                        <span className="absolute top-2.5 right-2.5 rounded-full bg-[#0F2940]/85 px-2.5 py-0.5 text-[11px] font-bold text-white tabular-nums opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
+                          {currentSlide + 1}/{totalSlides}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleSlide(post.id, totalSlides, -1)}
+                          aria-label="Previous photo"
+                          className="absolute left-2.5 top-1/2 -translate-y-1/2 h-8 w-8 rounded-full bg-[#0F2940]/80 text-white shadow flex items-center justify-center hover:bg-[#0F2940] opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity"
+                        >
+                          <ChevronLeft className="h-4 w-4" strokeWidth={2.2} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleSlide(post.id, totalSlides, 1)}
+                          aria-label="Next photo"
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 h-8 w-8 rounded-full bg-[#0F2940]/80 text-white shadow flex items-center justify-center hover:bg-[#0F2940] opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity"
+                        >
+                          <ChevronRight className="h-4 w-4" strokeWidth={2.2} />
+                        </button>
+                      </>
+                    )}
+                  </div>
+                ) : (
+                  <div
+                    className={`relative aspect-video w-full bg-gradient-to-br ${
+                      CATEGORY_TINTS[post.category] ||
+                      CATEGORY_TINTS["Current Affairs"]
+                    } p-5 flex flex-col justify-between`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-white/85 px-2.5 py-0.5 text-[11px] font-extrabold text-[#0F2940]">
+                        <Sparkles className="h-3 w-3 text-[#0B7FC7]" />
+                        {post.category}
                       </span>
-                      <button
-                        type="button"
-                        onClick={() => handleSlide(post.id, totalSlides, -1)}
-                        aria-label="Previous photo"
-                        className="absolute left-2 top-1/2 -translate-y-1/2 h-7 w-7 rounded-full bg-white/90 text-[#0F2940] shadow flex items-center justify-center hover:bg-white"
-                      >
-                        <ChevronLeft className="h-4 w-4" strokeWidth={2} />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleSlide(post.id, totalSlides, 1)}
-                        aria-label="Next photo"
-                        className="absolute right-2 top-1/2 -translate-y-1/2 h-7 w-7 rounded-full bg-white/90 text-[#0F2940] shadow flex items-center justify-center hover:bg-white"
-                      >
-                        <ChevronRight className="h-4 w-4" strokeWidth={2} />
-                      </button>
-                    </>
-                  )}
-                </div>
-
-                <div className="p-5 flex-1 flex flex-col justify-between">
-                  <div>
-                    <p className="text-[11px] font-bold text-[var(--muted)] tabular-nums">
-                      {dateLabel}
+                      <span className="text-[11px] font-bold opacity-80 tabular-nums">
+                        {dateLabel}
+                      </span>
+                    </div>
+                    <p className="font-hindi text-sm sm:text-base font-bold leading-snug line-clamp-3">
+                      {lang === "hi" ? post.captionHi : post.captionEn}
                     </p>
-                    <p className="mt-2 font-hindi text-sm text-[var(--ink)] leading-relaxed">
+                  </div>
+                )}
+
+                {/* Card Body */}
+                <div className="p-5 flex-1 flex flex-col justify-between">
+                  <div className="border-l-[3px] border-l-[var(--primary)] pl-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="rounded-full bg-[var(--surface-soft)] px-2.5 py-0.5 text-[11px] font-extrabold text-[var(--primary)]">
+                        {post.category}
+                      </span>
+                      <span className="text-[11px] font-semibold text-[var(--muted)] tabular-nums">
+                        {dateLabel}
+                      </span>
+                    </div>
+                    <p className="mt-2.5 font-hindi text-sm text-[var(--ink)] leading-relaxed">
                       {lang === "hi" ? post.captionHi : post.captionEn}
                     </p>
                   </div>
@@ -222,7 +269,7 @@ export function CommunityFeed({ lang, posts, onNotify }: CommunityFeedProps) {
                       className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold transition-colors ${
                         hasReacted
                           ? "border-[var(--primary)] bg-[var(--surface-soft)] text-[var(--primary)]"
-                          : "border-[var(--border)] bg-[var(--bg)] text-[var(--ink)] hover:border-[var(--sky)]"
+                          : "border-[var(--border)] bg-[var(--bg)] text-[var(--ink)] hover:border-[var(--sky)] hover:text-[var(--primary)]"
                       }`}
                     >
                       <Heart
@@ -236,7 +283,7 @@ export function CommunityFeed({ lang, posts, onNotify }: CommunityFeedProps) {
                     <button
                       type="button"
                       onClick={() => handleShare(post)}
-                      className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--primary)] hover:underline"
+                      className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold text-[var(--primary)] hover:bg-[var(--surface-soft)] transition-colors"
                     >
                       <Share2 className="h-3.5 w-3.5" strokeWidth={1.75} />
                       <span>{lang === "hi" ? "शेयर करें" : "Share"}</span>
