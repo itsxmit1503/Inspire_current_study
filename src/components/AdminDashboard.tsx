@@ -7,6 +7,7 @@ import {
   BookOpen,
   CalendarDays,
   FileText,
+  Keyboard,
   LayoutDashboard,
   Newspaper,
   Radio,
@@ -25,6 +26,7 @@ type AdminTab =
   | "community"
   | "ebooks"
   | "exams"
+  | "typing"
   | "settings";
 
 interface AdminOverviewData {
@@ -180,6 +182,32 @@ export function AdminDashboard() {
   const [exCat, setExCat] = useState("MP Police");
   const [exQuals, setExQuals] = useState<QualificationLevel[]>(["12th Pass"]);
 
+  // Typing Plans & Coupon state
+  const [typingPlans, setTypingPlans] = useState<
+    {
+      id: string;
+      title: string;
+      durationDays: number;
+      price: number;
+      originalPrice: number;
+      discountBadge?: string;
+      isActive: boolean;
+      isPopular: boolean;
+    }[]
+  >([]);
+  const [pendingUpiUsers, setPendingUpiUsers] = useState<
+    {
+      id: string;
+      name: string;
+      email: string;
+      typingSubscription?: { planTitle: string; paymentRef?: string };
+    }[]
+  >([]);
+  const [couponCode, setCouponCode] = useState("ICS2026");
+  const [couponPct, setCouponPct] = useState(20);
+  const [couponActive, setCouponActive] = useState(true);
+  const [couponReq, setCouponReq] = useState(false);
+
   // Settings form
   const [setEmail, setSetEmail] = useState("Inspirecurrentstudy01@gmail.com");
   const [setTg, setSetTg] = useState("https://t.me/InspireCurrentStudy");
@@ -208,6 +236,28 @@ export function AdminDashboard() {
         setSetWa(json.settings.whatsappChannelUrl || "");
         setSetTickers((json.settings.tickerHeadlines || []).join("\n"));
       }
+      const typRes = await fetch("/api/admin/typing");
+      if (typRes.ok) {
+        const typJson = (await typRes.json()) as {
+          plans?: typeof typingPlans;
+          coupons?: {
+            code: string;
+            discountPercent: number;
+            isActive: boolean;
+            requireCouponBeforeCheckout: boolean;
+          }[];
+          pendingUpiUsers?: typeof pendingUpiUsers;
+        };
+        if (typJson.plans) setTypingPlans(typJson.plans);
+        if (typJson.pendingUpiUsers)
+          setPendingUpiUsers(typJson.pendingUpiUsers);
+        if (typJson.coupons?.[0]) {
+          setCouponCode(typJson.coupons[0].code);
+          setCouponPct(typJson.coupons[0].discountPercent);
+          setCouponActive(typJson.coupons[0].isActive);
+          setCouponReq(typJson.coupons[0].requireCouponBeforeCheckout);
+        }
+      }
     } catch {
       setErrMsg("Network error loading admin data.");
     } finally {
@@ -234,6 +284,28 @@ export function AdminDashboard() {
           setSetIg(json.settings.instagramUrl || "");
           setSetWa(json.settings.whatsappChannelUrl || "");
           setSetTickers((json.settings.tickerHeadlines || []).join("\n"));
+        }
+        const typRes = await fetch("/api/admin/typing");
+        if (active && typRes.ok) {
+          const typJson = (await typRes.json()) as {
+            plans?: typeof typingPlans;
+            coupons?: {
+              code: string;
+              discountPercent: number;
+              isActive: boolean;
+              requireCouponBeforeCheckout: boolean;
+            }[];
+            pendingUpiUsers?: typeof pendingUpiUsers;
+          };
+          if (typJson.plans) setTypingPlans(typJson.plans);
+          if (typJson.pendingUpiUsers)
+            setPendingUpiUsers(typJson.pendingUpiUsers);
+          if (typJson.coupons?.[0]) {
+            setCouponCode(typJson.coupons[0].code);
+            setCouponPct(typJson.coupons[0].discountPercent);
+            setCouponActive(typJson.coupons[0].isActive);
+            setCouponReq(typJson.coupons[0].requireCouponBeforeCheckout);
+          }
         }
       } catch {
         if (active) setErrMsg("Network error loading admin data.");
@@ -453,6 +525,7 @@ export function AdminDashboard() {
     { id: "community", label: "Community Posts", icon: Radio },
     { id: "ebooks", label: "E-Books & PDFs", icon: BookOpen },
     { id: "exams", label: "Exam Calendar", icon: CalendarDays },
+    { id: "typing", label: "Typing Plans & Coupons", icon: Keyboard },
     { id: "settings", label: "Site Settings", icon: Settings },
   ];
 
@@ -1157,6 +1230,243 @@ export function AdminDashboard() {
                     ))}
                   </div>
                 </div>
+              </div>
+            )}
+
+            {tab === "typing" && (
+              <div className="space-y-6">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  {/* Typing Plans Manager */}
+                  <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3 sky-shadow">
+                    <h2 className="text-base font-extrabold">
+                      Typing Pro Plans ({typingPlans.length})
+                    </h2>
+                    <div className="divide-y divide-[var(--border)]">
+                      {typingPlans.map((p) => (
+                        <div
+                          key={p.id}
+                          className="py-3 flex flex-wrap items-center justify-between gap-2"
+                        >
+                          <div>
+                            <p className="text-xs font-extrabold">{p.title}</p>
+                            <p className="text-[11px] text-[var(--muted)] tabular-nums">
+                              {p.durationDays} days · ₹{p.price} (MRP ₹
+                              {p.originalPrice})
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <input
+                              type="number"
+                              min={1}
+                              defaultValue={p.price}
+                              onBlur={async (e) => {
+                                const val = Number(e.target.value);
+                                if (val > 0 && val !== p.price) {
+                                  await fetch("/api/admin/typing", {
+                                    method: "PATCH",
+                                    headers: {
+                                      "Content-Type": "application/json",
+                                    },
+                                    body: JSON.stringify({
+                                      id: p.id,
+                                      price: val,
+                                      originalPrice: p.originalPrice,
+                                      discountBadge: p.discountBadge || "",
+                                      isActive: p.isActive,
+                                      isPopular: p.isPopular,
+                                    }),
+                                  });
+                                  flash(`Updated ${p.title} price to ₹${val}.`);
+                                  loadData();
+                                }
+                              }}
+                              aria-label="Plan price"
+                              className="w-16 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2 py-1 text-xs font-bold tabular-nums"
+                            />
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                await fetch("/api/admin/typing", {
+                                  method: "PATCH",
+                                  headers: {
+                                    "Content-Type": "application/json",
+                                  },
+                                  body: JSON.stringify({
+                                    id: p.id,
+                                    price: p.price,
+                                    originalPrice: p.originalPrice,
+                                    discountBadge: p.discountBadge || "",
+                                    isActive: !p.isActive,
+                                    isPopular: p.isPopular,
+                                  }),
+                                });
+                                flash("Plan status updated.");
+                                loadData();
+                              }}
+                              className={`rounded-full px-3 py-1 text-[11px] font-bold ${
+                                p.isActive
+                                  ? "bg-[var(--success-bg)] text-[var(--success)]"
+                                  : "border border-[var(--border)] text-[var(--muted)]"
+                              }`}
+                            >
+                              {p.isActive ? "Active" : "Disabled"}
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Daily Coupon Manager */}
+                  <form
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      const endOfDay = new Date();
+                      endOfDay.setHours(23, 59, 59, 999);
+                      const res = await fetch("/api/admin/typing", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                          code: couponCode,
+                          discountPercent: couponPct,
+                          validUntil: endOfDay.toISOString(),
+                          isActive: couponActive,
+                          requireCouponBeforeCheckout: couponReq,
+                        }),
+                      });
+                      if (res.ok) {
+                        flash("Daily coupon updated.");
+                        loadData();
+                      } else {
+                        flash("Failed to save coupon.", true);
+                      }
+                    }}
+                    className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3 sky-shadow"
+                  >
+                    <h2 className="text-base font-extrabold">
+                      Daily Coupon Offer
+                    </h2>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-xs font-bold mb-1">
+                          Coupon Code
+                        </label>
+                        <input
+                          required
+                          value={couponCode}
+                          onChange={(e) =>
+                            setCouponCode(e.target.value.toUpperCase())
+                          }
+                          className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs font-bold"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold mb-1">
+                          Discount %
+                        </label>
+                        <input
+                          type="number"
+                          min={1}
+                          max={90}
+                          value={couponPct}
+                          onChange={(e) => setCouponPct(Number(e.target.value))}
+                          className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs font-bold"
+                        />
+                      </div>
+                    </div>
+                    <label className="flex items-center gap-2 text-xs font-bold">
+                      <input
+                        type="checkbox"
+                        checked={couponActive}
+                        onChange={(e) => setCouponActive(e.target.checked)}
+                      />
+                      Coupon Active Today
+                    </label>
+                    <label className="flex items-center gap-2 text-xs font-bold">
+                      <input
+                        type="checkbox"
+                        checked={couponReq}
+                        onChange={(e) => setCouponReq(e.target.checked)}
+                      />
+                      Require &ldquo;Apply Coupon First&rdquo; before checkout
+                    </label>
+                    <button
+                      type="submit"
+                      className="rounded-full bg-[var(--primary)] px-5 py-2 text-xs font-bold text-white btn-primary-tactile"
+                    >
+                      Save Coupon
+                    </button>
+                  </form>
+                </div>
+
+                {/* Pending Manual UPI Approvals */}
+                {pendingUpiUsers.length > 0 && (
+                  <div className="rounded-2xl border border-[var(--amber)] bg-[var(--surface)] p-5 space-y-3 sky-shadow">
+                    <h2 className="text-base font-extrabold text-[var(--amber)]">
+                      Pending UPI UTR Verifications ({pendingUpiUsers.length})
+                    </h2>
+                    <div className="divide-y divide-[var(--border)]">
+                      {pendingUpiUsers.map((u) => (
+                        <div
+                          key={u.id}
+                          className="py-2.5 flex flex-wrap items-center justify-between gap-2"
+                        >
+                          <div>
+                            <p className="text-xs font-bold">
+                              {u.name} ({u.email})
+                            </p>
+                            <p className="text-[11px] text-[var(--muted)]">
+                              {u.typingSubscription?.planTitle} ·{" "}
+                              {u.typingSubscription?.paymentRef}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                await fetch("/api/admin/typing", {
+                                  method: "PATCH",
+                                  headers: {
+                                    "Content-Type": "application/json",
+                                  },
+                                  body: JSON.stringify({
+                                    userId: u.id,
+                                    approve: true,
+                                    durationDays: 30,
+                                  }),
+                                });
+                                flash(`Activated ${u.email}`);
+                                loadData();
+                              }}
+                              className="rounded-full bg-[var(--success)] px-3 py-1 text-xs font-bold text-white"
+                            >
+                              Approve &amp; Activate
+                            </button>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                await fetch("/api/admin/typing", {
+                                  method: "PATCH",
+                                  headers: {
+                                    "Content-Type": "application/json",
+                                  },
+                                  body: JSON.stringify({
+                                    userId: u.id,
+                                    approve: false,
+                                  }),
+                                });
+                                loadData();
+                              }}
+                              className="rounded-full bg-[var(--danger)] px-3 py-1 text-xs font-bold text-white"
+                            >
+                              Reject
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 

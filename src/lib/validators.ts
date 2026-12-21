@@ -238,3 +238,61 @@ export const VerifyPaymentSchema = z
     razorpay_signature: z.string().trim().min(10).max(200),
   })
   .strict();
+
+export const TypingResultInputSchema = z
+  .object({
+    examCategory: z.string().trim().min(2).max(60).transform(sanitizePlainText),
+    passageTitle: z.string().trim().min(2).max(160).transform(sanitizePlainText),
+    language: z.enum(["en", "hi"]),
+    durationSec: z.coerce.number().int().min(1).max(3600),
+    grossWpm: z.coerce.number().min(0).max(300),
+    netWpm: z.coerce.number().min(0).max(300),
+    accuracyPct: z.coerce.number().min(0).max(100),
+    totalKeystrokes: z.coerce.number().int().min(0).max(50000),
+    correctKeystrokes: z.coerce.number().int().min(0).max(50000),
+    wrongKeystrokes: z.coerce.number().int().min(0).max(50000),
+    fullMistakes: z.coerce.number().int().min(0).max(10000),
+    halfMistakes: z.coerce.number().int().min(0).max(10000),
+  })
+  .strict();
+
+export const TypingCheckoutSchema = z
+  .object({
+    planId: z.string().trim().min(1).max(64),
+    couponCode: z.string().trim().max(24).optional().or(z.literal("")),
+    method: z.enum(["razorpay", "upi"]),
+    utrNumber: z
+      .string()
+      .trim()
+      .regex(/^[a-zA-Z0-9]{8,30}$/, "Invalid UTR / Transaction Reference")
+      .optional()
+      .or(z.literal("")),
+  })
+  .strict();
+
+export const TypingPlanPatchSchema = z
+  .object({
+    id: z.string().trim().min(1).max(64),
+    price: z.coerce.number().min(1).max(50000),
+    originalPrice: z.coerce.number().min(1).max(100000),
+    discountBadge: z.string().trim().max(40).transform(sanitizePlainText).optional().or(z.literal("")),
+    isActive: z.boolean(),
+    isPopular: z.boolean(),
+  })
+  .strict();
+
+export const CouponInputSchema = z
+  .object({
+    code: z
+      .string()
+      .trim()
+      .min(3)
+      .max(24)
+      .toUpperCase()
+      .regex(/^[A-Z0-9]+$/, "Alphanumeric code only"),
+    discountPercent: z.coerce.number().int().min(1).max(90),
+    validUntil: z.string().datetime(),
+    isActive: z.boolean(),
+    requireCouponBeforeCheckout: z.boolean().default(false),
+  })
+  .strict();

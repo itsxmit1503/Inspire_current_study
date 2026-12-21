@@ -8,6 +8,13 @@ export interface IUser {
   passwordHash: string;
   role: "user" | "admin";
   isVerified: boolean;
+  typingSubscription?: {
+    planTitle: string;
+    planId?: string;
+    status: "active" | "pending_upi" | "expired";
+    expiresAt?: Date;
+    paymentRef?: string;
+  };
   createdAt: Date;
   updatedAt: Date;
 }
@@ -27,6 +34,16 @@ const UserSchema = new Schema<IUser>(
     passwordHash: { type: String, required: true, select: false },
     role: { type: String, enum: ["user", "admin"], default: "user" },
     isVerified: { type: Boolean, default: false },
+    typingSubscription: {
+      planTitle: { type: String, trim: true },
+      planId: { type: String, trim: true },
+      status: {
+        type: String,
+        enum: ["active", "pending_upi", "expired"],
+      },
+      expiresAt: { type: Date },
+      paymentRef: { type: String, trim: true },
+    },
   },
   { timestamps: true }
 );
