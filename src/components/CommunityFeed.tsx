@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import {
   ChevronLeft,
@@ -9,7 +9,11 @@ import {
   Radio,
   Share2,
 } from "lucide-react";
-import { CommunityPostItem, Language } from "@/data/mockContent";
+import {
+  CommunityPostCategory,
+  CommunityPostItem,
+  Language,
+} from "@/data/mockContent";
 
 interface CommunityFeedProps {
   lang: Language;
@@ -17,12 +21,28 @@ interface CommunityFeedProps {
   onNotify: (message: string, tone?: "info" | "success") => void;
 }
 
+const FEED_FILTERS: ("All" | CommunityPostCategory)[] = [
+  "All",
+  "Inspiretion",
+  "Akashvani",
+  "Exam Alert",
+  "Current Affairs",
+];
+
 export function CommunityFeed({ lang, posts, onNotify }: CommunityFeedProps) {
+  const [activeCat, setActiveCat] = useState<"All" | CommunityPostCategory>(
+    "All"
+  );
   const [slideIdx, setSlideIdx] = useState<Record<string, number>>({});
   const [reactionCounts, setReactionCounts] = useState<Record<string, number>>(
     {}
   );
   const [reactedIds, setReactedIds] = useState<string[]>([]);
+
+  const visiblePosts = useMemo(() => {
+    if (activeCat === "All") return posts;
+    return posts.filter((p) => p.category === activeCat);
+  }, [posts, activeCat]);
 
   if (posts.length === 0) return null;
 
@@ -98,15 +118,36 @@ export function CommunityFeed({ lang, posts, onNotify }: CommunityFeedProps) {
               </h2>
               <p className="text-xs text-[var(--muted)]">
                 {lang === "hi"
-                  ? "आकाशवाणी समाचार व परीक्षा अलर्ट — संक्षिप्त बुलेटिन"
-                  : "Akashvani News & YouTube-style quick visual bulletins"}
+                  ? "Inspiretion, आकाशवाणी समाचार व परीक्षा बुलेटिन"
+                  : "Inspiretion quotes, Akashvani News & exam bulletins"}
               </p>
             </div>
+          </div>
+
+          {/* Category Filter Tabs including "Inspiretion" */}
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+            {FEED_FILTERS.map((cat) => {
+              const active = activeCat === cat;
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setActiveCat(cat)}
+                  className={`rounded-full px-3.5 py-1.5 text-xs font-bold whitespace-nowrap transition-colors ${
+                    active
+                      ? "bg-[var(--sky)] text-white btn-primary-tactile"
+                      : "border border-[var(--border)] bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--sky)]"
+                  }`}
+                >
+                  {cat}
+                </button>
+              );
+            })}
           </div>
         </div>
 
         <div className="mt-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {posts.map((post) => {
+          {visiblePosts.map((post) => {
             const imgs = post.images.length > 0 ? post.images : ["/logo.png"];
             const currentSlide = slideIdx[post.id] ?? 0;
             const totalSlides = imgs.length;
@@ -124,14 +165,18 @@ export function CommunityFeed({ lang, posts, onNotify }: CommunityFeedProps) {
                 transition={{ duration: 0.2 }}
                 className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden sky-shadow sky-shadow-hover hover:border-[var(--sky)] transition-all flex flex-col justify-between"
               >
-                {/* Photo(s) on Top with Multi-Photo Carousel & 1/N Badge */}
-                <div className="relative aspect-[16/10] w-full bg-[var(--surface-soft)] overflow-hidden">
+                {/* Real Photo(s) on Top with object-cover & 1/N Badge */}
+                <div className="relative aspect-[16/10] w-full bg-[#0F2940]/5 overflow-hidden">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={imgs[currentSlide]}
                     alt={lang === "hi" ? post.captionHi : post.captionEn}
-                    className="h-full w-full object-contain p-2 bg-white"
+                    className="h-full w-full object-cover"
                   />
+
+                  <span className="absolute top-2.5 left-2.5 rounded-full bg-[#0B7FC7] px-2.5 py-0.5 text-[10px] font-extrabold text-white shadow-xs">
+                    {post.category}
+                  </span>
 
                   {totalSlides > 1 && (
                     <>
@@ -158,7 +203,6 @@ export function CommunityFeed({ lang, posts, onNotify }: CommunityFeedProps) {
                   )}
                 </div>
 
-                {/* Short Crisp Caption + Actions */}
                 <div className="p-5 flex-1 flex flex-col justify-between">
                   <div>
                     <p className="text-[11px] font-bold text-[var(--muted)] tabular-nums">

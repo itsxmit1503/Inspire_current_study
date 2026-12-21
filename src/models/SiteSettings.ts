@@ -30,7 +30,11 @@ const SiteSettingsSchema = new Schema<ISiteSettings>(
       default: "https://youtube.com/@ics72",
       trim: true,
     },
-    instagramUrl: { type: String, default: "", trim: true },
+    instagramUrl: {
+      type: String,
+      default: "https://www.instagram.com/inspire_current_study01/",
+      trim: true,
+    },
     whatsappChannelUrl: { type: String, default: "", trim: true },
     tickerHeadlines: [{ type: String, trim: true }],
   },

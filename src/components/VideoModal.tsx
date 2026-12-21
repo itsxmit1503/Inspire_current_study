@@ -1,16 +1,16 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { Clock, ExternalLink, Play, X } from "lucide-react";
+import { Clock, ExternalLink, X } from "lucide-react";
 import { VideoClassItem } from "@/data/mockContent";
 
 interface VideoModalProps {
   video: VideoClassItem | null;
   onClose: () => void;
-  onNotify: (message: string, tone?: "info" | "success") => void;
+  onNotify?: (message: string, tone?: "info" | "success") => void;
 }
 
-export function VideoModal({ video, onClose, onNotify }: VideoModalProps) {
+export function VideoModal({ video, onClose }: VideoModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [activeChapterIdx, setActiveChapterIdx] = useState(0);
 
@@ -58,8 +58,6 @@ export function VideoModal({ video, onClose, onNotify }: VideoModalProps) {
     };
   }, [onClose]);
 
-  const activeChapter = video?.chapters[activeChapterIdx];
-
   return (
     <dialog
       ref={dialogRef}
@@ -88,27 +86,24 @@ export function VideoModal({ video, onClose, onNotify }: VideoModalProps) {
             </button>
           </div>
 
-          <div className="aspect-video w-full bg-gradient-to-br from-[#38B6F2] to-[#0B7FC7] text-white flex flex-col items-center justify-center p-6 text-center">
-            <div className="h-14 w-14 rounded-full bg-white text-[#0B7FC7] shadow-lg flex items-center justify-center">
-              <Play className="h-6 w-6 ml-0.5 fill-current" strokeWidth={1.75} />
-            </div>
-            <p className="mt-3 text-base font-extrabold">
-              {activeChapter
-                ? `${activeChapter.time} — ${activeChapter.labelHi}`
-                : video.titleEn}
-            </p>
-            <p className="mt-1 text-xs text-white/85">
-              Preview player · YouTube embed connects in production
-            </p>
+          {/* Responsive YouTube Embed */}
+          <div className="aspect-video w-full bg-black">
+            <iframe
+              src={`https://www.youtube-nocookie.com/embed/${video.youtubeId}?rel=0`}
+              title={video.titleEn}
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowFullScreen
+              className="h-full w-full border-0"
+            />
           </div>
 
           <div className="p-5 sm:p-6 space-y-4">
             <div>
               <h3
                 id="video-modal-title"
-                className="text-lg font-extrabold text-[var(--ink)]"
+                className="font-hindi text-lg font-extrabold text-[var(--ink)]"
               >
-                {video.titleEn}
+                {video.titleHi}
               </h3>
               <p className="mt-1 text-sm text-[var(--muted)] leading-relaxed">
                 {video.descriptionHi}
@@ -145,19 +140,15 @@ export function VideoModal({ video, onClose, onNotify }: VideoModalProps) {
             </div>
 
             <div className="flex items-center justify-end border-t border-[var(--border)] pt-4">
-              <button
-                type="button"
-                onClick={() =>
-                  onNotify(
-                    `Preview mode: "${video.titleEn}" opens on YouTube in live build.`,
-                    "info"
-                  )
-                }
+              <a
+                href={video.youtubeUrl}
+                target="_blank"
+                rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 rounded-full bg-[var(--primary)] px-4 py-2 text-xs font-bold text-white hover:bg-[var(--primary-hover)] transition-colors"
               >
                 Open on YouTube
                 <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.75} />
-              </button>
+              </a>
             </div>
           </div>
         </div>

@@ -20,7 +20,7 @@ import {
   SiteSettingsData,
   VideoClassItem,
 } from "@/data/mockContent";
-import { TopLiveTicker, BottomExamStrip } from "@/components/DualMarquee";
+import { TopLiveTicker } from "@/components/DualMarquee";
 import { Header } from "@/components/Header";
 import { ScrollSystem } from "@/components/ScrollSystem";
 import { MobileBottomNav } from "@/components/MobileBottomNav";
@@ -326,7 +326,6 @@ export default function HomePage() {
           <SubscribeBand lang={lang} onNotify={notify} />
         </main>
 
-        <BottomExamStrip />
         <Footer lang={lang} settings={settings} />
         <MobileBottomNav />
 

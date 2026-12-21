@@ -1,9 +1,14 @@
 "use client";
 
 import React, { useState } from "react";
-import { CheckCircle2, Mail, Send, Tv } from "lucide-react";
+import { CheckCircle2, Mail } from "lucide-react";
 import { PolicyShell } from "@/components/PolicyShell";
 import { TurnstileWidget } from "@/components/TurnstileWidget";
+import {
+  InstagramIcon,
+  TelegramIcon,
+  YouTubeIcon,
+} from "@/components/SocialPlatformIcon";
 
 export default function ContactPage() {
   const [name, setName] = useState("");
@@ -53,7 +58,7 @@ export default function ContactPage() {
       title="Contact Us"
       subtitle="Reach out for study material queries, feedback, or support."
     >
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pb-4 border-b border-[var(--border)]">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pb-4 border-b border-[var(--border)]">
         <a
           href="mailto:Inspirecurrentstudy01@gmail.com"
           className="flex items-center gap-2.5 rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3.5 hover:border-[var(--sky)]"
@@ -69,7 +74,7 @@ export default function ContactPage() {
           rel="noopener noreferrer"
           className="flex items-center gap-2.5 rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3.5 hover:border-[var(--sky)]"
         >
-          <Send className="h-4 w-4 text-[var(--primary)] shrink-0" />
+          <TelegramIcon className="h-4 w-4 text-[#0088CC] shrink-0" />
           <span className="text-xs font-bold">Telegram Channel</span>
         </a>
         <a
@@ -78,8 +83,17 @@ export default function ContactPage() {
           rel="noopener noreferrer"
           className="flex items-center gap-2.5 rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3.5 hover:border-[var(--sky)]"
         >
-          <Tv className="h-4 w-4 text-[var(--primary)] shrink-0" />
+          <YouTubeIcon className="h-4 w-4 text-[#FF0000] shrink-0" />
           <span className="text-xs font-bold">YouTube (@ics72)</span>
+        </a>
+        <a
+          href="https://www.instagram.com/inspire_current_study01/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex items-center gap-2.5 rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3.5 hover:border-[var(--sky)]"
+        >
+          <InstagramIcon className="h-4 w-4 text-[#E1306C] shrink-0" />
+          <span className="text-xs font-bold">Instagram</span>
         </a>
       </div>
 

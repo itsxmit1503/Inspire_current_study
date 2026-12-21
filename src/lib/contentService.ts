@@ -61,6 +61,7 @@ export async function ensureSeededIfConnected(): Promise<boolean> {
   if (postCount === 0) {
     await CommunityPostModel.insertMany(
       COMMUNITY_POSTS.map((p) => ({
+        category: p.category,
         captionHi: p.captionHi,
         captionEn: p.captionEn,
         images: p.images,
@@ -214,6 +215,7 @@ export async function getPublicBootstrapData(userId?: string) {
         isPaid: m.isPaid,
         priceInr: m.priceInr,
         coverImageUrl: m.coverImageUrl,
+        pdfUrl: m.pdfUrl,
         unlocked,
       };
     });
@@ -263,6 +265,7 @@ export async function getPublicBootstrapData(userId?: string) {
     })),
     communityPosts: posts.map((p) => ({
       id: String(p._id),
+      category: p.category || "Current Affairs",
       captionHi: p.captionHi,
       captionEn: p.captionEn,
       images: p.images,
@@ -297,7 +300,9 @@ export async function getPublicBootstrapData(userId?: string) {
           email: settingsDoc.email,
           telegramUrl: settingsDoc.telegramUrl,
           youtubeUrl: settingsDoc.youtubeUrl,
-          instagramUrl: settingsDoc.instagramUrl || "",
+          instagramUrl:
+            settingsDoc.instagramUrl ||
+            "https://www.instagram.com/inspire_current_study01/",
           whatsappChannelUrl: settingsDoc.whatsappChannelUrl || "",
           tickerHeadlines: settingsDoc.tickerHeadlines,
         }

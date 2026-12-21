@@ -2,6 +2,7 @@ import mongoose, { Schema, Model } from "mongoose";
 
 export interface ICommunityPost {
   _id: mongoose.Types.ObjectId;
+  category: "Inspiretion" | "Akashvani" | "Exam Alert" | "Current Affairs";
   captionHi: string;
   captionEn: string;
   images: string[];
@@ -14,6 +15,12 @@ export interface ICommunityPost {
 
 const CommunityPostSchema = new Schema<ICommunityPost>(
   {
+    category: {
+      type: String,
+      enum: ["Inspiretion", "Akashvani", "Exam Alert", "Current Affairs"],
+      default: "Current Affairs",
+      index: true,
+    },
     captionHi: { type: String, required: true, trim: true, maxlength: 1200 },
     captionEn: { type: String, required: true, trim: true, maxlength: 1200 },
     images: [{ type: String, trim: true }],

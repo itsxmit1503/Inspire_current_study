@@ -37,6 +37,7 @@ export async function POST(req: NextRequest) {
     }
 
     const created = await CommunityPostModel.create({
+      category: parsed.data.category,
       captionHi: parsed.data.captionHi,
       captionEn: parsed.data.captionEn,
       images: parsed.data.images,

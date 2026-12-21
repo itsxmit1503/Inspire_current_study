@@ -145,6 +145,9 @@ export function AdminDashboard() {
   const [artKeyEn, setArtKeyEn] = useState("");
 
   // Community form
+  const [postCat, setPostCat] = useState<
+    "Inspiretion" | "Akashvani" | "Exam Alert" | "Current Affairs"
+  >("Inspiretion");
   const [postTab, setPostTab] = useState<
     "Published" | "Scheduled" | "Archived"
   >("Published");
@@ -181,7 +184,9 @@ export function AdminDashboard() {
   const [setEmail, setSetEmail] = useState("Inspirecurrentstudy01@gmail.com");
   const [setTg, setSetTg] = useState("https://t.me/InspireCurrentStudy");
   const [setYt, setSetYt] = useState("https://youtube.com/@ics72");
-  const [setIg, setSetIg] = useState("");
+  const [setIg, setSetIg] = useState(
+    "https://www.instagram.com/inspire_current_study01/"
+  );
   const [setWa, setSetWa] = useState("");
   const [setTickers, setSetTickers] = useState("");
 
@@ -317,6 +322,7 @@ export function AdminDashboard() {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
+        category: postCat,
         captionHi: postCapHi,
         captionEn: postCapEn,
         images: postImages,
@@ -693,6 +699,24 @@ export function AdminDashboard() {
                     className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs"
                   />
                   <div className="flex flex-wrap items-center gap-3">
+                    <select
+                      value={postCat}
+                      onChange={(e) =>
+                        setPostCat(
+                          e.target.value as
+                            | "Inspiretion"
+                            | "Akashvani"
+                            | "Exam Alert"
+                            | "Current Affairs"
+                        )
+                      }
+                      className="rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs font-bold"
+                    >
+                      <option value="Inspiretion">Inspiretion</option>
+                      <option value="Akashvani">Akashvani</option>
+                      <option value="Exam Alert">Exam Alert</option>
+                      <option value="Current Affairs">Current Affairs</option>
+                    </select>
                     <select
                       value={postStatus}
                       onChange={(e) =>

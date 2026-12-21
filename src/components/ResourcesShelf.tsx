@@ -1,16 +1,14 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { motion } from "framer-motion";
 import {
-  Calculator,
   Download,
   Eye,
   FileText,
-  Globe,
-  Landmark,
+  Keyboard,
   Lock,
-  MapPin,
   X,
 } from "lucide-react";
 import {
@@ -37,20 +35,6 @@ interface ResourcesShelfProps {
   onUnlocked: (ebookId: string) => void;
   onNotify: (message: string, tone?: "info" | "success") => void;
 }
-
-const EBOOK_ICON_MAP = {
-  globe: Globe,
-  landmark: Landmark,
-  "map-pin": MapPin,
-  calculator: Calculator,
-};
-
-const EBOOK_COVER_GRADIENT: Record<EbookItem["accentTone"], string> = {
-  sky: "from-[#0B7FC7] to-[#38B6F2]",
-  indigo: "from-[#1D4ED8] to-[#38BDF8]",
-  amber: "from-[#0369A1] to-[#0EA5E9]",
-  emerald: "from-[#0284C7] to-[#38B6F2]",
-};
 
 function loadRazorpayScript(): Promise<boolean> {
   return new Promise((resolve) => {
@@ -133,8 +117,15 @@ export function ResourcesShelf({
         onNotify(data.error || "Unable to authorize download.", "info");
         return;
       }
-      window.open(data.pdfUrl, "_blank", "noopener,noreferrer");
-      onNotify(`Opening "${label}" PDF...`, "success");
+      const a = document.createElement("a");
+      a.href = data.pdfUrl;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      a.download = "";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      onNotify(`Downloading "${label}"...`, "success");
     } catch {
       onNotify("Download request failed.", "info");
     } finally {
@@ -159,7 +150,6 @@ export function ResourcesShelf({
       return;
     }
 
-    // Paid E-Book: Create server-side Razorpay order & open Checkout
     setBusyId(item.id);
     try {
       const orderRes = await fetch("/api/payment/create-order", {
@@ -233,7 +223,7 @@ export function ResourcesShelf({
 
   return (
     <>
-      {/* Monthly Current Affairs PDF */}
+      {/* PPTX Slides & Topic Compilations */}
       <section
         id="monthly"
         aria-labelledby="monthly-heading"
@@ -245,8 +235,8 @@ export function ResourcesShelf({
             className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--ink)]"
           >
             {lang === "hi"
-              ? "मासिक Current Affairs PDF"
-              : "Monthly Current Affairs PDF"}
+              ? "PDFs एवं PPTX स्टडी स्लाइड्स"
+              : "Study PDFs & PPTX Slide Decks"}
           </h2>
 
           <div className="mt-6 grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -257,51 +247,31 @@ export function ResourcesShelf({
                 transition={{ duration: 0.2 }}
                 className="group rounded-2xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden sky-shadow sky-shadow-hover hover:border-[var(--sky)] transition-all flex flex-col justify-between"
               >
-                <div className="p-4 pb-0">
-                  <div className="relative overflow-hidden rounded-xl bg-gradient-to-br from-[#0B7FC7] via-[#229CE0] to-[#56C2F6] text-white p-5 min-h-[172px] flex flex-col justify-between transition-transform duration-300 group-hover:scale-[1.02]">
-                    <div
-                      className="pointer-events-none absolute inset-y-0 left-0 w-3 bg-gradient-to-r from-black/20 via-white/15 to-transparent border-r border-white/15"
-                      aria-hidden="true"
-                    />
-                    <div
-                      className="pointer-events-none absolute inset-0 booklet-linework"
-                      aria-hidden="true"
-                    />
-
-                    <div className="relative z-10 flex items-center justify-between pl-2">
-                      <span className="rounded-full bg-white/20 border border-white/25 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider tabular-nums">
-                        {issue.issueNumber.toUpperCase()} ·{" "}
-                        {issue.monthEn.slice(0, 3).toUpperCase()} {issue.year}
-                      </span>
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-white/85">
-                        ICS Digest
-                      </span>
-                    </div>
-
-                    <div className="relative z-10 text-center my-3 pl-2">
-                      <h3 className="text-2xl font-extrabold tracking-tight leading-none">
-                        {issue.monthEn} {issue.year}
-                      </h3>
-                      <p className="mt-1.5 font-hindi text-xs font-semibold text-white/90">
-                        {issue.monthHi} {issue.year} · मासिक संकलन
-                      </p>
-                    </div>
-
-                    <div className="relative z-10 flex items-center justify-center pl-2">
-                      <span className="rounded-full bg-[#0F2940]/25 border border-white/20 px-3 py-0.5 text-[11px] font-semibold">
-                        {issue.languageTag}
-                      </span>
-                    </div>
-                  </div>
+                {/* Real Cover Slide Thumbnail */}
+                <div className="relative aspect-[16/10] w-full bg-white border-b border-[var(--border)] overflow-hidden">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={issue.coverImageUrl || "/logo.png"}
+                    alt={`${issue.monthEn} cover`}
+                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                  />
+                  <span className="absolute top-2.5 left-2.5 rounded-full bg-[#0F2940]/85 px-2.5 py-0.5 text-[10px] font-extrabold text-white tabular-nums">
+                    {issue.issueNumber}
+                  </span>
                 </div>
 
-                <div className="p-5 flex flex-col gap-4">
-                  <div className="flex items-center justify-between text-xs font-semibold text-[var(--muted)] tabular-nums">
-                    <span>{issue.pages} Pages</span>
-                    <span>
-                      {issue.fileSize} ·{" "}
-                      {issue.isPaid ? `₹${issue.priceInr}` : "Free PDF"}
-                    </span>
+                <div className="p-5 flex flex-col gap-3.5">
+                  <div>
+                    <h3 className="font-hindi text-base font-extrabold text-[var(--ink)] leading-snug">
+                      {lang === "hi" ? issue.monthHi : issue.monthEn}
+                    </h3>
+                    <div className="mt-1 flex items-center justify-between text-xs font-semibold text-[var(--muted)] tabular-nums">
+                      <span>{issue.pages} Slides / Pages</span>
+                      <span>
+                        {issue.fileSize} ·{" "}
+                        {issue.isPaid ? `₹${issue.priceInr}` : "Free"}
+                      </span>
+                    </div>
                   </div>
 
                   <div className="flex items-center gap-2.5">
@@ -321,7 +291,7 @@ export function ResourcesShelf({
                       onClick={() =>
                         handleAction({
                           id: issue.id,
-                          label: `${issue.monthEn} ${issue.year}`,
+                          label: issue.monthEn,
                           isPaid: issue.isPaid,
                           priceInr: issue.priceInr,
                           unlocked: issue.unlocked,
@@ -332,7 +302,7 @@ export function ResourcesShelf({
                       <Download className="h-3.5 w-3.5" strokeWidth={1.75} />
                       {issue.isPaid && !issue.unlocked
                         ? `Buy ₹${issue.priceInr}`
-                        : "Download PDF"}
+                        : "Download"}
                     </motion.button>
                   </div>
                 </div>
@@ -342,20 +312,33 @@ export function ResourcesShelf({
         </div>
       </section>
 
-      {/* E-Books & Notes */}
+      {/* Real E-Books & PDFs with Actual First-Page Cover Thumbnails */}
       <section id="ebooks" aria-labelledby="ebooks-heading" className="py-12 sm:py-16">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
-          <h2
-            id="ebooks-heading"
-            className="font-hindi text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--ink)]"
-          >
-            {lang === "hi" ? "E-Books और Notes" : "E-Books & Revision Notes"}
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2
+              id="ebooks-heading"
+              className="font-hindi text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--ink)]"
+            >
+              {lang === "hi" ? "E-Books और Notes" : "E-Books & Revision PDFs"}
+            </h2>
+            <Link
+              href="/typing-test"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--primary)] bg-[var(--surface-soft)] px-4 py-1.5 text-xs font-extrabold text-[var(--primary)] hover:bg-[var(--primary)] hover:text-white transition-colors"
+            >
+              <Keyboard className="h-3.5 w-3.5" strokeWidth={2} />
+              <span>
+                {lang === "hi"
+                  ? "ऑनलाइन Typing Test शुरू करें"
+                  : "Open Typing Practice Test"}
+              </span>
+            </Link>
+          </div>
 
           <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
             {ebooks.map((book) => {
-              const IconComp = EBOOK_ICON_MAP[book.iconKey];
               const needsPayment = book.isPaid && !book.unlocked;
+              const isTypingBook = book.id === "eb-hindi-english-typing";
               return (
                 <motion.article
                   key={book.id}
@@ -363,79 +346,77 @@ export function ResourcesShelf({
                   transition={{ duration: 0.2 }}
                   className="group rounded-2xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden sky-shadow sky-shadow-hover hover:border-[var(--sky)] transition-all flex flex-col justify-between"
                 >
-                  <div className="p-3.5 pb-0">
-                    <div
-                      className={`relative overflow-hidden rounded-xl bg-gradient-to-br ${EBOOK_COVER_GRADIENT[book.accentTone]} text-white p-4 min-h-[144px] flex flex-col justify-between transition-transform duration-300 group-hover:scale-[1.02]`}
-                    >
-                      <div
-                        className="pointer-events-none absolute inset-y-0 left-0 w-2.5 bg-gradient-to-r from-black/20 via-white/15 to-transparent border-r border-white/15"
-                        aria-hidden="true"
-                      />
-                      <div
-                        className="pointer-events-none absolute inset-0 booklet-linework"
-                        aria-hidden="true"
-                      />
-
-                      <div className="relative z-10 flex items-center justify-between pl-1.5">
-                        <span className="rounded-full bg-white/20 border border-white/25 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider">
-                          {book.subjectTag}
-                        </span>
-                        <IconComp
-                          className="h-4 w-4 text-white/90"
-                          strokeWidth={1.75}
-                        />
-                      </div>
-
-                      <div className="relative z-10 text-center my-2 pl-1.5">
-                        <h3 className="text-base font-extrabold leading-snug">
-                          {lang === "hi" ? book.titleHi : book.titleEn}
-                        </h3>
-                      </div>
-
-                      <div className="relative z-10 flex items-center justify-center pl-1.5">
-                        <span className="rounded-full bg-[#0F2940]/25 border border-white/20 px-2.5 py-0.5 text-[10px] font-semibold tabular-nums">
-                          {needsPayment ? `₹${book.priceInr}` : "Free PDF"}
-                        </span>
-                      </div>
-                    </div>
+                  {/* Actual First-Page Cover Thumbnail */}
+                  <div className="relative aspect-[3/4] max-h-56 w-full bg-white border-b border-[var(--border)] overflow-hidden">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={book.coverImageUrl || "/logo.png"}
+                      alt={book.titleEn}
+                      className="h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.02]"
+                    />
+                    <span className="absolute top-2.5 left-2.5 rounded-full bg-[#0B7FC7] px-2.5 py-0.5 text-[10px] font-extrabold text-white">
+                      {book.subjectTag}
+                    </span>
+                    <span className="absolute bottom-2.5 right-2.5 rounded-full bg-[#0F2940]/85 px-2.5 py-0.5 text-[10px] font-bold text-white tabular-nums">
+                      {needsPayment ? `₹${book.priceInr}` : book.formatLabel}
+                    </span>
                   </div>
 
-                  <div className="p-4 pt-3.5 flex-1 flex flex-col justify-between">
-                    <p className="text-xs text-[var(--muted)] leading-relaxed">
-                      {book.subtitle}
-                    </p>
+                  <div className="p-4 flex-1 flex flex-col justify-between">
+                    <div>
+                      <h3 className="font-hindi text-sm sm:text-base font-extrabold text-[var(--ink)] leading-snug">
+                        {lang === "hi" ? book.titleHi : book.titleEn}
+                      </h3>
+                      <p className="mt-1 text-xs text-[var(--muted)] leading-relaxed">
+                        {book.subtitle}
+                      </p>
+                    </div>
 
-                    <div className="mt-4 pt-3 border-t border-[var(--border)] flex items-center justify-between gap-2">
+                    <div className="mt-4 pt-3 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-2">
                       <span className="text-xs font-semibold text-[var(--muted)] tabular-nums">
                         {book.pages} Pages
                       </span>
-                      <motion.button
-                        type="button"
-                        disabled={busyId === book.id}
-                        whileTap={{ scale: 0.96 }}
-                        onClick={() =>
-                          handleAction({
-                            id: book.id,
-                            label: book.titleEn,
-                            isPaid: book.isPaid,
-                            priceInr: book.priceInr,
-                            unlocked: book.unlocked,
-                          })
-                        }
-                        className="inline-flex items-center gap-1.5 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] disabled:opacity-60 px-3.5 py-1.5 text-xs font-bold text-white btn-primary-tactile transition-colors"
-                      >
-                        {needsPayment ? (
-                          <>
-                            <Lock className="h-3 w-3" strokeWidth={2} />
-                            Buy ₹{book.priceInr}
-                          </>
-                        ) : (
-                          <>
-                            <Download className="h-3.5 w-3.5" strokeWidth={1.75} />
-                            Download
-                          </>
+                      <div className="flex items-center gap-1.5">
+                        {isTypingBook && (
+                          <Link
+                            href="/typing-test"
+                            className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--surface-soft)] px-2.5 py-1.5 text-[11px] font-bold text-[var(--primary)] hover:border-[var(--sky)]"
+                          >
+                            <Keyboard className="h-3 w-3" strokeWidth={2} />
+                            Practice
+                          </Link>
                         )}
-                      </motion.button>
+                        <motion.button
+                          type="button"
+                          disabled={busyId === book.id}
+                          whileTap={{ scale: 0.96 }}
+                          onClick={() =>
+                            handleAction({
+                              id: book.id,
+                              label: book.titleEn,
+                              isPaid: book.isPaid,
+                              priceInr: book.priceInr,
+                              unlocked: book.unlocked,
+                            })
+                          }
+                          className="inline-flex items-center gap-1.5 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] disabled:opacity-60 px-3.5 py-1.5 text-xs font-bold text-white btn-primary-tactile transition-colors"
+                        >
+                          {needsPayment ? (
+                            <>
+                              <Lock className="h-3 w-3" strokeWidth={2} />
+                              Buy ₹{book.priceInr}
+                            </>
+                          ) : (
+                            <>
+                              <Download
+                                className="h-3.5 w-3.5"
+                                strokeWidth={1.75}
+                              />
+                              Download
+                            </>
+                          )}
+                        </motion.button>
+                      </div>
                     </div>
                   </div>
                 </motion.article>
@@ -464,8 +445,7 @@ export function ResourcesShelf({
                   id="pdf-preview-title"
                   className="text-sm font-extrabold text-[var(--ink)]"
                 >
-                  {previewIssue.monthEn} {previewIssue.year} ·{" "}
-                  {previewIssue.issueNumber}
+                  {previewIssue.monthEn} · {previewIssue.issueNumber}
                 </h3>
               </div>
               <button
@@ -501,7 +481,7 @@ export function ResourcesShelf({
 
               <div className="pt-3 flex items-center justify-between border-t border-[var(--border)] text-xs text-[var(--muted)] tabular-nums">
                 <span>
-                  {previewIssue.pages} Pages · {previewIssue.fileSize}
+                  {previewIssue.pages} Slides · {previewIssue.fileSize}
                 </span>
                 <button
                   type="button"
@@ -510,7 +490,7 @@ export function ResourcesShelf({
                     setPreviewIssue(null);
                     handleAction({
                       id: issue.id,
-                      label: `${issue.monthEn} ${issue.year}`,
+                      label: issue.monthEn,
                       isPaid: issue.isPaid,
                       priceInr: issue.priceInr,
                       unlocked: issue.unlocked,
@@ -519,7 +499,7 @@ export function ResourcesShelf({
                   className="inline-flex items-center gap-1.5 rounded-full bg-[var(--primary)] px-4 py-2 text-xs font-bold text-white"
                 >
                   <Download className="h-3.5 w-3.5" strokeWidth={1.75} />
-                  Download PDF
+                  Download
                 </button>
               </div>
             </div>

@@ -2,8 +2,13 @@
 
 import React from "react";
 import Link from "next/link";
-import { Camera, Mail, MessageCircle, Send, Tv } from "lucide-react";
+import { Mail, MessageCircle } from "lucide-react";
 import { Language, SiteSettingsData } from "@/data/mockContent";
+import {
+  InstagramIcon,
+  TelegramIcon,
+  YouTubeIcon,
+} from "@/components/SocialPlatformIcon";
 
 interface FooterProps {
   lang: Language;
@@ -60,10 +65,13 @@ export function Footer({ lang, settings }: FooterProps) {
                   Community Feed
                 </Link>
                 <Link href="/#monthly" className="hover:underline">
-                  Monthly PDFs
+                  PDFs &amp; PPTX
                 </Link>
                 <Link href="/#ebooks" className="hover:underline">
                   E-Books
+                </Link>
+                <Link href="/typing-test" className="hover:underline">
+                  Typing Test
                 </Link>
                 <Link href="/#exams" className="hover:underline">
                   Exam Calendar
@@ -92,46 +100,47 @@ export function Footer({ lang, settings }: FooterProps) {
               </nav>
             </div>
 
-            {/* Official Social Channels */}
+            {/* Official Social Channels with Platform Logos */}
             <div className="flex flex-wrap items-center gap-2">
               <a
                 href={settings.youtubeUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-full bg-white/15 hover:bg-white/25 px-3 py-1.5 text-xs font-semibold text-white transition-colors"
+                className="inline-flex items-center gap-2 rounded-full bg-white text-[#0F2940] hover:bg-white/90 px-3.5 py-1.5 text-xs font-bold shadow-xs transition-colors"
               >
-                <Tv className="h-3.5 w-3.5" strokeWidth={1.75} />
-                YouTube
+                <YouTubeIcon className="h-4 w-4 text-[#FF0000]" />
+                <span>YouTube</span>
+              </a>
+              <a
+                href={
+                  settings.instagramUrl ||
+                  "https://www.instagram.com/inspire_current_study01/"
+                }
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 rounded-full bg-white text-[#0F2940] hover:bg-white/90 px-3.5 py-1.5 text-xs font-bold shadow-xs transition-colors"
+              >
+                <InstagramIcon className="h-4 w-4 text-[#E1306C]" />
+                <span>Instagram</span>
               </a>
               <a
                 href={settings.telegramUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-full bg-white/15 hover:bg-white/25 px-3 py-1.5 text-xs font-semibold text-white transition-colors"
+                className="inline-flex items-center gap-2 rounded-full bg-white text-[#0F2940] hover:bg-white/90 px-3.5 py-1.5 text-xs font-bold shadow-xs transition-colors"
               >
-                <Send className="h-3.5 w-3.5" strokeWidth={1.75} />
-                Telegram
+                <TelegramIcon className="h-4 w-4 text-[#0088CC]" />
+                <span>Telegram</span>
               </a>
-              {settings.instagramUrl && (
-                <a
-                  href={settings.instagramUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-full bg-white/15 hover:bg-white/25 px-3 py-1.5 text-xs font-semibold text-white transition-colors"
-                >
-                  <Camera className="h-3.5 w-3.5" strokeWidth={1.75} />
-                  Instagram
-                </a>
-              )}
               {settings.whatsappChannelUrl && (
                 <a
                   href={settings.whatsappChannelUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-full bg-white/15 hover:bg-white/25 px-3 py-1.5 text-xs font-semibold text-white transition-colors"
+                  className="inline-flex items-center gap-2 rounded-full bg-white text-[#0F2940] hover:bg-white/90 px-3.5 py-1.5 text-xs font-bold shadow-xs transition-colors"
                 >
-                  <MessageCircle className="h-3.5 w-3.5" strokeWidth={1.75} />
-                  WhatsApp Channel
+                  <MessageCircle className="h-4 w-4 text-[#16A34A]" />
+                  <span>WhatsApp</span>
                 </a>
               )}
             </div>

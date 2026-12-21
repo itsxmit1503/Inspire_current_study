@@ -31,25 +31,32 @@ interface HeaderProps {
   onLogout: () => void;
 }
 
+import {
+  InstagramIcon,
+  TelegramIcon,
+  YouTubeIcon,
+} from "@/components/SocialPlatformIcon";
+
 const NAV_LINKS = [
   { href: "#today", id: "today", labelEn: "Current Affairs", labelHi: "करेंट अफेयर्स" },
-  { href: "#monthly", id: "monthly", labelEn: "Monthly", labelHi: "मासिक PDF" },
+  { href: "#monthly", id: "monthly", labelEn: "PDFs & PPT", labelHi: "PDF / PPT" },
   { href: "#ebooks", id: "ebooks", labelEn: "E-Books", labelHi: "ई-बुक्स" },
   { href: "#videos", id: "videos", labelEn: "Videos", labelHi: "वीडियो" },
   { href: "#quiz", id: "quiz", labelEn: "Quiz", labelHi: "क्विज़" },
+  { href: "/typing-test", id: "typing", labelEn: "Typing Test", labelHi: "टाइपिंग टेस्ट" },
   { href: "#exams", id: "exams", labelEn: "Exam Calendar", labelHi: "परीक्षा कैलेंडर" },
   { href: "#join", id: "join", labelEn: "Join", labelHi: "जुड़ें" },
 ];
 
 const QUICK_CATEGORIES = [
   { label: "E-Books", href: "#ebooks" },
+  { label: "Typing Test", href: "/typing-test" },
   { label: "MP Police", href: "#exams" },
   { label: "Railways", href: "#exams" },
   { label: "UP Police", href: "#exams" },
   { label: "UPSC", href: "#today" },
   { label: "SSC", href: "#exams" },
   { label: "MPPSC", href: "#exams" },
-  { label: "Hindi", href: "#today" },
   { label: "Daily CA", href: "#today" },
 ];
 
@@ -460,6 +467,35 @@ export function Header({
               </div>
 
               <div className="mt-5 pt-4 border-t border-[var(--border)] space-y-2.5">
+                <div className="flex items-center justify-center gap-2 pb-1">
+                  <a
+                    href="https://youtube.com/@ics72"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 text-[11px] font-bold"
+                  >
+                    <YouTubeIcon className="h-3.5 w-3.5 text-[#FF0000]" />
+                    YT
+                  </a>
+                  <a
+                    href="https://www.instagram.com/inspire_current_study01/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 text-[11px] font-bold"
+                  >
+                    <InstagramIcon className="h-3.5 w-3.5 text-[#E1306C]" />
+                    IG
+                  </a>
+                  <a
+                    href="https://t.me/InspireCurrentStudy"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 text-[11px] font-bold"
+                  >
+                    <TelegramIcon className="h-3.5 w-3.5 text-[#0088CC]" />
+                    TG
+                  </a>
+                </div>
                 {user?.role === "admin" && (
                   <Link
                     href="/admin"
