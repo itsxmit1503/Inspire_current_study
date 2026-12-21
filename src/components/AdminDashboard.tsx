@@ -737,7 +737,9 @@ export function AdminDashboard() {
                     <label className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface-soft)] px-3.5 py-2 text-xs font-bold cursor-pointer">
                       <Upload className="h-3.5 w-3.5 text-[var(--primary)]" />
                       <span>
-                        {uploading ? "Uploading..." : "Upload Photos (Cloudinary)"}
+                        {uploading
+                          ? "Uploading..."
+                          : "Upload Custom Thumbnail / Photos (Cloudinary)"}
                       </span>
                       <input
                         type="file"

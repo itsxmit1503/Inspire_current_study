@@ -268,8 +268,9 @@ export async function getPublicBootstrapData(userId?: string) {
       const cleanImgs = (p.images || []).filter(
         (img) =>
           img &&
-          img !== "/logo.png" &&
-          img !== "/thumbnails/ebook-ntpc-all-sub-gk-ics.png"
+          !img.includes("logo.png") &&
+          !img.includes("icon.png") &&
+          !img.includes("ebook-ntpc-all-sub-gk-ics.png")
       );
       if (cleanImgs.length === 0) {
         const cap = (p.captionEn + " " + p.captionHi).toLowerCase();
@@ -278,7 +279,7 @@ export async function getPublicBootstrapData(userId?: string) {
         } else if (cap.includes("railway") || cap.includes("ntpc")) {
           cleanImgs.push("/resources/community-railway.jpg");
         } else if (cap.includes("police")) {
-          cleanImgs.push("/resources/community-police.png");
+          cleanImgs.push("/resources/community-police.jpg");
         } else {
           cleanImgs.push("/resources/community-akashvani.jpg");
         }

@@ -448,7 +448,7 @@ export const COMMUNITY_POSTS: CommunityPostItem[] = [
       "MP Police (SI, ASI, Constable) और UP Police भर्ती के लिए मध्य प्रदेश व उत्तर प्रदेश सामान्य ज्ञान का विशेष कैप्सूल देखें।",
     captionEn:
       "Special State GK Capsule for MP Police (SI, ASI, Constable) and UP Police recruitment exams is now available.",
-    images: ["/resources/community-police.png"],
+    images: ["/resources/community-police.jpg"],
     status: "Published",
     reactions: 116,
     createdAt: "2026-12-18T11:00:00.000Z",

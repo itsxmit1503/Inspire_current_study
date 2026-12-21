@@ -151,7 +151,11 @@ export function CommunityFeed({ lang, posts, onNotify }: CommunityFeedProps) {
         <div className="mt-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {visiblePosts.map((post) => {
             const validImgs = (post.images || []).filter(
-              (url) => url && url !== "/logo.png" && !brokenUrls[url]
+              (url) =>
+                url &&
+                !url.includes("logo.png") &&
+                !url.includes("icon.png") &&
+                !brokenUrls[url]
             );
             const currentSlide =
               validImgs.length > 0
