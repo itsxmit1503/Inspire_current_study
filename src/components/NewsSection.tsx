@@ -4,7 +4,6 @@ import React, { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Bookmark, ChevronRight } from "lucide-react";
 import {
-  CURRENT_AFFAIRS,
   CurrentAffairArticle,
   Language,
   NewsCategory,
@@ -12,6 +11,7 @@ import {
 
 interface NewsSectionProps {
   lang: Language;
+  articles: CurrentAffairArticle[];
   bookmarkedIds: string[];
   onToggleBookmark: (id: string) => void;
   onSelectArticle: (article: CurrentAffairArticle) => void;
@@ -29,6 +29,7 @@ const FILTER_TABS: NewsCategory[] = [
 
 export function NewsSection({
   lang,
+  articles,
   bookmarkedIds,
   onToggleBookmark,
   onSelectArticle,
@@ -37,13 +38,13 @@ export function NewsSection({
   const [showSavedOnly, setShowSavedOnly] = useState(false);
 
   const filteredArticles = useMemo(() => {
-    return CURRENT_AFFAIRS.filter((article) => {
+    return articles.filter((article) => {
       const catMatch =
         activeCategory === "All" || article.category === activeCategory;
       const savedMatch = !showSavedOnly || bookmarkedIds.includes(article.id);
       return catMatch && savedMatch;
     });
-  }, [activeCategory, showSavedOnly, bookmarkedIds]);
+  }, [articles, activeCategory, showSavedOnly, bookmarkedIds]);
 
   return (
     <section id="today" aria-labelledby="daily-ca-heading" className="py-12 sm:py-16">

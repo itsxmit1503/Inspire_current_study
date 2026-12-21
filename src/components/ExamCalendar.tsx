@@ -4,7 +4,7 @@ import React, { useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { ArrowRight, Check } from "lucide-react";
 import {
-  EXAM_CALENDAR,
+  ExamCalendarEntry,
   Language,
   QUALIFICATION_OPTIONS,
   QualificationLevel,
@@ -12,9 +12,10 @@ import {
 
 interface ExamCalendarProps {
   lang: Language;
+  exams: ExamCalendarEntry[];
 }
 
-export function ExamCalendar({ lang }: ExamCalendarProps) {
+export function ExamCalendar({ lang, exams }: ExamCalendarProps) {
   const [selectedQuals, setSelectedQuals] = useState<QualificationLevel[]>([]);
   const [appliedQuals, setAppliedQuals] = useState<QualificationLevel[]>([]);
 
@@ -34,11 +35,11 @@ export function ExamCalendar({ lang }: ExamCalendarProps) {
   };
 
   const visibleExams = useMemo(() => {
-    if (appliedQuals.length === 0) return EXAM_CALENDAR;
-    return EXAM_CALENDAR.filter((exam) =>
+    if (appliedQuals.length === 0) return exams;
+    return exams.filter((exam) =>
       exam.qualifications.some((q) => appliedQuals.includes(q))
     );
-  }, [appliedQuals]);
+  }, [exams, appliedQuals]);
 
   return (
     <section

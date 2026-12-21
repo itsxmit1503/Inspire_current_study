@@ -1,10 +1,23 @@
 "use client";
 
-import React, { useCallback, useState, useSyncExternalStore } from "react";
+import React, { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { MotionConfig } from "framer-motion";
 import {
+  COMMUNITY_POSTS,
+  CURRENT_AFFAIRS,
+  CommunityPostItem,
   CurrentAffairArticle,
+  DAILY_QUIZ,
+  DEFAULT_SITE_SETTINGS,
+  EBOOKS,
+  EXAM_CALENDAR,
+  EbookItem,
+  ExamCalendarEntry,
   Language,
+  MONTHLY_PDFS,
+  MonthlyPdfIssue,
+  QuizQuestion,
+  SiteSettingsData,
   VideoClassItem,
 } from "@/data/mockContent";
 import { TopLiveTicker, BottomExamStrip } from "@/components/DualMarquee";
@@ -13,6 +26,7 @@ import { ScrollSystem } from "@/components/ScrollSystem";
 import { MobileBottomNav } from "@/components/MobileBottomNav";
 import { Hero } from "@/components/Hero";
 import { NewsSection } from "@/components/NewsSection";
+import { CommunityFeed } from "@/components/CommunityFeed";
 import { ReaderDrawer } from "@/components/ReaderDrawer";
 import { ResourcesShelf } from "@/components/ResourcesShelf";
 import { VideosSection } from "@/components/VideosSection";
@@ -21,7 +35,7 @@ import { QuizArena } from "@/components/QuizArena";
 import { ExamCalendar } from "@/components/ExamCalendar";
 import { SubscribeBand } from "@/components/SubscribeBand";
 import { Footer } from "@/components/Footer";
-import { LoginModal } from "@/components/LoginModal";
+import { AuthUser, LoginModal } from "@/components/LoginModal";
 import { ToastContainer, ToastMessage } from "@/components/Toast";
 
 const BOOKMARKS_KEY = "ics-bookmarked-articles";
@@ -64,9 +78,23 @@ function getServerBookmarksSnapshot(): string[] {
 
 export default function HomePage() {
   const [lang, setLang] = useState<Language>("hi");
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [user, setUser] = useState<AuthUser | null>(null);
   const [loginOpen, setLoginOpen] = useState(false);
   const [pendingItemLabel, setPendingItemLabel] = useState<string | null>(null);
+
+  const [articles, setArticles] =
+    useState<CurrentAffairArticle[]>(CURRENT_AFFAIRS);
+  const [communityPosts, setCommunityPosts] =
+    useState<CommunityPostItem[]>(COMMUNITY_POSTS);
+  const [monthlyPdfs, setMonthlyPdfs] =
+    useState<MonthlyPdfIssue[]>(MONTHLY_PDFS);
+  const [ebooks, setEbooks] = useState<EbookItem[]>(EBOOKS);
+  const [exams, setExams] = useState<ExamCalendarEntry[]>(EXAM_CALENDAR);
+  const [quizQuestions, setQuizQuestions] =
+    useState<QuizQuestion[]>(DAILY_QUIZ);
+  const [settings, setSettings] = useState<SiteSettingsData>(
+    DEFAULT_SITE_SETTINGS
+  );
 
   const bookmarkedIds = useSyncExternalStore(
     subscribeBookmarks,
@@ -77,6 +105,81 @@ export default function HomePage() {
     useState<CurrentAffairArticle | null>(null);
   const [activeVideo, setActiveVideo] = useState<VideoClassItem | null>(null);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
+
+  const fetchBootstrap = useCallback(async () => {
+    try {
+      const [meRes, contentRes] = await Promise.all([
+        fetch("/api/auth/me"),
+        fetch("/api/content"),
+      ]);
+      if (meRes.ok) {
+        const meData = (await meRes.json()) as { user: AuthUser | null };
+        setUser(meData.user);
+      }
+      if (contentRes.ok) {
+        const cData = (await contentRes.json()) as {
+          articles?: CurrentAffairArticle[];
+          communityPosts?: CommunityPostItem[];
+          monthlyPdfs?: MonthlyPdfIssue[];
+          ebooks?: EbookItem[];
+          exams?: ExamCalendarEntry[];
+          quiz?: QuizQuestion[];
+          settings?: SiteSettingsData;
+        };
+        if (cData.articles?.length) setArticles(cData.articles);
+        if (cData.communityPosts?.length)
+          setCommunityPosts(cData.communityPosts);
+        if (cData.monthlyPdfs?.length) setMonthlyPdfs(cData.monthlyPdfs);
+        if (cData.ebooks?.length) setEbooks(cData.ebooks);
+        if (cData.exams?.length) setExams(cData.exams);
+        if (cData.quiz?.length) setQuizQuestions(cData.quiz);
+        if (cData.settings) setSettings(cData.settings);
+      }
+    } catch {
+      // Keep initial fallback data
+    }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const [meRes, contentRes] = await Promise.all([
+          fetch("/api/auth/me"),
+          fetch("/api/content"),
+        ]);
+        if (!active) return;
+        if (meRes.ok) {
+          const meData = (await meRes.json()) as { user: AuthUser | null };
+          setUser(meData.user);
+        }
+        if (contentRes.ok) {
+          const cData = (await contentRes.json()) as {
+            articles?: CurrentAffairArticle[];
+            communityPosts?: CommunityPostItem[];
+            monthlyPdfs?: MonthlyPdfIssue[];
+            ebooks?: EbookItem[];
+            exams?: ExamCalendarEntry[];
+            quiz?: QuizQuestion[];
+            settings?: SiteSettingsData;
+          };
+          if (cData.articles?.length) setArticles(cData.articles);
+          if (cData.communityPosts?.length)
+            setCommunityPosts(cData.communityPosts);
+          if (cData.monthlyPdfs?.length) setMonthlyPdfs(cData.monthlyPdfs);
+          if (cData.ebooks?.length) setEbooks(cData.ebooks);
+          if (cData.exams?.length) setExams(cData.exams);
+          if (cData.quiz?.length) setQuizQuestions(cData.quiz);
+          if (cData.settings) setSettings(cData.settings);
+        }
+      } catch {
+        // Keep initial fallback data
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const dismissToast = useCallback((id: string) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
@@ -139,32 +242,40 @@ export default function HomePage() {
     setLoginOpen(true);
   }, []);
 
-  const handleLoginSuccess = useCallback(() => {
-    setIsLoggedIn(true);
-    if (pendingItemLabel) {
-      notify(
-        `Logged in as Guest Preview · "${pendingItemLabel}" ready!`,
-        "success"
-      );
-    } else {
-      notify("Logged in as Guest Preview", "success");
-    }
-    setPendingItemLabel(null);
-  }, [pendingItemLabel, notify]);
+  const handleAuthSuccess = useCallback(
+    (signedInUser: AuthUser) => {
+      setUser(signedInUser);
+      setPendingItemLabel(null);
+      notify(`Welcome, ${signedInUser.name}!`, "success");
+      fetchBootstrap();
+    },
+    [notify, fetchBootstrap]
+  );
 
-  const handleLogout = useCallback(() => {
-    setIsLoggedIn(false);
-    notify("Signed out of Guest Preview.", "info");
-  }, [notify]);
+  const handleLogout = useCallback(async () => {
+    await fetch("/api/auth/logout", { method: "POST" });
+    setUser(null);
+    notify("Signed out.", "info");
+    fetchBootstrap();
+  }, [notify, fetchBootstrap]);
+
+  const handleUnlocked = useCallback((ebookId: string) => {
+    setEbooks((prev) =>
+      prev.map((b) => (b.id === ebookId ? { ...b, unlocked: true } : b))
+    );
+    setMonthlyPdfs((prev) =>
+      prev.map((m) => (m.id === ebookId ? { ...m, unlocked: true } : m))
+    );
+  }, []);
 
   return (
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen flex flex-col bg-[var(--bg)] text-[var(--ink)]">
-        <TopLiveTicker />
+        <TopLiveTicker headlines={settings.tickerHeadlines} />
         <Header
           lang={lang}
           onToggleLang={() => setLang((prev) => (prev === "hi" ? "en" : "hi"))}
-          isLoggedIn={isLoggedIn}
+          user={user}
           onOpenLogin={() => {
             setPendingItemLabel(null);
             setLoginOpen(true);
@@ -174,33 +285,49 @@ export default function HomePage() {
         <ScrollSystem />
 
         <main className="flex-1">
-          <Hero lang={lang} onSelectArticle={setActiveArticle} />
+          <Hero
+            lang={lang}
+            articles={articles}
+            monthlyPdfs={monthlyPdfs}
+            ebooks={ebooks}
+            onSelectArticle={setActiveArticle}
+          />
 
           <NewsSection
             lang={lang}
+            articles={articles}
             bookmarkedIds={bookmarkedIds}
             onToggleBookmark={handleToggleBookmark}
             onSelectArticle={setActiveArticle}
           />
 
+          <CommunityFeed
+            lang={lang}
+            posts={communityPosts}
+            onNotify={notify}
+          />
+
           <ResourcesShelf
             lang={lang}
-            isLoggedIn={isLoggedIn}
+            monthlyPdfs={monthlyPdfs}
+            ebooks={ebooks}
+            user={user}
             onRequireLogin={handleRequireLogin}
+            onUnlocked={handleUnlocked}
             onNotify={notify}
           />
 
           <VideosSection lang={lang} onSelectVideo={setActiveVideo} />
 
-          <QuizArena lang={lang} />
+          <QuizArena lang={lang} questions={quizQuestions} />
 
-          <ExamCalendar lang={lang} />
+          <ExamCalendar lang={lang} exams={exams} />
 
           <SubscribeBand lang={lang} onNotify={notify} />
         </main>
 
         <BottomExamStrip />
-        <Footer lang={lang} />
+        <Footer lang={lang} settings={settings} />
         <MobileBottomNav />
 
         <ReaderDrawer
@@ -229,7 +356,7 @@ export default function HomePage() {
           }}
           lang={lang}
           pendingItemLabel={pendingItemLabel}
-          onLoginSuccess={handleLoginSuccess}
+          onAuthSuccess={handleAuthSuccess}
         />
 
         <ToastContainer toasts={toasts} onDismiss={dismissToast} />

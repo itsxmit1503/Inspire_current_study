@@ -8,20 +8,21 @@ import {
   RotateCcw,
   XCircle,
 } from "lucide-react";
-import { DAILY_QUIZ, Language } from "@/data/mockContent";
+import { Language, QuizQuestion } from "@/data/mockContent";
 
 interface QuizArenaProps {
   lang: Language;
+  questions: QuizQuestion[];
 }
 
-export function QuizArena({ lang }: QuizArenaProps) {
+export function QuizArena({ lang, questions }: QuizArenaProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
   const [score, setScore] = useState(0);
   const [isFinished, setIsFinished] = useState(false);
 
-  const total = DAILY_QUIZ.length;
-  const currentQ = DAILY_QUIZ[currentIndex];
+  const total = questions.length;
+  const currentQ = questions[currentIndex] ?? questions[0];
   const isAnswered = selectedOption !== null;
 
   const handleSelectOption = useCallback(

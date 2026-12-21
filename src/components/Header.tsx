@@ -14,16 +14,19 @@ import {
   LogOut,
   Menu,
   Moon,
+  ShieldCheck,
   Sun,
   UserCheck,
   X,
 } from "lucide-react";
+import Link from "next/link";
 import { Language } from "@/data/mockContent";
+import type { AuthUser } from "@/components/LoginModal";
 
 interface HeaderProps {
   lang: Language;
   onToggleLang: () => void;
-  isLoggedIn: boolean;
+  user: AuthUser | null;
   onOpenLogin: () => void;
   onLogout: () => void;
 }
@@ -40,11 +43,13 @@ const NAV_LINKS = [
 
 const QUICK_CATEGORIES = [
   { label: "E-Books", href: "#ebooks" },
+  { label: "MP Police", href: "#exams" },
+  { label: "Railways", href: "#exams" },
+  { label: "UP Police", href: "#exams" },
   { label: "UPSC", href: "#today" },
   { label: "SSC", href: "#exams" },
   { label: "MPPSC", href: "#exams" },
   { label: "Hindi", href: "#today" },
-  { label: "Printed Books", href: "#monthly" },
   { label: "Daily CA", href: "#today" },
 ];
 
@@ -84,7 +89,7 @@ function formatLiveDateTime(date: Date): string {
 export function Header({
   lang,
   onToggleLang,
-  isLoggedIn,
+  user,
   onOpenLogin,
   onLogout,
 }: HeaderProps) {
@@ -216,7 +221,7 @@ export function Header({
                 <span className="text-[#111827]">Current</span>{" "}
                 <span className="text-[#1B7A2C]">Study</span>
               </span>
-              <span className="hidden sm:block text-[9px] font-semibold tracking-wide text-[#527089] mt-0.5">
+              <span className="hidden sm:block text-[9px] font-bold tracking-wide text-[#0B7FC7] mt-0.5">
                 One Step to Success...
               </span>
             </div>
@@ -253,17 +258,27 @@ export function Header({
               </span>
             </motion.button>
 
-            {/* Login / Guest Badge */}
-            {isLoggedIn ? (
+            {/* Admin Link + Login / User Badge */}
+            {user?.role === "admin" && (
+              <Link
+                href="/admin"
+                className="hidden sm:inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--surface-soft)] px-2.5 py-1.5 text-xs font-extrabold text-[var(--primary)] hover:border-[var(--sky)] transition-colors"
+              >
+                <ShieldCheck className="h-3.5 w-3.5" strokeWidth={2} />
+                <span>Admin</span>
+              </Link>
+            )}
+
+            {user ? (
               <motion.button
                 type="button"
                 whileTap={{ scale: 0.95 }}
                 onClick={onLogout}
-                title="Logged in as Guest Preview (click to sign out)"
+                title={`Signed in as ${user.email} (click to sign out)`}
                 className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface-soft)] px-3 py-1.5 text-xs font-bold text-[var(--primary)] hover:border-[var(--sky)] transition-colors"
               >
                 <UserCheck className="h-3.5 w-3.5" strokeWidth={2} />
-                <span>Guest</span>
+                <span className="max-w-[90px] truncate">{user.name}</span>
                 <LogOut className="h-3 w-3 opacity-70" strokeWidth={2} />
               </motion.button>
             ) : (
@@ -445,7 +460,18 @@ export function Header({
               </div>
 
               <div className="mt-5 pt-4 border-t border-[var(--border)] space-y-2.5">
-                {isLoggedIn ? (
+                {user?.role === "admin" && (
+                  <Link
+                    href="/admin"
+                    onClick={() => setMobileOpen(false)}
+                    className="w-full inline-flex items-center justify-center gap-2 rounded-full border border-[var(--primary)] bg-[var(--surface-soft)] py-2 text-xs font-bold text-[var(--primary)]"
+                  >
+                    <ShieldCheck className="h-4 w-4" strokeWidth={2} />
+                    Admin Dashboard
+                  </Link>
+                )}
+
+                {user ? (
                   <button
                     type="button"
                     onClick={() => {
@@ -455,7 +481,7 @@ export function Header({
                     className="w-full inline-flex items-center justify-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface-soft)] py-2 text-xs font-bold text-[var(--primary)]"
                   >
                     <UserCheck className="h-4 w-4" strokeWidth={2} />
-                    Guest Preview (Sign Out)
+                    {user.name} (Sign Out)
                   </button>
                 ) : (
                   <button

@@ -20,7 +20,8 @@ const BOTTOM_ITEMS = [
   "Daily MCQ Quiz",
 ];
 
-export function TopLiveTicker() {
+export function TopLiveTicker({ headlines }: { headlines?: string[] }) {
+  const items = headlines && headlines.length > 0 ? headlines : TOP_HEADLINES;
   return (
     <div
       aria-label="Live exam updates"
@@ -37,7 +38,7 @@ export function TopLiveTicker() {
 
         <div className="marquee-wrap relative flex-1 overflow-hidden">
           <div className="animate-marquee-left items-center gap-7 whitespace-nowrap text-xs font-medium">
-            {[...TOP_HEADLINES, ...TOP_HEADLINES].map((headline, idx) => (
+            {[...items, ...items].map((headline, idx) => (
               <span key={idx} className="inline-flex items-center gap-7">
                 <span className="text-white/95">{headline}</span>
                 <span className="text-white/50" aria-hidden="true">

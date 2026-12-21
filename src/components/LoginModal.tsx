@@ -1,15 +1,23 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { Lock, LogIn, Mail, UserCheck, X } from "lucide-react";
+import { KeyRound, Lock, LogIn, Mail, Phone, User, X } from "lucide-react";
 import { Language } from "@/data/mockContent";
+import { TurnstileWidget } from "@/components/TurnstileWidget";
+
+export interface AuthUser {
+  userId: string;
+  email: string;
+  name: string;
+  role: "user" | "admin";
+}
 
 interface LoginModalProps {
   open: boolean;
   onClose: () => void;
   lang: Language;
   pendingItemLabel?: string | null;
-  onLoginSuccess: () => void;
+  onAuthSuccess: (user: AuthUser) => void;
 }
 
 export function LoginModal({
@@ -17,12 +25,19 @@ export function LoginModal({
   onClose,
   lang,
   pendingItemLabel,
-  onLoginSuccess,
+  onAuthSuccess,
 }: LoginModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const [identifier, setIdentifier] = useState("");
+  const [mode, setMode] = useState<"login" | "register" | "otp">("login");
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
+  const [otp, setOtp] = useState("");
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [info, setInfo] = useState("");
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -39,6 +54,7 @@ export function LoginModal({
     if (!dialog) return;
     const onCloseEvent = () => {
       setError("");
+      setInfo("");
       onClose();
     };
     dialog.addEventListener("close", onCloseEvent);
@@ -69,28 +85,90 @@ export function LoginModal({
     };
   }, [onClose]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const idTrimmed = identifier.trim();
-    if (!idTrimmed || password.length < 4) {
-      setError(
-        lang === "hi"
-          ? "कृपया मान्य फ़ोन/ईमेल और कम से कम 4 अक्षरों का पासवर्ड दर्ज करें।"
-          : "Please enter a valid phone/email and a password of at least 4 characters."
-      );
-      return;
-    }
     setError("");
-    setIdentifier("");
-    setPassword("");
-    onLoginSuccess();
-    onClose();
+    setLoading(true);
+    try {
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email,
+          password,
+          turnstileToken: turnstileToken || undefined,
+        }),
+      });
+      const data = (await res.json()) as { error?: string; user?: AuthUser };
+      if (!res.ok || !data.user) {
+        setError(data.error || "Sign in failed.");
+        return;
+      }
+      setPassword("");
+      onAuthSuccess(data.user);
+      onClose();
+    } catch {
+      setError("Network error while signing in.");
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const handleGuestPreview = () => {
+  const handleSendOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
     setError("");
-    onLoginSuccess();
-    onClose();
+    setInfo("");
+    setLoading(true);
+    try {
+      const res = await fetch("/api/auth/send-otp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name,
+          email,
+          phone: phone.trim() || undefined,
+          password,
+          turnstileToken: turnstileToken || undefined,
+        }),
+      });
+      const data = (await res.json()) as { error?: string; message?: string };
+      if (!res.ok) {
+        setError(data.error || "Could not send OTP.");
+        return;
+      }
+      setInfo(data.message || "6-digit OTP sent to your email.");
+      setMode("otp");
+    } catch {
+      setError("Network error while sending OTP.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleVerifyOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+    setLoading(true);
+    try {
+      const res = await fetch("/api/auth/verify-otp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, otp }),
+      });
+      const data = (await res.json()) as { error?: string; user?: AuthUser };
+      if (!res.ok || !data.user) {
+        setError(data.error || "OTP verification failed.");
+        return;
+      }
+      setPassword("");
+      setOtp("");
+      onAuthSuccess(data.user);
+      onClose();
+    } catch {
+      setError("Network error while verifying OTP.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -107,9 +185,17 @@ export function LoginModal({
             id="login-modal-title"
             className="text-base font-extrabold text-[var(--ink)]"
           >
-            {lang === "hi"
-              ? "लॉगिन / रजिस्टर करें"
-              : "Student Login / Register"}
+            {mode === "login"
+              ? lang === "hi"
+                ? "लॉगिन करें"
+                : "Student / Admin Sign In"
+              : mode === "register"
+                ? lang === "hi"
+                  ? "नया खाता बनाएं (Email OTP)"
+                  : "Create Account (Email OTP)"
+                : lang === "hi"
+                  ? "6-अंकीय OTP सत्यापित करें"
+                  : "Verify 6-Digit Email OTP"}
           </h2>
         </div>
         <button
@@ -123,107 +209,281 @@ export function LoginModal({
       </div>
 
       <div className="p-5 sm:p-6 space-y-4">
-        {pendingItemLabel ? (
+        {pendingItemLabel && (
           <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-soft)] px-3.5 py-2.5 text-xs font-semibold text-[var(--ink)]">
             {lang === "hi"
-              ? `"${pendingItemLabel}" डाउनलोड / खरीदने के लिए लॉगिन करें:`
-              : `Sign in to download or purchase "${pendingItemLabel}":`}
+              ? `"${pendingItemLabel}" खरीदने / डाउनलोड करने के लिए साइन इन करें:`
+              : `Sign in to purchase or download "${pendingItemLabel}":`}
           </div>
-        ) : (
-          <p className="text-xs text-[var(--muted)]">
-            {lang === "hi"
-              ? "अपने ई-बुक्स, सेव किए गए नोट्स और PDF डाउनलोड को एक्सेस करने के लिए साइन इन करें।"
-              : "Sign in to access your e-books, saved notes, and PDF downloads."}
-          </p>
         )}
 
-        <form onSubmit={handleSubmit} noValidate className="space-y-3.5">
-          <div>
-            <label
-              htmlFor="login-identifier"
-              className="block text-xs font-bold text-[var(--ink)] mb-1.5"
+        {mode !== "otp" && (
+          <div className="grid grid-cols-2 rounded-full border border-[var(--border)] bg-[var(--bg)] p-1 text-xs font-bold">
+            <button
+              type="button"
+              onClick={() => {
+                setMode("login");
+                setError("");
+              }}
+              className={`rounded-full py-1.5 transition-colors ${
+                mode === "login"
+                  ? "bg-[var(--primary)] text-white"
+                  : "text-[var(--muted)]"
+              }`}
             >
-              {lang === "hi" ? "फ़ोन नंबर या ईमेल" : "Phone Number or Email"}
-            </label>
-            <div className="flex items-center rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 focus-within:border-[var(--sky)]">
-              <Mail
-                className="h-4 w-4 text-[var(--muted)] shrink-0"
-                strokeWidth={1.75}
-              />
-              <input
-                id="login-identifier"
-                type="text"
-                autoComplete="username"
-                value={identifier}
-                onChange={(e) => {
-                  setIdentifier(e.target.value);
-                  if (error) setError("");
-                }}
-                placeholder="student@example.com / 98XXXXXXXX"
-                className="w-full bg-transparent px-2.5 py-2.5 text-sm text-[var(--ink)] placeholder:text-[var(--muted)] focus:outline-none"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label
-              htmlFor="login-password"
-              className="block text-xs font-bold text-[var(--ink)] mb-1.5"
+              {lang === "hi" ? "लॉगिन" : "Sign In"}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMode("register");
+                setError("");
+              }}
+              className={`rounded-full py-1.5 transition-colors ${
+                mode === "register"
+                  ? "bg-[var(--primary)] text-white"
+                  : "text-[var(--muted)]"
+              }`}
             >
-              {lang === "hi" ? "पासवर्ड" : "Password"}
-            </label>
-            <div className="flex items-center rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 focus-within:border-[var(--sky)]">
-              <Lock
-                className="h-4 w-4 text-[var(--muted)] shrink-0"
-                strokeWidth={1.75}
-              />
-              <input
-                id="login-password"
-                type="password"
-                autoComplete="current-password"
-                value={password}
-                onChange={(e) => {
-                  setPassword(e.target.value);
-                  if (error) setError("");
-                }}
-                placeholder="••••••••"
-                className="w-full bg-transparent px-2.5 py-2.5 text-sm text-[var(--ink)] placeholder:text-[var(--muted)] focus:outline-none"
-              />
-            </div>
+              {lang === "hi" ? "रजिस्टर (OTP)" : "Register (OTP)"}
+            </button>
           </div>
+        )}
 
-          {error && (
-            <p className="text-xs font-semibold text-[var(--danger)]">
-              {error}
-            </p>
-          )}
+        {mode === "login" && (
+          <form onSubmit={handleLoginSubmit} noValidate className="space-y-3.5">
+            <div>
+              <label
+                htmlFor="auth-login-email"
+                className="block text-xs font-bold text-[var(--ink)] mb-1"
+              >
+                Email
+              </label>
+              <div className="flex items-center rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 focus-within:border-[var(--sky)]">
+                <Mail className="h-4 w-4 text-[var(--muted)] shrink-0" />
+                <input
+                  id="auth-login-email"
+                  type="email"
+                  required
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="student@example.com"
+                  className="w-full bg-transparent px-2.5 py-2.5 text-sm text-[var(--ink)] focus:outline-none"
+                />
+              </div>
+            </div>
 
-          <button
-            type="submit"
-            className="w-full rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] py-2.5 text-sm font-bold text-white btn-primary-tactile transition-colors"
-          >
-            {lang === "hi" ? "लॉगिन करें" : "Sign In"}
-          </button>
-        </form>
+            <div>
+              <label
+                htmlFor="auth-login-pass"
+                className="block text-xs font-bold text-[var(--ink)] mb-1"
+              >
+                {lang === "hi" ? "पासवर्ड" : "Password"}
+              </label>
+              <div className="flex items-center rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 focus-within:border-[var(--sky)]">
+                <Lock className="h-4 w-4 text-[var(--muted)] shrink-0" />
+                <input
+                  id="auth-login-pass"
+                  type="password"
+                  required
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className="w-full bg-transparent px-2.5 py-2.5 text-sm text-[var(--ink)] focus:outline-none"
+                />
+              </div>
+            </div>
 
-        <div className="relative flex items-center py-1">
-          <div className="flex-grow border-t border-[var(--border)]" />
-          <span className="mx-3 shrink-0 text-[11px] font-semibold uppercase text-[var(--muted)]">
-            {lang === "hi" ? "या" : "or"}
-          </span>
-          <div className="flex-grow border-t border-[var(--border)]" />
-        </div>
+            <TurnstileWidget onToken={setTurnstileToken} />
 
-        <button
-          type="button"
-          onClick={handleGuestPreview}
-          className="w-full inline-flex items-center justify-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface-soft)] hover:border-[var(--sky)] py-2.5 text-xs font-bold text-[var(--ink)] transition-colors"
-        >
-          <UserCheck className="h-4 w-4 text-[var(--primary)]" strokeWidth={2} />
-          {lang === "hi"
-            ? "Guest Preview के रूप में जारी रखें"
-            : "Continue as Guest Preview"}
-        </button>
+            {error && (
+              <p className="text-xs font-semibold text-[var(--danger)]">
+                {error}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] disabled:opacity-60 py-2.5 text-sm font-bold text-white btn-primary-tactile transition-colors"
+            >
+              {loading
+                ? "..."
+                : lang === "hi"
+                  ? "साइन इन करें"
+                  : "Sign In"}
+            </button>
+          </form>
+        )}
+
+        {mode === "register" && (
+          <form onSubmit={handleSendOtp} noValidate className="space-y-3">
+            <div>
+              <label
+                htmlFor="auth-reg-name"
+                className="block text-xs font-bold text-[var(--ink)] mb-1"
+              >
+                {lang === "hi" ? "पूरा नाम" : "Full Name"}
+              </label>
+              <div className="flex items-center rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 focus-within:border-[var(--sky)]">
+                <User className="h-4 w-4 text-[var(--muted)] shrink-0" />
+                <input
+                  id="auth-reg-name"
+                  type="text"
+                  required
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Amit Sharma"
+                  className="w-full bg-transparent px-2.5 py-2 text-sm text-[var(--ink)] focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label
+                htmlFor="auth-reg-email"
+                className="block text-xs font-bold text-[var(--ink)] mb-1"
+              >
+                Email (for 6-digit OTP)
+              </label>
+              <div className="flex items-center rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 focus-within:border-[var(--sky)]">
+                <Mail className="h-4 w-4 text-[var(--muted)] shrink-0" />
+                <input
+                  id="auth-reg-email"
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="student@example.com"
+                  className="w-full bg-transparent px-2.5 py-2 text-sm text-[var(--ink)] focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label
+                htmlFor="auth-reg-phone"
+                className="block text-xs font-bold text-[var(--ink)] mb-1"
+              >
+                {lang === "hi" ? "फ़ोन नंबर (वैकल्पिक)" : "Phone (Optional)"}
+              </label>
+              <div className="flex items-center rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 focus-within:border-[var(--sky)]">
+                <Phone className="h-4 w-4 text-[var(--muted)] shrink-0" />
+                <input
+                  id="auth-reg-phone"
+                  type="tel"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="9876543210"
+                  className="w-full bg-transparent px-2.5 py-2 text-sm text-[var(--ink)] focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label
+                htmlFor="auth-reg-pass"
+                className="block text-xs font-bold text-[var(--ink)] mb-1"
+              >
+                {lang === "hi"
+                  ? "पासवर्ड (कम से कम 8 अक्षर)"
+                  : "Password (min 8 chars)"}
+              </label>
+              <div className="flex items-center rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 focus-within:border-[var(--sky)]">
+                <Lock className="h-4 w-4 text-[var(--muted)] shrink-0" />
+                <input
+                  id="auth-reg-pass"
+                  type="password"
+                  required
+                  minLength={8}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className="w-full bg-transparent px-2.5 py-2 text-sm text-[var(--ink)] focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <TurnstileWidget onToken={setTurnstileToken} />
+
+            {error && (
+              <p className="text-xs font-semibold text-[var(--danger)]">
+                {error}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] disabled:opacity-60 py-2.5 text-sm font-bold text-white btn-primary-tactile transition-colors"
+            >
+              {loading
+                ? "..."
+                : lang === "hi"
+                  ? "ईमेल OTP भेजें"
+                  : "Send Email OTP"}
+            </button>
+          </form>
+        )}
+
+        {mode === "otp" && (
+          <form onSubmit={handleVerifyOtp} noValidate className="space-y-3.5">
+            {info && (
+              <p className="rounded-xl bg-[var(--success-bg)] px-3 py-2 text-xs font-semibold text-[var(--success)]">
+                {info}
+              </p>
+            )}
+            <div>
+              <label
+                htmlFor="auth-otp-input"
+                className="block text-xs font-bold text-[var(--ink)] mb-1"
+              >
+                6-Digit OTP ({email})
+              </label>
+              <div className="flex items-center rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 focus-within:border-[var(--sky)]">
+                <KeyRound className="h-4 w-4 text-[var(--muted)] shrink-0" />
+                <input
+                  id="auth-otp-input"
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={6}
+                  required
+                  value={otp}
+                  onChange={(e) => setOtp(e.target.value)}
+                  placeholder="123456"
+                  className="w-full bg-transparent px-2.5 py-2.5 text-sm font-bold tracking-widest tabular-nums text-[var(--ink)] focus:outline-none"
+                />
+              </div>
+            </div>
+
+            {error && (
+              <p className="text-xs font-semibold text-[var(--danger)]">
+                {error}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] disabled:opacity-60 py-2.5 text-sm font-bold text-white btn-primary-tactile transition-colors"
+            >
+              {loading
+                ? "..."
+                : lang === "hi"
+                  ? "OTP सत्यापित करें"
+                  : "Verify & Activate"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setMode("register")}
+              className="w-full text-xs font-semibold text-[var(--muted)] hover:text-[var(--ink)]"
+            >
+              ← Back
+            </button>
+          </form>
+        )}
       </div>
     </dialog>
   );

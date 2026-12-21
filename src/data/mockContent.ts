@@ -44,6 +44,25 @@ export interface CurrentAffairArticle {
   briefingOrder?: number;
 }
 
+export interface CommunityPostItem {
+  id: string;
+  captionHi: string;
+  captionEn: string;
+  images: string[];
+  status: "Published" | "Scheduled" | "Archived";
+  reactions: number;
+  createdAt: string;
+}
+
+export interface SiteSettingsData {
+  email: string;
+  telegramUrl: string;
+  youtubeUrl: string;
+  instagramUrl: string;
+  whatsappChannelUrl: string;
+  tickerHeadlines: string[];
+}
+
 export interface MonthlyPdfIssue {
   id: string;
   monthEn: string;
@@ -53,6 +72,11 @@ export interface MonthlyPdfIssue {
   languageTag: string;
   pages: number;
   fileSize: string;
+  isPaid?: boolean;
+  priceInr?: number;
+  pdfUrl?: string;
+  coverImageUrl?: string;
+  unlocked?: boolean;
   topics: string[];
   topicsHi: string[];
 }
@@ -65,6 +89,11 @@ export interface EbookItem {
   subtitle: string;
   pages: number;
   formatLabel: string;
+  isPaid: boolean;
+  priceInr: number;
+  pdfUrl?: string;
+  coverImageUrl?: string;
+  unlocked?: boolean;
   accentTone: "sky" | "indigo" | "amber" | "emerald";
   iconKey: "globe" | "landmark" | "map-pin" | "calculator";
 }
@@ -351,6 +380,55 @@ export const CURRENT_AFFAIRS: CurrentAffairArticle[] = [
   },
 ];
 
+export const DEFAULT_SITE_SETTINGS: SiteSettingsData = {
+  email: "Inspirecurrentstudy01@gmail.com",
+  telegramUrl: "https://t.me/InspireCurrentStudy",
+  youtubeUrl: "https://youtube.com/@ics72",
+  instagramUrl: "",
+  whatsappChannelUrl: "",
+  tickerHeadlines: [
+    "MPPSC Prelims 2026: Exam Calendar & Syllabus Updated",
+    "Daily Current Affairs — 20 दिसंबर 2026 PDF Live",
+    "MP Police (SI, ASI, Constable) & UP Police Exam Tracker Updated",
+    "Railway NTPC (UG & Graduate), ALP & Technician Notes Added",
+  ],
+};
+
+export const COMMUNITY_POSTS: CommunityPostItem[] = [
+  {
+    id: "cp-01",
+    captionHi:
+      "आकाशवाणी समाचार सार: केंद्रीय मंत्रिमंडल ने नई उच्च शिक्षा छात्रवृत्ति योजना और डिजिटल अध्ययन मिशन को मंजूरी दी। SSC CGL व MPPSC के लिए महत्वपूर्ण बिंदु।",
+    captionEn:
+      "Akashvani News Brief: Union Cabinet approves expanded Higher Education Scholarship & Digital Study Mission — key takeaway for SSC CGL & MPPSC.",
+    images: ["/logo.png"],
+    status: "Published",
+    reactions: 142,
+    createdAt: "2026-12-20T08:30:00.000Z",
+  },
+  {
+    id: "cp-02",
+    captionHi:
+      "Railway NTPC (Undergraduate & Graduate) और ALP / Technician छात्रों के लिए Science & Static GK की नई रिवीज़न शीट अपडेट कर दी गई है।",
+    captionEn:
+      "Updated Science & Static GK revision sheet is now live for Railway NTPC (UG & Graduate), ALP & Technician aspirants.",
+    images: ["/logo.png", "/icon.png"],
+    status: "Published",
+    reactions: 98,
+    createdAt: "2026-12-19T14:15:00.000Z",
+  },
+  {
+    id: "cp-03",
+    captionHi:
+      "MP Police (SI, ASI, Constable) और UP Police भर्ती के लिए मध्य प्रदेश व उत्तर प्रदेश सामान्य ज्ञान का विशेष कैप्सूल देखें।",
+    captionEn:
+      "Special State GK Capsule for MP Police (SI, ASI, Constable) and UP Police recruitment exams is now available.",
+    images: ["/logo.png"],
+    status: "Published",
+    reactions: 116,
+    createdAt: "2026-12-18T11:00:00.000Z",
+  },
+];
 export const MONTHLY_PDFS: MonthlyPdfIssue[] = [
   {
     id: "pdf-nov-2026",
@@ -361,6 +439,9 @@ export const MONTHLY_PDFS: MonthlyPdfIssue[] = [
     languageTag: "Hindi + English",
     pages: 68,
     fileSize: "4.2 MB",
+    isPaid: false,
+    priceInr: 0,
+    pdfUrl: "/logo.png",
     topics: [
       "National Schemes & Cabinet Approvals",
       "RBI & Union Budget Mid-Year Indicators",
@@ -385,6 +466,9 @@ export const MONTHLY_PDFS: MonthlyPdfIssue[] = [
     languageTag: "Hindi + English",
     pages: 74,
     fileSize: "4.8 MB",
+    isPaid: false,
+    priceInr: 0,
+    pdfUrl: "/logo.png",
     topics: [
       "Nobel Prize 2026 Winners & Contributions",
       "Defence Exercises & ISRO Milestones",
@@ -409,6 +493,9 @@ export const MONTHLY_PDFS: MonthlyPdfIssue[] = [
     languageTag: "Hindi + English",
     pages: 62,
     fileSize: "3.9 MB",
+    isPaid: false,
+    priceInr: 0,
+    pdfUrl: "/logo.png",
     topics: [
       "International Summits & Bilateral Agreements",
       "Important Indexes & India's Global Rank",
@@ -435,6 +522,9 @@ export const EBOOKS: EbookItem[] = [
     subtitle: "History, Geography, Art & Culture Capsule",
     pages: 120,
     formatLabel: "Free PDF",
+    isPaid: false,
+    priceInr: 0,
+    pdfUrl: "/logo.png",
     accentTone: "sky",
     iconKey: "globe",
   },
@@ -445,7 +535,10 @@ export const EBOOKS: EbookItem[] = [
     titleEn: "Laxmikant Short Notes",
     subtitle: "Articles, Schedules, Amendments & Parliament",
     pages: 95,
-    formatLabel: "Free PDF",
+    formatLabel: "₹49",
+    isPaid: true,
+    priceInr: 49,
+    pdfUrl: "/logo.png",
     accentTone: "indigo",
     iconKey: "landmark",
   },
@@ -456,7 +549,10 @@ export const EBOOKS: EbookItem[] = [
     titleEn: "MP Special Handbook",
     subtitle: "55 Districts, Rivers, Tribes & State Schemes",
     pages: 80,
-    formatLabel: "Free PDF",
+    formatLabel: "₹39",
+    isPaid: true,
+    priceInr: 39,
+    pdfUrl: "/logo.png",
     accentTone: "amber",
     iconKey: "map-pin",
   },
@@ -468,6 +564,9 @@ export const EBOOKS: EbookItem[] = [
     subtitle: "Percentage, Ratio, Time-Work & Trigonometry",
     pages: 64,
     formatLabel: "Free PDF",
+    isPaid: false,
+    priceInr: 0,
+    pdfUrl: "/logo.png",
     accentTone: "emerald",
     iconKey: "calculator",
   },
@@ -626,28 +725,28 @@ export const DAILY_QUIZ: QuizQuestion[] = [
 
 export const EXAM_CALENDAR: ExamCalendarEntry[] = [
   {
-    id: "ex-ssc-cgl",
-    examName: "SSC CGL (Tier 1)",
-    conductingBody: "Staff Selection Commission",
-    status: "Notification Soon",
-    statusHi: "जल्द सूचना",
-    expectedDate: "Q2 2027 (Expected)",
-    categoryTag: "Central Govt",
-    qualifications: ["Graduate"],
-  },
-  {
-    id: "ex-mp-police",
-    examName: "MP Police Constable",
+    id: "ex-mp-police-si-asi-constable",
+    examName: "MP Police (SI, ASI, Constable)",
     conductingBody: "MPESB (Bhopal)",
     status: "Open",
     statusHi: "आवेदन शुरू",
     expectedDate: "Jan–Feb 2027 (Tentative)",
-    categoryTag: "MP State",
-    qualifications: ["8th Pass", "10th Pass", "12th Pass"],
+    categoryTag: "MP Police",
+    qualifications: ["8th Pass", "10th Pass", "12th Pass", "Graduate"],
   },
   {
-    id: "ex-rrb-ntpc",
-    examName: "Railway NTPC",
+    id: "ex-up-police",
+    examName: "UP Police (Constable & SI)",
+    conductingBody: "UPPRPB (Lucknow)",
+    status: "Notification Soon",
+    statusHi: "जल्द सूचना",
+    expectedDate: "Feb–Mar 2027 (Expected)",
+    categoryTag: "UP Police",
+    qualifications: ["12th Pass", "Graduate"],
+  },
+  {
+    id: "ex-rrb-ntpc-ug-grad",
+    examName: "Railways NTPC (Undergraduate & Graduate)",
     conductingBody: "Railway Recruitment Board",
     status: "Notification Soon",
     statusHi: "जल्द सूचना",
@@ -656,23 +755,33 @@ export const EXAM_CALENDAR: ExamCalendarEntry[] = [
     qualifications: ["12th Pass", "Graduate"],
   },
   {
-    id: "ex-mppsc",
-    examName: "MPPSC Prelims",
-    conductingBody: "MP Public Service Commission",
-    status: "Open",
-    statusHi: "आवेदन शुरू",
-    expectedDate: "Mar 2027 (Tentative)",
-    categoryTag: "MP Civil Services",
-    qualifications: ["Graduate"],
-  },
-  {
     id: "ex-rrb-alp-tech",
-    examName: "Railway ALP & Technician",
+    examName: "Railways ALP (Loco Pilot) & Technician",
     conductingBody: "Railway Recruitment Board",
     status: "Upcoming",
     statusHi: "आगामी",
     expectedDate: "Q3 2027 (Expected)",
     categoryTag: "Railways",
     qualifications: ["10th Pass", "ITI Pass"],
+  },
+  {
+    id: "ex-ssc-cgl",
+    examName: "SSC CGL (Tier 1)",
+    conductingBody: "Staff Selection Commission",
+    status: "Notification Soon",
+    statusHi: "जल्द सूचना",
+    expectedDate: "Q2 2027 (Expected)",
+    categoryTag: "SSC",
+    qualifications: ["Graduate"],
+  },
+  {
+    id: "ex-mppsc",
+    examName: "MPPSC Prelims",
+    conductingBody: "MP Public Service Commission",
+    status: "Open",
+    statusHi: "आवेदन शुरू",
+    expectedDate: "Mar 2027 (Tentative)",
+    categoryTag: "MPPSC",
+    qualifications: ["Graduate"],
   },
 ];

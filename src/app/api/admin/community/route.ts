@@ -1,0 +1,123 @@
+import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+import { connectToDatabase } from "@/lib/mongodb";
+import { requireAdminSession } from "@/lib/auth";
+import { CommunityPostInputSchema, isValidObjectId } from "@/lib/validators";
+import { CommunityPostModel } from "@/models/CommunityPost";
+
+const PatchPostSchema = z
+  .object({
+    id: z.string().trim().min(1),
+    status: z.enum(["Published", "Scheduled", "Archived"]),
+  })
+  .strict();
+
+export async function POST(req: NextRequest) {
+  try {
+    const admin = await requireAdminSession();
+    if (!admin) {
+      return NextResponse.json({ error: "Forbidden." }, { status: 403 });
+    }
+
+    const body = await req.json();
+    const parsed = CommunityPostInputSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: "Invalid community post data." },
+        { status: 400 }
+      );
+    }
+
+    const conn = await connectToDatabase();
+    if (!conn) {
+      return NextResponse.json(
+        { error: "Database unavailable." },
+        { status: 503 }
+      );
+    }
+
+    const created = await CommunityPostModel.create({
+      captionHi: parsed.data.captionHi,
+      captionEn: parsed.data.captionEn,
+      images: parsed.data.images,
+      status: parsed.data.status,
+      scheduledAt: parsed.data.scheduledAt
+        ? new Date(parsed.data.scheduledAt)
+        : undefined,
+    });
+
+    return NextResponse.json(
+      { ok: true, id: String(created._id) },
+      { status: 201 }
+    );
+  } catch {
+    return NextResponse.json(
+      { error: "Unable to create community post." },
+      { status: 500 }
+    );
+  }
+}
+
+export async function PATCH(req: NextRequest) {
+  try {
+    const admin = await requireAdminSession();
+    if (!admin) {
+      return NextResponse.json({ error: "Forbidden." }, { status: 403 });
+    }
+
+    const body = await req.json();
+    const parsed = PatchPostSchema.safeParse(body);
+    if (!parsed.success || !isValidObjectId(parsed.data.id)) {
+      return NextResponse.json({ error: "Invalid payload." }, { status: 400 });
+    }
+
+    const conn = await connectToDatabase();
+    if (!conn) {
+      return NextResponse.json(
+        { error: "Database unavailable." },
+        { status: 503 }
+      );
+    }
+
+    await CommunityPostModel.updateOne(
+      { _id: parsed.data.id },
+      { $set: { status: parsed.data.status } }
+    );
+    return NextResponse.json({ ok: true });
+  } catch {
+    return NextResponse.json(
+      { error: "Unable to update community post." },
+      { status: 500 }
+    );
+  }
+}
+
+export async function DELETE(req: NextRequest) {
+  try {
+    const admin = await requireAdminSession();
+    if (!admin) {
+      return NextResponse.json({ error: "Forbidden." }, { status: 403 });
+    }
+
+    const id = req.nextUrl.searchParams.get("id") ?? "";
+    if (!isValidObjectId(id)) {
+      return NextResponse.json({ error: "Invalid ID." }, { status: 400 });
+    }
+
+    const conn = await connectToDatabase();
+    if (!conn) {
+      return NextResponse.json(
+        { error: "Database unavailable." },
+        { status: 503 }
+      );
+    }
+
+    await CommunityPostModel.deleteOne({ _id: id });
+    return NextResponse.json({ ok: true });
+  } catch {
+    return NextResponse.json(
+      { error: "Unable to delete community post." },
+      { status: 500 }
+    );
+  }
+}

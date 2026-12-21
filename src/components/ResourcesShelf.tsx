@@ -9,21 +9,32 @@ import {
   FileText,
   Globe,
   Landmark,
+  Lock,
   MapPin,
   X,
 } from "lucide-react";
 import {
-  EBOOKS,
   EbookItem,
   Language,
-  MONTHLY_PDFS,
   MonthlyPdfIssue,
 } from "@/data/mockContent";
+import type { AuthUser } from "@/components/LoginModal";
+
+declare global {
+  interface Window {
+    Razorpay?: new (options: Record<string, unknown>) => {
+      open: () => void;
+    };
+  }
+}
 
 interface ResourcesShelfProps {
   lang: Language;
-  isLoggedIn: boolean;
+  monthlyPdfs: MonthlyPdfIssue[];
+  ebooks: EbookItem[];
+  user: AuthUser | null;
   onRequireLogin: (itemLabel: string) => void;
+  onUnlocked: (ebookId: string) => void;
   onNotify: (message: string, tone?: "info" | "success") => void;
 }
 
@@ -41,15 +52,34 @@ const EBOOK_COVER_GRADIENT: Record<EbookItem["accentTone"], string> = {
   emerald: "from-[#0284C7] to-[#38B6F2]",
 };
 
+function loadRazorpayScript(): Promise<boolean> {
+  return new Promise((resolve) => {
+    if (window.Razorpay) {
+      resolve(true);
+      return;
+    }
+    const script = document.createElement("script");
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.async = true;
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+}
+
 export function ResourcesShelf({
   lang,
-  isLoggedIn,
+  monthlyPdfs,
+  ebooks,
+  user,
   onRequireLogin,
+  onUnlocked,
   onNotify,
 }: ResourcesShelfProps) {
   const [previewIssue, setPreviewIssue] = useState<MonthlyPdfIssue | null>(
     null
   );
+  const [busyId, setBusyId] = useState<string | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -94,20 +124,116 @@ export function ResourcesShelf({
     };
   }, []);
 
-  const handleDownload = (label: string) => {
-    if (!isLoggedIn) {
-      onRequireLogin(label);
+  const triggerProtectedDownload = async (id: string, label: string) => {
+    setBusyId(id);
+    try {
+      const res = await fetch(`/api/ebooks/${encodeURIComponent(id)}/download`);
+      const data = (await res.json()) as { pdfUrl?: string; error?: string };
+      if (!res.ok || !data.pdfUrl) {
+        onNotify(data.error || "Unable to authorize download.", "info");
+        return;
+      }
+      window.open(data.pdfUrl, "_blank", "noopener,noreferrer");
+      onNotify(`Opening "${label}" PDF...`, "success");
+    } catch {
+      onNotify("Download request failed.", "info");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleAction = async (item: {
+    id: string;
+    label: string;
+    isPaid?: boolean;
+    priceInr?: number;
+    unlocked?: boolean;
+  }) => {
+    if (!item.isPaid || item.unlocked) {
+      await triggerProtectedDownload(item.id, item.label);
       return;
     }
-    onNotify(
-      `Preview mode: "${label}" PDF download ready (Guest Preview).`,
-      "success"
-    );
+
+    if (!user) {
+      onRequireLogin(item.label);
+      return;
+    }
+
+    // Paid E-Book: Create server-side Razorpay order & open Checkout
+    setBusyId(item.id);
+    try {
+      const orderRes = await fetch("/api/payment/create-order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ebookId: item.id }),
+      });
+      const orderData = (await orderRes.json()) as {
+        orderId?: string;
+        amount?: number;
+        currency?: string;
+        title?: string;
+        error?: string;
+      };
+
+      if (!orderRes.ok || !orderData.orderId) {
+        onNotify(
+          orderData.error || "Could not initialize Razorpay order.",
+          "info"
+        );
+        return;
+      }
+
+      const loaded = await loadRazorpayScript();
+      const keyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
+      if (!loaded || !window.Razorpay || !keyId) {
+        onNotify("Razorpay Checkout is not configured yet.", "info");
+        return;
+      }
+
+      const rzp = new window.Razorpay({
+        key: keyId,
+        amount: orderData.amount,
+        currency: orderData.currency || "INR",
+        name: "Inspire Current Study",
+        description: orderData.title || item.label,
+        order_id: orderData.orderId,
+        prefill: {
+          name: user.name,
+          email: user.email,
+        },
+        theme: { color: "#0B7FC7" },
+        handler: async (response: {
+          razorpay_order_id: string;
+          razorpay_payment_id: string;
+          razorpay_signature: string;
+        }) => {
+          const verifyRes = await fetch("/api/payment/verify", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(response),
+          });
+          if (verifyRes.ok) {
+            onUnlocked(item.id);
+            onNotify(
+              `Payment verified! "${item.label}" is now unlocked.`,
+              "success"
+            );
+          } else {
+            onNotify("Payment verification failed.", "info");
+          }
+        },
+      });
+      rzp.open();
+    } catch {
+      onNotify("Unable to start payment.", "info");
+    } finally {
+      setBusyId(null);
+    }
   };
 
   return (
     <>
-      {/* Monthly Current Affairs PDF (Printed Coaching Booklet Covers) */}
+      {/* Monthly Current Affairs PDF */}
       <section
         id="monthly"
         aria-labelledby="monthly-heading"
@@ -124,28 +250,24 @@ export function ResourcesShelf({
           </h2>
 
           <div className="mt-6 grid grid-cols-1 md:grid-cols-3 gap-6">
-            {MONTHLY_PDFS.map((issue) => (
+            {monthlyPdfs.map((issue) => (
               <motion.article
                 key={issue.id}
                 whileHover={{ y: -3 }}
                 transition={{ duration: 0.2 }}
                 className="group rounded-2xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden sky-shadow sky-shadow-hover hover:border-[var(--sky)] transition-all flex flex-col justify-between"
               >
-                {/* Printed Coaching Booklet Cover */}
                 <div className="p-4 pb-0">
                   <div className="relative overflow-hidden rounded-xl bg-gradient-to-br from-[#0B7FC7] via-[#229CE0] to-[#56C2F6] text-white p-5 min-h-[172px] flex flex-col justify-between transition-transform duration-300 group-hover:scale-[1.02]">
-                    {/* Vertical Spine / Binding Shadow on Left Edge */}
                     <div
                       className="pointer-events-none absolute inset-y-0 left-0 w-3 bg-gradient-to-r from-black/20 via-white/15 to-transparent border-r border-white/15"
                       aria-hidden="true"
                     />
-                    {/* Faint Diagonal Geometric Linework */}
                     <div
                       className="pointer-events-none absolute inset-0 booklet-linework"
                       aria-hidden="true"
                     />
 
-                    {/* Top Issue / Year Badge */}
                     <div className="relative z-10 flex items-center justify-between pl-2">
                       <span className="rounded-full bg-white/20 border border-white/25 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider tabular-nums">
                         {issue.issueNumber.toUpperCase()} ·{" "}
@@ -156,7 +278,6 @@ export function ResourcesShelf({
                       </span>
                     </div>
 
-                    {/* Clean Bold Centered Title */}
                     <div className="relative z-10 text-center my-3 pl-2">
                       <h3 className="text-2xl font-extrabold tracking-tight leading-none">
                         {issue.monthEn} {issue.year}
@@ -166,7 +287,6 @@ export function ResourcesShelf({
                       </p>
                     </div>
 
-                    {/* Bottom Bilingual Tag */}
                     <div className="relative z-10 flex items-center justify-center pl-2">
                       <span className="rounded-full bg-[#0F2940]/25 border border-white/20 px-3 py-0.5 text-[11px] font-semibold">
                         {issue.languageTag}
@@ -175,11 +295,13 @@ export function ResourcesShelf({
                   </div>
                 </div>
 
-                {/* Metadata + Actions */}
                 <div className="p-5 flex flex-col gap-4">
                   <div className="flex items-center justify-between text-xs font-semibold text-[var(--muted)] tabular-nums">
                     <span>{issue.pages} Pages</span>
-                    <span>{issue.fileSize} · Free PDF</span>
+                    <span>
+                      {issue.fileSize} ·{" "}
+                      {issue.isPaid ? `₹${issue.priceInr}` : "Free PDF"}
+                    </span>
                   </div>
 
                   <div className="flex items-center gap-2.5">
@@ -194,14 +316,23 @@ export function ResourcesShelf({
                     </motion.button>
                     <motion.button
                       type="button"
+                      disabled={busyId === issue.id}
                       whileTap={{ scale: 0.96 }}
                       onClick={() =>
-                        handleDownload(`${issue.monthEn} ${issue.year}`)
+                        handleAction({
+                          id: issue.id,
+                          label: `${issue.monthEn} ${issue.year}`,
+                          isPaid: issue.isPaid,
+                          priceInr: issue.priceInr,
+                          unlocked: issue.unlocked,
+                        })
                       }
-                      className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] px-3 py-2 text-xs font-bold text-white btn-primary-tactile transition-colors"
+                      className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] disabled:opacity-60 px-3 py-2 text-xs font-bold text-white btn-primary-tactile transition-colors"
                     >
                       <Download className="h-3.5 w-3.5" strokeWidth={1.75} />
-                      {lang === "hi" ? "Buy / Download" : "Buy / Download"}
+                      {issue.isPaid && !issue.unlocked
+                        ? `Buy ₹${issue.priceInr}`
+                        : "Download PDF"}
                     </motion.button>
                   </div>
                 </div>
@@ -211,7 +342,7 @@ export function ResourcesShelf({
         </div>
       </section>
 
-      {/* E-Books और Notes (Printed Booklet Covers) */}
+      {/* E-Books & Notes */}
       <section id="ebooks" aria-labelledby="ebooks-heading" className="py-12 sm:py-16">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <h2
@@ -222,8 +353,9 @@ export function ResourcesShelf({
           </h2>
 
           <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {EBOOKS.map((book) => {
+            {ebooks.map((book) => {
               const IconComp = EBOOK_ICON_MAP[book.iconKey];
+              const needsPayment = book.isPaid && !book.unlocked;
               return (
                 <motion.article
                   key={book.id}
@@ -231,7 +363,6 @@ export function ResourcesShelf({
                   transition={{ duration: 0.2 }}
                   className="group rounded-2xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden sky-shadow sky-shadow-hover hover:border-[var(--sky)] transition-all flex flex-col justify-between"
                 >
-                  {/* Printed Booklet Cover */}
                   <div className="p-3.5 pb-0">
                     <div
                       className={`relative overflow-hidden rounded-xl bg-gradient-to-br ${EBOOK_COVER_GRADIENT[book.accentTone]} text-white p-4 min-h-[144px] flex flex-col justify-between transition-transform duration-300 group-hover:scale-[1.02]`}
@@ -249,18 +380,21 @@ export function ResourcesShelf({
                         <span className="rounded-full bg-white/20 border border-white/25 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider">
                           {book.subjectTag}
                         </span>
-                        <IconComp className="h-4 w-4 text-white/90" strokeWidth={1.75} />
+                        <IconComp
+                          className="h-4 w-4 text-white/90"
+                          strokeWidth={1.75}
+                        />
                       </div>
 
                       <div className="relative z-10 text-center my-2 pl-1.5">
                         <h3 className="text-base font-extrabold leading-snug">
-                          {book.titleEn}
+                          {lang === "hi" ? book.titleHi : book.titleEn}
                         </h3>
                       </div>
 
                       <div className="relative z-10 flex items-center justify-center pl-1.5">
-                        <span className="rounded-full bg-[#0F2940]/25 border border-white/20 px-2.5 py-0.5 text-[10px] font-semibold">
-                          Hindi + English
+                        <span className="rounded-full bg-[#0F2940]/25 border border-white/20 px-2.5 py-0.5 text-[10px] font-semibold tabular-nums">
+                          {needsPayment ? `₹${book.priceInr}` : "Free PDF"}
                         </span>
                       </div>
                     </div>
@@ -277,12 +411,30 @@ export function ResourcesShelf({
                       </span>
                       <motion.button
                         type="button"
+                        disabled={busyId === book.id}
                         whileTap={{ scale: 0.96 }}
-                        onClick={() => handleDownload(book.titleEn)}
-                        className="inline-flex items-center gap-1.5 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] px-3.5 py-1.5 text-xs font-bold text-white btn-primary-tactile transition-colors"
+                        onClick={() =>
+                          handleAction({
+                            id: book.id,
+                            label: book.titleEn,
+                            isPaid: book.isPaid,
+                            priceInr: book.priceInr,
+                            unlocked: book.unlocked,
+                          })
+                        }
+                        className="inline-flex items-center gap-1.5 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] disabled:opacity-60 px-3.5 py-1.5 text-xs font-bold text-white btn-primary-tactile transition-colors"
                       >
-                        <Download className="h-3.5 w-3.5" strokeWidth={1.75} />
-                        Buy / Download
+                        {needsPayment ? (
+                          <>
+                            <Lock className="h-3 w-3" strokeWidth={2} />
+                            Buy ₹{book.priceInr}
+                          </>
+                        ) : (
+                          <>
+                            <Download className="h-3.5 w-3.5" strokeWidth={1.75} />
+                            Download
+                          </>
+                        )}
                       </motion.button>
                     </div>
                   </div>
@@ -331,7 +483,10 @@ export function ResourcesShelf({
                 शामिल मुख्य विषय (Included Topics)
               </p>
               <ul className="space-y-2">
-                {previewIssue.topicsHi.map((topic, idx) => (
+                {(lang === "hi"
+                  ? previewIssue.topicsHi
+                  : previewIssue.topics
+                ).map((topic, idx) => (
                   <li
                     key={idx}
                     className="flex items-start gap-2.5 text-sm text-[var(--ink)]"
@@ -351,10 +506,15 @@ export function ResourcesShelf({
                 <button
                   type="button"
                   onClick={() => {
-                    handleDownload(
-                      `${previewIssue.monthEn} ${previewIssue.year}`
-                    );
+                    const issue = previewIssue;
                     setPreviewIssue(null);
+                    handleAction({
+                      id: issue.id,
+                      label: `${issue.monthEn} ${issue.year}`,
+                      isPaid: issue.isPaid,
+                      priceInr: issue.priceInr,
+                      unlocked: issue.unlocked,
+                    });
                   }}
                   className="inline-flex items-center gap-1.5 rounded-full bg-[var(--primary)] px-4 py-2 text-xs font-bold text-white"
                 >

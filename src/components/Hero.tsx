@@ -14,15 +14,17 @@ import {
   X,
 } from "lucide-react";
 import {
-  CURRENT_AFFAIRS,
   CurrentAffairArticle,
-  EBOOKS,
+  EbookItem,
   Language,
-  MONTHLY_PDFS,
+  MonthlyPdfIssue,
 } from "@/data/mockContent";
 
 interface HeroProps {
   lang: Language;
+  articles: CurrentAffairArticle[];
+  monthlyPdfs: MonthlyPdfIssue[];
+  ebooks: EbookItem[];
   onSelectArticle: (article: CurrentAffairArticle) => void;
 }
 
@@ -59,7 +61,13 @@ const QUICK_TILES = [
   },
 ];
 
-export function Hero({ lang, onSelectArticle }: HeroProps) {
+export function Hero({
+  lang,
+  articles,
+  monthlyPdfs,
+  ebooks,
+  onSelectArticle,
+}: HeroProps) {
   const [query, setQuery] = useState("");
   const [showResults, setShowResults] = useState(false);
 
@@ -67,23 +75,23 @@ export function Hero({ lang, onSelectArticle }: HeroProps) {
 
   const matchingArticles = useMemo(() => {
     if (!normalized) return [];
-    return CURRENT_AFFAIRS.filter(
+    return articles.filter(
       (a) =>
         a.headlineHi.toLowerCase().includes(normalized) ||
         a.headlineEn.toLowerCase().includes(normalized) ||
         a.category.toLowerCase().includes(normalized) ||
         a.relevantExams.some((ex) => ex.toLowerCase().includes(normalized))
     ).slice(0, 4);
-  }, [normalized]);
+  }, [articles, normalized]);
 
   const matchingResources = useMemo(() => {
     if (!normalized) return [];
-    const pdfs = MONTHLY_PDFS.map((p) => ({
+    const pdfs = monthlyPdfs.map((p) => ({
       id: p.id,
       title: `${p.monthEn} ${p.year} Monthly PDF`,
       href: "#monthly",
     }));
-    const books = EBOOKS.map((b) => ({
+    const books = ebooks.map((b) => ({
       id: b.id,
       title: `${b.subjectTag} — ${b.titleEn}`,
       href: "#ebooks",
@@ -91,7 +99,7 @@ export function Hero({ lang, onSelectArticle }: HeroProps) {
     return [...pdfs, ...books]
       .filter((r) => r.title.toLowerCase().includes(normalized))
       .slice(0, 3);
-  }, [normalized]);
+  }, [monthlyPdfs, ebooks, normalized]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
