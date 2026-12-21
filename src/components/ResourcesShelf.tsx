@@ -328,14 +328,30 @@ export function ResourcesShelf({
                 transition={{ duration: 0.2 }}
                 className="group rounded-2xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden sky-shadow sky-shadow-hover hover:border-[var(--sky)] transition-all flex flex-col justify-between"
               >
-                {/* Real Cover Slide Thumbnail */}
-                <div className="relative aspect-[16/10] w-full bg-white border-b border-[var(--border)] overflow-hidden">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={issue.coverImageUrl || "/logo.png"}
-                    alt={`${issue.monthEn} cover`}
-                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
-                  />
+                {/* Real Cover Slide Thumbnail or Structured Cover */}
+                <div className="relative aspect-[16/10] w-full bg-[#F4F9FD] dark:bg-[#091826] border-b border-[var(--border)] overflow-hidden">
+                  {issue.coverImageUrl && issue.coverImageUrl !== "/logo.png" ? (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={issue.coverImageUrl}
+                      alt={`${issue.monthEn} cover`}
+                      className="h-full w-full object-contain p-1.5 transition-transform duration-300 group-hover:scale-[1.02]"
+                    />
+                  ) : (
+                    <div className="h-full w-full flex flex-col items-center justify-center p-4 text-center bg-gradient-to-br from-[#EAF6FE] to-[#FFFFFF] dark:from-[#0C2134] dark:to-[#081523]">
+                      <div className="inline-flex items-center gap-1.5 rounded-full bg-white dark:bg-[#0F2940] px-2.5 py-1 border border-[var(--border)] shadow-sm">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src="/logo.png" alt="Inspire Current Study" className="h-4 w-4 rounded-full object-contain" />
+                        <span className="text-[10px] font-extrabold text-[var(--primary)]">Inspire Current Study</span>
+                      </div>
+                      <p className="mt-2 font-hindi text-sm font-extrabold text-[var(--ink)] line-clamp-2">
+                        {lang === "hi" ? issue.monthHi : issue.monthEn}
+                      </p>
+                      <span className="mt-1 text-[10px] font-semibold text-[var(--muted)] tabular-nums">
+                        {issue.pages} Slides / Pages
+                      </span>
+                    </div>
+                  )}
                   <span className="absolute top-2.5 left-2.5 rounded-full bg-[#0F2940]/85 px-2.5 py-0.5 text-[10px] font-extrabold text-white tabular-nums">
                     {issue.issueNumber}
                   </span>
@@ -462,14 +478,30 @@ export function ResourcesShelf({
                   transition={{ duration: 0.2 }}
                   className="group rounded-2xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden sky-shadow sky-shadow-hover hover:border-[var(--sky)] transition-all flex flex-col justify-between"
                 >
-                  {/* Actual First-Page Cover Thumbnail */}
-                  <div className="relative aspect-[3/4] max-h-56 w-full bg-white border-b border-[var(--border)] overflow-hidden">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={book.coverImageUrl || "/logo.png"}
-                      alt={book.titleEn}
-                      className="h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.02]"
-                    />
+                  {/* Actual First-Page Cover Thumbnail or Structured Cover */}
+                  <div className="relative aspect-[3/4] max-h-56 w-full bg-[#F4F9FD] dark:bg-[#091826] border-b border-[var(--border)] overflow-hidden">
+                    {book.coverImageUrl && book.coverImageUrl !== "/logo.png" ? (
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      <img
+                        src={book.coverImageUrl}
+                        alt={book.titleEn}
+                        className="h-full w-full object-contain p-1.5 transition-transform duration-300 group-hover:scale-[1.02]"
+                      />
+                    ) : (
+                      <div className="h-full w-full flex flex-col items-center justify-center p-4 text-center bg-gradient-to-br from-[#EAF6FE] to-[#FFFFFF] dark:from-[#0C2134] dark:to-[#081523]">
+                        <div className="inline-flex items-center gap-1.5 rounded-full bg-white dark:bg-[#0F2940] px-2.5 py-1 border border-[var(--border)] shadow-sm">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src="/logo.png" alt="Inspire Current Study" className="h-4 w-4 rounded-full object-contain" />
+                          <span className="text-[10px] font-extrabold text-[var(--primary)]">Inspire Current Study</span>
+                        </div>
+                        <p className="mt-2 font-hindi text-sm font-extrabold text-[var(--ink)] line-clamp-3">
+                          {lang === "hi" ? book.titleHi : book.titleEn}
+                        </p>
+                        <span className="mt-1 text-[10px] font-semibold text-[var(--muted)] tabular-nums">
+                          {book.pages} Pages
+                        </span>
+                      </div>
+                    )}
                     <span className="absolute top-2.5 left-2.5 rounded-full bg-[#0B7FC7] px-2.5 py-0.5 text-[10px] font-extrabold text-white">
                       {book.subjectTag}
                     </span>

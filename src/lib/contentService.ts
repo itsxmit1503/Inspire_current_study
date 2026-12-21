@@ -118,29 +118,55 @@ export async function ensureSeededIfConnected(): Promise<boolean> {
 
     await EbookModel.insertMany([...monthlyDocs, ...ebookDocs]);
   } else {
-    // Ensure newly added RPF Constable PYQ E-Book exists in DB
-    const rpfExists = await EbookModel.exists({
-      pdfUrl: "/resources/rpf-con-pyq-ebook-1.pdf",
-    });
-    if (!rpfExists) {
-      const rpf = EBOOKS[0];
-      await EbookModel.create({
-        kind: "ebook",
-        subjectTag: rpf.subjectTag,
-        titleHi: rpf.titleHi,
-        titleEn: rpf.titleEn,
-        subtitle: rpf.subtitle,
-        languageTag: "Hindi + English",
-        pages: rpf.pages,
-        fileSize: "5.8 MB",
-        isPaid: rpf.isPaid,
-        priceInr: rpf.priceInr,
-        coverImageUrl: rpf.coverImageUrl,
-        pdfUrl: rpf.pdfUrl,
-        topicsHi: [],
-        topics: [],
-        published: true,
-      });
+    // Upsert/sync all real disk resources without deleting admin-added items
+    for (const m of MONTHLY_PDFS) {
+      const exists = await EbookModel.exists({ pdfUrl: m.pdfUrl });
+      if (!exists) {
+        await EbookModel.create({
+          kind: "monthly",
+          subjectTag: `${m.monthEn} ${m.year}`,
+          titleHi: `${m.monthHi} ${m.year}`,
+          titleEn: `${m.monthEn} ${m.year}`,
+          subtitle: `${m.issueNumber} · ${m.languageTag}`,
+          issueNumber: m.issueNumber,
+          monthEn: m.monthEn,
+          monthHi: m.monthHi,
+          year: m.year,
+          languageTag: m.languageTag,
+          pages: m.pages,
+          fileSize: m.fileSize,
+          isPaid: Boolean(m.isPaid),
+          priceInr: m.priceInr ?? 0,
+          coverImageUrl: m.coverImageUrl,
+          pdfUrl: m.pdfUrl,
+          topicsHi: m.topicsHi,
+          topics: m.topics,
+          published: true,
+        });
+      }
+    }
+
+    for (const b of EBOOKS) {
+      const exists = await EbookModel.exists({ pdfUrl: b.pdfUrl });
+      if (!exists) {
+        await EbookModel.create({
+          kind: "ebook",
+          subjectTag: b.subjectTag,
+          titleHi: b.titleHi,
+          titleEn: b.titleEn,
+          subtitle: b.subtitle,
+          languageTag: "Hindi + English",
+          pages: b.pages,
+          fileSize: b.pages > 100 ? "5.8 MB" : "2.5 MB",
+          isPaid: b.isPaid,
+          priceInr: b.priceInr,
+          coverImageUrl: b.coverImageUrl,
+          pdfUrl: b.pdfUrl,
+          topicsHi: [],
+          topics: [],
+          published: true,
+        });
+      }
     }
   }
 
@@ -356,22 +382,29 @@ export async function getPublicBootstrapData(userId?: string) {
     }),
     ebooks,
     monthlyPdfs,
-    videos: videos.map((v) => ({
-      id: String(v._id),
-      youtubeId: v.youtubeId,
-      youtubeUrl: v.youtubeUrl,
-      thumbnailUrl: v.thumbnailUrl,
-      titleHi: v.titleHi,
-      titleEn: v.titleEn,
-      tag: v.tag,
-      language: v.language,
-      duration: v.duration,
-      publishedLabel: v.publishedLabel,
-      instructor: v.instructor,
-      descriptionHi: v.descriptionHi,
-      descriptionEn: v.descriptionEn,
-      chapters: [],
-    })),
+    videos: Array.from(
+      new Map(
+        videos.map((v) => [
+          v.titleEn,
+          {
+            id: String(v._id),
+            youtubeId: v.youtubeId,
+            youtubeUrl: v.youtubeUrl,
+            thumbnailUrl: v.thumbnailUrl,
+            titleHi: v.titleHi,
+            titleEn: v.titleEn,
+            tag: v.tag,
+            language: v.language,
+            duration: v.duration,
+            publishedLabel: v.publishedLabel,
+            instructor: v.instructor,
+            descriptionHi: v.descriptionHi,
+            descriptionEn: v.descriptionEn,
+            chapters: [],
+          },
+        ])
+      ).values()
+    ),
     exams: exams.map((e) => ({
       id: String(e._id),
       examName: e.examName,

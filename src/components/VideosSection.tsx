@@ -59,7 +59,7 @@ export function VideosSection({
                   type="button"
                   onClick={() => onSelectVideo(video)}
                   aria-label={`Play ${video.titleEn}`}
-                  className="relative aspect-video w-full bg-[#0F2940] overflow-hidden focus:outline-none"
+                  className="relative block shrink-0 aspect-video w-full bg-[#0F2940] overflow-hidden focus:outline-none"
                 >
                   {!thumbFailed ? (
                     /* eslint-disable-next-line @next/next/no-img-element */
