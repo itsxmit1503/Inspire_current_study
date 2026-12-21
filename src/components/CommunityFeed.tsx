@@ -8,7 +8,6 @@ import {
   Heart,
   Radio,
   Share2,
-  Sparkles,
 } from "lucide-react";
 import {
   CommunityPostCategory,
@@ -29,13 +28,6 @@ const FEED_FILTERS: ("All" | CommunityPostCategory)[] = [
   "Exam Alert",
   "Current Affairs",
 ];
-
-const CATEGORY_TINTS: Record<CommunityPostCategory, string> = {
-  Inspiretion: "from-[#6B141A] to-[#991B1B] text-[#FEF08A]",
-  Akashvani: "from-[#E6F5FE] to-[#D9ECF8] text-[#0B7FC7]",
-  "Exam Alert": "from-[#FEF3C7] to-[#FDE68A] text-[#B45309]",
-  "Current Affairs": "from-[#E0F2FE] to-[#BAE6FD] text-[#0369A1]",
-};
 
 export function CommunityFeed({ lang, posts, onNotify }: CommunityFeedProps) {
   const [activeCat, setActiveCat] = useState<"All" | CommunityPostCategory>(
@@ -135,7 +127,6 @@ export function CommunityFeed({ lang, posts, onNotify }: CommunityFeedProps) {
             </div>
           </div>
 
-          {/* Crisp Sky-Blue Category Filter Pills */}
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
             {FEED_FILTERS.map((cat) => {
               const active = activeCat === cat;
@@ -182,9 +173,9 @@ export function CommunityFeed({ lang, posts, onNotify }: CommunityFeedProps) {
                 transition={{ duration: 0.2 }}
                 className="group rounded-2xl border border-slate-200/80 dark:border-[var(--border)] bg-[var(--surface)] overflow-hidden sky-shadow sky-shadow-hover hover:border-[var(--sky)] transition-all flex flex-col justify-between"
               >
-                {/* Photo(s) or Topic-Matched Editorial Banner (NEVER stretched logo) */}
-                {activeImg ? (
-                  <div className="relative aspect-video w-full bg-[#0F2940]/5 overflow-hidden">
+                {/* Original 16:9 Image Slot (hidden cleanly if no image; NO logo or duplicate text banner) */}
+                {activeImg && (
+                  <div className="relative aspect-video w-full bg-slate-100 dark:bg-[#0B1B2B] overflow-hidden">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={activeImg}
@@ -195,7 +186,7 @@ export function CommunityFeed({ lang, posts, onNotify }: CommunityFeedProps) {
                           [activeImg]: true,
                         }))
                       }
-                      className="h-full w-full object-cover object-top"
+                      className="h-full w-full object-cover object-center"
                     />
 
                     {totalSlides > 1 && (
@@ -222,29 +213,8 @@ export function CommunityFeed({ lang, posts, onNotify }: CommunityFeedProps) {
                       </>
                     )}
                   </div>
-                ) : (
-                  <div
-                    className={`relative aspect-video w-full bg-gradient-to-br ${
-                      CATEGORY_TINTS[post.category] ||
-                      CATEGORY_TINTS["Current Affairs"]
-                    } p-5 flex flex-col justify-between`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="inline-flex items-center gap-1 rounded-full bg-white/85 px-2.5 py-0.5 text-[11px] font-extrabold text-[#0F2940]">
-                        <Sparkles className="h-3 w-3 text-[#0B7FC7]" />
-                        {post.category}
-                      </span>
-                      <span className="text-[11px] font-bold opacity-80 tabular-nums">
-                        {dateLabel}
-                      </span>
-                    </div>
-                    <p className="font-hindi text-sm sm:text-base font-bold leading-snug line-clamp-3">
-                      {lang === "hi" ? post.captionHi : post.captionEn}
-                    </p>
-                  </div>
                 )}
 
-                {/* Card Body */}
                 <div className="p-5 flex-1 flex flex-col justify-between">
                   <div className="border-l-[3px] border-l-[var(--primary)] pl-3">
                     <div className="flex items-center justify-between gap-2">

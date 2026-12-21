@@ -263,16 +263,37 @@ export async function getPublicBootstrapData(userId?: string) {
       examKeyPointEn: a.examKeyPointEn,
       relevantExams: a.relevantExams,
     })),
-    communityPosts: posts.map((p) => ({
-      id: String(p._id),
-      category: p.category || "Current Affairs",
-      captionHi: p.captionHi,
-      captionEn: p.captionEn,
-      images: (p.images || []).filter((img) => img && img !== "/logo.png"),
-      status: p.status,
-      reactions: p.reactions,
-      createdAt: p.createdAt.toISOString(),
-    })),
+    communityPosts: posts.map((p) => {
+      const cat = p.category || "Current Affairs";
+      const cleanImgs = (p.images || []).filter(
+        (img) =>
+          img &&
+          img !== "/logo.png" &&
+          img !== "/thumbnails/ebook-ntpc-all-sub-gk-ics.png"
+      );
+      if (cleanImgs.length === 0) {
+        const cap = (p.captionEn + " " + p.captionHi).toLowerCase();
+        if (cat === "Inspiretion") {
+          cleanImgs.push("/resources/inspiretion-quote.png");
+        } else if (cap.includes("railway") || cap.includes("ntpc")) {
+          cleanImgs.push("/resources/community-railway.jpg");
+        } else if (cap.includes("police")) {
+          cleanImgs.push("/resources/community-police.png");
+        } else {
+          cleanImgs.push("/resources/community-akashvani.jpg");
+        }
+      }
+      return {
+        id: String(p._id),
+        category: cat,
+        captionHi: p.captionHi,
+        captionEn: p.captionEn,
+        images: cleanImgs,
+        status: p.status,
+        reactions: p.reactions,
+        createdAt: p.createdAt.toISOString(),
+      };
+    }),
     ebooks,
     monthlyPdfs,
     exams: exams.map((e) => ({

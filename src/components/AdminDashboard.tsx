@@ -950,30 +950,82 @@ export function AdminDashboard() {
                     {data.ebooks.map((b) => (
                       <div
                         key={b.id}
-                        className="py-2.5 flex items-center justify-between gap-2"
+                        className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
                       >
                         <div className="min-w-0">
                           <p className="text-xs font-bold truncate">
                             {b.titleEn}
                           </p>
                           <p className="text-[11px] text-[var(--muted)]">
-                            {b.kind} · {b.subjectTag} ·{" "}
-                            {b.isPaid ? `₹${b.priceInr}` : "Free"}
+                            {b.kind} · {b.subjectTag}
                           </p>
                         </div>
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            await fetch(`/api/admin/ebooks?id=${b.id}`, {
-                              method: "DELETE",
-                            });
-                            loadData();
-                          }}
-                          className="p-1.5 text-[var(--danger)]"
-                          aria-label="Delete E-Book"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const nextPaid = !b.isPaid;
+                              await fetch("/api/admin/ebooks", {
+                                method: "PATCH",
+                                headers: { "Content-Type": "application/json" },
+                                body: JSON.stringify({
+                                  id: b.id,
+                                  isPaid: nextPaid,
+                                  priceInr: nextPaid ? b.priceInr || 49 : 0,
+                                }),
+                              });
+                              flash("Pricing updated.");
+                              loadData();
+                            }}
+                            className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold border ${
+                              b.isPaid
+                                ? "border-[var(--primary)] bg-[var(--surface-soft)] text-[var(--primary)]"
+                                : "border-[var(--border)] text-[var(--muted)]"
+                            }`}
+                          >
+                            {b.isPaid ? "Paid" : "Free"}
+                          </button>
+                          {b.isPaid && (
+                            <input
+                              type="number"
+                              min={1}
+                              defaultValue={b.priceInr || 49}
+                              onBlur={async (e) => {
+                                const val = Number(e.target.value);
+                                if (val > 0 && val !== b.priceInr) {
+                                  await fetch("/api/admin/ebooks", {
+                                    method: "PATCH",
+                                    headers: {
+                                      "Content-Type": "application/json",
+                                    },
+                                    body: JSON.stringify({
+                                      id: b.id,
+                                      isPaid: true,
+                                      priceInr: val,
+                                    }),
+                                  });
+                                  flash(`Updated price to ₹${val}.`);
+                                  loadData();
+                                }
+                              }}
+                              aria-label="Price in INR"
+                              className="w-16 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2 py-0.5 text-xs font-bold tabular-nums"
+                            />
+                          )}
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              await fetch(`/api/admin/ebooks?id=${b.id}`, {
+                                method: "DELETE",
+                              });
+                              loadData();
+                            }}
+                            className="p-1.5 text-[var(--danger)]"
+                            aria-label="Delete E-Book"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
                       </div>
                     ))}
                   </div>

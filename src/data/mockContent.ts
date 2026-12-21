@@ -424,7 +424,7 @@ export const COMMUNITY_POSTS: CommunityPostItem[] = [
       "आकाशवाणी समाचार सार: केंद्रीय मंत्रिमंडल ने नई उच्च शिक्षा छात्रवृत्ति योजना और डिजिटल अध्ययन मिशन को मंजूरी दी। SSC CGL व MPPSC के लिए महत्वपूर्ण बिंदु।",
     captionEn:
       "Akashvani News Brief: Union Cabinet approves expanded Higher Education Scholarship & Digital Study Mission — key takeaway for SSC CGL & MPPSC.",
-    images: ["/thumbnails/cm-gov-26dec.jpg"],
+    images: ["/resources/community-akashvani.jpg"],
     status: "Published",
     reactions: 142,
     createdAt: "2026-12-20T08:30:00.000Z",
@@ -436,13 +436,22 @@ export const COMMUNITY_POSTS: CommunityPostItem[] = [
       "Railway NTPC (Undergraduate & Graduate) और ALP / Technician छात्रों के लिए Science & Static GK की 181-पेज की ई-बुक अपडेट कर दी गई है।",
     captionEn:
       "Updated 181-page All-Subject GK E-Book is now live for Railway NTPC (UG & Graduate), ALP & Technician aspirants.",
-    images: [
-      "/thumbnails/ebook-ntpc-all-sub-gk-ics.png",
-      "/thumbnails/rpf-si-gk-ics-11.png",
-    ],
+    images: ["/resources/community-railway.jpg"],
     status: "Published",
     reactions: 98,
     createdAt: "2026-12-19T14:15:00.000Z",
+  },
+  {
+    id: "cp-03",
+    category: "Current Affairs",
+    captionHi:
+      "MP Police (SI, ASI, Constable) और UP Police भर्ती के लिए मध्य प्रदेश व उत्तर प्रदेश सामान्य ज्ञान का विशेष कैप्सूल देखें।",
+    captionEn:
+      "Special State GK Capsule for MP Police (SI, ASI, Constable) and UP Police recruitment exams is now available.",
+    images: ["/resources/community-police.png"],
+    status: "Published",
+    reactions: 116,
+    createdAt: "2026-12-18T11:00:00.000Z",
   },
 ];
 export const MONTHLY_PDFS: MonthlyPdfIssue[] = [
