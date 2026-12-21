@@ -23,7 +23,7 @@ interface CommunityFeedProps {
 
 const FEED_FILTERS: ("All" | CommunityPostCategory)[] = [
   "All",
-  "Inspiretion",
+  "Inspiration",
   "Akashvani",
   "Exam Alert",
   "Current Affairs",
@@ -121,8 +121,8 @@ export function CommunityFeed({ lang, posts, onNotify }: CommunityFeedProps) {
               </h2>
               <p className="text-xs text-[var(--muted)]">
                 {lang === "hi"
-                  ? "Inspiretion, आकाशवाणी समाचार व परीक्षा बुलेटिन"
-                  : "Inspiretion quotes, Akashvani News & exam bulletins"}
+                  ? "Inspiration, आकाशवाणी समाचार व परीक्षा बुलेटिन"
+                  : "Inspiration quotes, Akashvani News & exam bulletins"}
               </p>
             </div>
           </div>

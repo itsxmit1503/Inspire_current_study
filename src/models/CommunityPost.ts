@@ -2,7 +2,7 @@ import mongoose, { Schema, Model } from "mongoose";
 
 export interface ICommunityPost {
   _id: mongoose.Types.ObjectId;
-  category: "Inspiretion" | "Akashvani" | "Exam Alert" | "Current Affairs";
+  category: "Inspiration" | "Akashvani" | "Exam Alert" | "Current Affairs";
   captionHi: string;
   captionEn: string;
   images: string[];
@@ -17,7 +17,7 @@ const CommunityPostSchema = new Schema<ICommunityPost>(
   {
     category: {
       type: String,
-      enum: ["Inspiretion", "Akashvani", "Exam Alert", "Current Affairs"],
+      enum: ["Inspiration", "Akashvani", "Exam Alert", "Current Affairs"],
       default: "Current Affairs",
       index: true,
     },

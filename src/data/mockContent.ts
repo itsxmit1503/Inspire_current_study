@@ -47,7 +47,7 @@ export interface CurrentAffairArticle {
 }
 
 export type CommunityPostCategory =
-  | "Inspiretion"
+  | "Inspiration"
   | "Akashvani"
   | "Exam Alert"
   | "Current Affairs";
@@ -475,7 +475,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettingsData = {
 export const COMMUNITY_POSTS: CommunityPostItem[] = [
   {
     id: "cp-inspiretion-01",
-    category: "Inspiretion",
+    category: "Inspiration",
     captionHi:
       "नियत साफ रखिए... नियति अपने आप बदल जाती है ॥ क्योंकि सबूत इंसान को चाहिए ... ईश्वर तो सब जानता है ॥",
     captionEn:

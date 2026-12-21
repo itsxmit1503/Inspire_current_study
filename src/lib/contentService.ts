@@ -75,6 +75,12 @@ export async function ensureSeededIfConnected(): Promise<boolean> {
         reactions: p.reactions,
       }))
     );
+  } else {
+    // Migrate legacy "Inspiretion" category records in MongoDB to "Inspiration"
+    await CommunityPostModel.updateMany(
+      { category: "Inspiretion" as unknown as "Inspiration" },
+      { $set: { category: "Inspiration" } }
+    );
   }
 
   if (ebookCount === 0) {
@@ -399,7 +405,12 @@ export async function getPublicBootstrapData(userId?: string) {
       source: a.source || undefined,
     })),
     communityPosts: posts.map((p) => {
-      const cat = p.category || "Current Affairs";
+      const rawCat = String(p.category || "Current Affairs");
+      const cat = (rawCat === "Inspiretion" ? "Inspiration" : rawCat) as
+        | "Inspiration"
+        | "Akashvani"
+        | "Exam Alert"
+        | "Current Affairs";
       const cleanImgs = (p.images || []).filter(
         (img) =>
           img &&
@@ -409,7 +420,7 @@ export async function getPublicBootstrapData(userId?: string) {
       );
       if (cleanImgs.length === 0) {
         const cap = (p.captionEn + " " + p.captionHi).toLowerCase();
-        if (cat === "Inspiretion") {
+        if (cat === "Inspiration") {
           cleanImgs.push("/resources/inspiretion-quote.png");
         } else if (cap.includes("railway") || cap.includes("ntpc")) {
           cleanImgs.push("/resources/community-railway.jpg");

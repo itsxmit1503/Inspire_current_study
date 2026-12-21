@@ -197,7 +197,7 @@ export const ArticleUpdateSchema = z
 export const CommunityPostInputSchema = z
   .object({
     category: z
-      .enum(["Inspiretion", "Akashvani", "Exam Alert", "Current Affairs"])
+      .enum(["Inspiration", "Akashvani", "Exam Alert", "Current Affairs"])
       .default("Current Affairs"),
     captionHi: z.string().trim().min(3).max(1200).transform(sanitizePlainText),
     captionEn: z.string().trim().min(3).max(1200).transform(sanitizePlainText),

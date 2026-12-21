@@ -179,8 +179,8 @@ export function AdminDashboard() {
 
   // Community form
   const [postCat, setPostCat] = useState<
-    "Inspiretion" | "Akashvani" | "Exam Alert" | "Current Affairs"
-  >("Inspiretion");
+    "Inspiration" | "Akashvani" | "Exam Alert" | "Current Affairs"
+  >("Inspiration");
   const [postTab, setPostTab] = useState<
     "Published" | "Scheduled" | "Archived"
   >("Published");
@@ -1020,7 +1020,7 @@ export function AdminDashboard() {
                       onChange={(e) =>
                         setPostCat(
                           e.target.value as
-                            | "Inspiretion"
+                            | "Inspiration"
                             | "Akashvani"
                             | "Exam Alert"
                             | "Current Affairs"
@@ -1028,7 +1028,7 @@ export function AdminDashboard() {
                       }
                       className="rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs font-bold"
                     >
-                      <option value="Inspiretion">Inspiretion</option>
+                      <option value="Inspiration">Inspiration</option>
                       <option value="Akashvani">Akashvani</option>
                       <option value="Exam Alert">Exam Alert</option>
                       <option value="Current Affairs">Current Affairs</option>
