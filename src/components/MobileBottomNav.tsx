@@ -31,9 +31,34 @@ export function getMobileTabIndex(pathname: string): number {
   return 0;
 }
 
+const PUBLIC_BOTTOM_NAV_ROUTES = [
+  "/",
+  "/current-affairs",
+  "/ebooks",
+  "/typing-test",
+  "/quiz",
+  "/exams",
+  "/dashboard",
+  "/about",
+  "/contact",
+  "/privacy-policy",
+  "/terms",
+  "/refund-policy",
+  "/disclaimer",
+];
+
+function isPublicBottomNavRoute(pathname: string): boolean {
+  if (pathname === "/") return true;
+  return PUBLIC_BOTTOM_NAV_ROUTES.some(
+    (route) =>
+      route !== "/" &&
+      (pathname === route || pathname.startsWith(`${route}/`))
+  );
+}
+
 export function MobileBottomNav() {
   const pathname = usePathname() || "/";
-  if (pathname.startsWith("/q8v-k2m9-z4x7")) return null;
+  if (!isPublicBottomNavRoute(pathname)) return null;
 
   const activeIndex = getMobileTabIndex(pathname);
 

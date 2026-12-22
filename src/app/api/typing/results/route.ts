@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
-import { getSessionUser } from "@/lib/auth";
+import { getVerifiedSessionUser } from "@/lib/auth";
 import { TypingResultInputSchema } from "@/lib/validators";
 import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 import { TypingResultModel } from "@/models/TypingResult";
@@ -13,7 +13,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Rate limit exceeded." }, { status: 429 });
     }
 
-    const user = await getSessionUser();
+    const user = await getVerifiedSessionUser();
     if (!user) {
       return NextResponse.json(
         { error: "Sign in to save test history." },

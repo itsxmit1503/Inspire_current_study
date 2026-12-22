@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
-import { getSessionUser } from "@/lib/auth";
+import { getVerifiedSessionUser } from "@/lib/auth";
 import { isValidObjectId } from "@/lib/validators";
 import { EbookModel } from "@/models/Ebook";
 import { OrderModel } from "@/models/Order";
@@ -38,7 +38,7 @@ export async function GET(
     }
 
     if (ebook.isPaid) {
-      const user = await getSessionUser();
+      const user = await getVerifiedSessionUser();
       if (!user) {
         return NextResponse.json(
           { error: "Please log in to download this paid E-Book." },

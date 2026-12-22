@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import Razorpay from "razorpay";
 import { connectToDatabase } from "@/lib/mongodb";
-import { getSessionUser } from "@/lib/auth";
+import { getVerifiedSessionUser } from "@/lib/auth";
 import { CreateOrderSchema, isValidObjectId } from "@/lib/validators";
 import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 import { EbookModel } from "@/models/Ebook";
@@ -18,7 +18,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const user = await getSessionUser();
+    const user = await getVerifiedSessionUser();
     if (!user) {
       return NextResponse.json(
         { error: "Authentication required." },

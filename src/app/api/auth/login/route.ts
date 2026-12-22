@@ -1,11 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { verifySync } from "otplib";
 import { connectToDatabase } from "@/lib/mongodb";
 import { LoginSchema } from "@/lib/validators";
 import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 import { verifyTurnstileToken } from "@/lib/turnstile";
 import {
-  hashPassword,
   setAuthCookie,
   signSessionToken,
   verifyPassword,
@@ -51,39 +49,11 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Bootstrap seeded admin from env vars if no admin exists yet
-    const seedEmail = (process.env.ADMIN_SEED_EMAIL || "")
-      .trim()
-      .replace(/^["']|["']$/g, "")
-      .trim()
-      .toLowerCase();
-    const seedPassword = (process.env.ADMIN_SEED_PASSWORD || "")
-      .trim()
-      .replace(/^["']|["']$/g, "")
-      .trim();
-    if (
-      seedEmail &&
-      seedPassword &&
-      parsed.data.email === seedEmail
-    ) {
-      const adminExists = await UserModel.exists({ role: "admin" });
-      if (!adminExists) {
-        const passwordHash = await hashPassword(seedPassword);
-        await UserModel.create({
-          name: "ICS Admin",
-          email: seedEmail,
-          passwordHash,
-          role: "admin",
-          isVerified: true,
-        });
-      }
-    }
-
     const user = await UserModel.findOne({ email: parsed.data.email }).select(
-      "+passwordHash +totpSecret"
+      "+passwordHash"
     );
 
-    if (!user || !user.passwordHash) {
+    if (!user || user.role === "admin" || !user.passwordHash) {
       return NextResponse.json(
         { error: "Invalid email or password." },
         { status: 401 }
@@ -106,35 +76,6 @@ export async function POST(req: NextRequest) {
         { error: "Please verify your email OTP before signing in." },
         { status: 403 }
       );
-    }
-
-    if (user.role === "admin" && user.isTotpEnabled) {
-      const code = parsed.data.totpCode?.trim();
-      if (!code) {
-        return NextResponse.json(
-          {
-            error: "6-digit authenticator code required.",
-            requiresTotp: true,
-          },
-          { status: 401 }
-        );
-      }
-      const totpResult = user.totpSecret
-        ? verifySync({
-            secret: user.totpSecret,
-            token: code,
-            epochTolerance: 30,
-          })
-        : { valid: false };
-      if (!totpResult.valid) {
-        return NextResponse.json(
-          {
-            error: "Invalid 6-digit authenticator code.",
-            requiresTotp: true,
-          },
-          { status: 401 }
-        );
-      }
     }
 
     const token = await signSessionToken({

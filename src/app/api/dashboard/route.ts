@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
-import { getSessionUser } from "@/lib/auth";
+import { getVerifiedSessionUser } from "@/lib/auth";
 import { OrderModel } from "@/models/Order";
 import { UserModel } from "@/models/User";
 import { TypingResultModel } from "@/models/TypingResult";
@@ -8,7 +8,7 @@ import "@/models/Ebook";
 
 export async function GET() {
   try {
-    const session = await getSessionUser();
+    const session = await getVerifiedSessionUser();
     if (!session) {
       return NextResponse.json({ authenticated: false }, { status: 401 });
     }
@@ -26,7 +26,7 @@ export async function GET() {
         .select("name email phone role typingSubscription createdAt")
         .lean(),
       OrderModel.find({ userId: session.userId, status: "paid" })
-        .populate("ebookId", "titleEn titleHi subjectTag pages pdfUrl")
+        .populate("ebookId", "titleEn titleHi subjectTag pages")
         .sort({ createdAt: -1 })
         .lean(),
       TypingResultModel.find({ userId: session.userId })
@@ -62,7 +62,6 @@ export async function GET() {
           titleHi?: string;
           subjectTag?: string;
           pages?: number;
-          pdfUrl?: string;
         } | null;
         return {
           orderId: String(o._id),
@@ -71,7 +70,6 @@ export async function GET() {
           titleHi: eb?.titleHi || "",
           subjectTag: eb?.subjectTag || "",
           pages: eb?.pages || 0,
-          pdfUrl: eb?.pdfUrl || "",
           purchasedAt: o.createdAt.toISOString(),
         };
       }),
