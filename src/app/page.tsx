@@ -13,7 +13,6 @@ import {
   EXAM_CALENDAR,
   EbookItem,
   ExamCalendarEntry,
-  Language,
   MONTHLY_PDFS,
   MonthlyPdfIssue,
   QuizQuestion,
@@ -38,6 +37,7 @@ import { SubscribeBand } from "@/components/SubscribeBand";
 import { Footer } from "@/components/Footer";
 import { AuthUser, LoginModal } from "@/components/LoginModal";
 import { ToastContainer, ToastMessage } from "@/components/Toast";
+import { useGlobalLang } from "@/lib/useGlobalLang";
 
 const BOOKMARKS_KEY = "ics-bookmarked-articles";
 const EMPTY_BOOKMARKS: string[] = [];
@@ -78,7 +78,7 @@ function getServerBookmarksSnapshot(): string[] {
 }
 
 export default function HomePage() {
-  const [lang, setLang] = useState<Language>("hi");
+  const [lang, toggleLang] = useGlobalLang();
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loginOpen, setLoginOpen] = useState(false);
   const [pendingItemLabel, setPendingItemLabel] = useState<string | null>(null);
@@ -285,7 +285,7 @@ export default function HomePage() {
         />
         <Header
           lang={lang}
-          onToggleLang={() => setLang((prev) => (prev === "hi" ? "en" : "hi"))}
+          onToggleLang={toggleLang}
           user={user}
           onOpenLogin={() => {
             setPendingItemLabel(null);

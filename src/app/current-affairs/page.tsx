@@ -10,11 +10,12 @@ import {
   NewsCategory,
 } from "@/data/mockContent";
 import { InnerPageShell } from "@/components/InnerPageShell";
+import { useGlobalLang } from "@/lib/useGlobalLang";
 
 export default function CurrentAffairsPage() {
   const [articles, setArticles] = useState<CurrentAffairArticle[]>(CURRENT_AFFAIRS);
   const [category, setCategory] = useState<NewsCategory>("All");
-  const [lang, setLang] = useState<"hi" | "en">("hi");
+  const [lang] = useGlobalLang();
 
   useEffect(() => {
     let active = true;
@@ -41,38 +42,15 @@ export default function CurrentAffairsPage() {
   return (
     <InnerPageShell title="Current Affairs" backHref="/" backLabel="Home">
       <div className="space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="font-hindi text-2xl sm:text-3xl font-extrabold">
-              {lang === "hi" ? "दैनिक करेंट अफेयर्स" : "Daily Current Affairs"}
-            </h1>
-            <p className="text-xs sm:text-sm text-[var(--muted)]">
-              {lang === "hi"
-                ? "SSC, Railway, MPPSC व पुलिस परीक्षाओं के लिए द्विभाषी सार"
-                : "Bilingual exam briefings for SSC, Railway, MPPSC & Police"}
-            </p>
-          </div>
-
-          <div className="inline-flex rounded-full border border-[var(--border)] bg-[var(--surface)] p-1 text-xs font-bold">
-            <button
-              type="button"
-              onClick={() => setLang("hi")}
-              className={`rounded-full px-3 py-1 ${
-                lang === "hi" ? "bg-[var(--primary)] text-white" : "text-[var(--muted)]"
-              }`}
-            >
-              हिंदी
-            </button>
-            <button
-              type="button"
-              onClick={() => setLang("en")}
-              className={`rounded-full px-3 py-1 ${
-                lang === "en" ? "bg-[var(--primary)] text-white" : "text-[var(--muted)]"
-              }`}
-            >
-              English
-            </button>
-          </div>
+        <div>
+          <h1 className="font-hindi text-2xl sm:text-3xl font-extrabold">
+            {lang === "hi" ? "दैनिक करेंट अफेयर्स" : "Daily Current Affairs"}
+          </h1>
+          <p className="text-xs sm:text-sm text-[var(--muted)]">
+            {lang === "hi"
+              ? "SSC, Railway, MPPSC व पुलिस परीक्षाओं के लिए द्विभाषी सार"
+              : "Bilingual exam briefings for SSC, Railway, MPPSC & Police"}
+          </p>
         </div>
 
         <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">

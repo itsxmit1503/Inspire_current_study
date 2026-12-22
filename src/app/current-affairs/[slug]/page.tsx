@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Share2, Sparkles } from "lucide-react";
 import { CURRENT_AFFAIRS, CurrentAffairArticle } from "@/data/mockContent";
 import { InnerPageShell } from "@/components/InnerPageShell";
+import { useGlobalLang } from "@/lib/useGlobalLang";
 
 function CurrentAffairDetailContent() {
   const params = useParams<{ slug: string }>();
@@ -15,7 +16,7 @@ function CurrentAffairDetailContent() {
       CURRENT_AFFAIRS.find((a) => a.slug === slug || a.id === slug) || null
     );
   });
-  const [lang, setLang] = useState<"hi" | "en">("hi");
+  const [lang] = useGlobalLang();
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -96,36 +97,14 @@ function CurrentAffairDetailContent() {
               </span>
             </div>
 
-            <div className="flex items-center gap-2">
-              <div className="inline-flex rounded-full border border-[var(--border)] bg-[var(--bg)] p-0.5 text-xs font-bold">
-                <button
-                  type="button"
-                  onClick={() => setLang("hi")}
-                  className={`rounded-full px-2.5 py-1 ${
-                    lang === "hi" ? "bg-[var(--primary)] text-white" : "text-[var(--muted)]"
-                  }`}
-                >
-                  हिंदी
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setLang("en")}
-                  className={`rounded-full px-2.5 py-1 ${
-                    lang === "en" ? "bg-[var(--primary)] text-white" : "text-[var(--muted)]"
-                  }`}
-                >
-                  EN
-                </button>
-              </div>
-              <button
-                type="button"
-                onClick={handleShare}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] px-3 py-1.5 text-xs font-bold hover:border-[var(--sky)]"
-              >
-                <Share2 className="h-3.5 w-3.5 text-[var(--primary)]" />
-                {copied ? "Copied!" : "Share"}
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={handleShare}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] px-3 py-1.5 text-xs font-bold hover:border-[var(--sky)]"
+            >
+              <Share2 className="h-3.5 w-3.5 text-[var(--primary)]" />
+              {copied ? "Copied!" : "Share"}
+            </button>
           </div>
 
           <h1 className="font-hindi text-2xl sm:text-3xl font-extrabold text-[var(--ink)] leading-snug">
