@@ -407,14 +407,13 @@ export default function TypingTestPage() {
                 Test Result
               </button>
 
-              <a
-                href="/resources/hindi-english-typing.pdf"
-                download
+              <Link
+                href="/ebooks/eb-hindi-english-typing"
                 className="inline-flex items-center gap-1.5 rounded-full bg-white/15 hover:bg-white/25 px-3.5 py-1.5 text-xs font-bold text-white whitespace-nowrap transition-colors"
               >
                 <Download className="h-3.5 w-3.5" />
                 Download Passage PDF
-              </a>
+              </Link>
             </div>
 
             <Link

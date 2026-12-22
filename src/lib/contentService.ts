@@ -226,11 +226,11 @@ export async function ensureSeededIfConnected(): Promise<boolean> {
 
     // Ensure Paid prices on Khel Ratna (₹29) & RPF Constable PYQ (₹49) if seeded earlier as free
     await EbookModel.updateOne(
-      { pdfUrl: "/resources/khel-ratna-puraskar.pptx", isPaid: false, priceInr: 0 },
+      { slug: "pptx-khel-ratna", isPaid: false, priceInr: 0 },
       { $set: { isPaid: true, priceInr: 29 } }
     );
     await EbookModel.updateOne(
-      { pdfUrl: "/resources/rpf-con-pyq-ebook-1.pdf", isPaid: false, priceInr: 0 },
+      { slug: "eb-rpf-con-pyq-1", isPaid: false, priceInr: 0 },
       { $set: { isPaid: true, priceInr: 49 } }
     );
   }
@@ -487,13 +487,13 @@ export async function getPublicBootstrapData(userId?: string) {
       if (cleanImgs.length === 0) {
         const cap = (p.captionEn + " " + p.captionHi).toLowerCase();
         if (cat === "Inspiration") {
-          cleanImgs.push("/resources/inspiretion-quote.png");
+          cleanImgs.push("/images/community/inspiretion-quote.png");
         } else if (cap.includes("railway") || cap.includes("ntpc")) {
-          cleanImgs.push("/resources/community-railway.jpg");
+          cleanImgs.push("/images/community/community-railway.jpg");
         } else if (cap.includes("police")) {
-          cleanImgs.push("/resources/community-police.jpg");
+          cleanImgs.push("/images/community/community-police.jpg");
         } else {
-          cleanImgs.push("/resources/community-akashvani.jpg");
+          cleanImgs.push("/images/community/community-akashvani.jpg");
         }
       }
       return {

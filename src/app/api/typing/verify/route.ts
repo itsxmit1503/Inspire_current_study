@@ -4,6 +4,7 @@ import { z } from "zod";
 import { connectToDatabase } from "@/lib/mongodb";
 import { getSessionUser } from "@/lib/auth";
 import { isValidObjectId } from "@/lib/validators";
+import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 import { TypingPlanModel } from "@/models/TypingPlan";
 import { UserModel } from "@/models/User";
 
@@ -18,6 +19,15 @@ const VerifyTypingRazorpaySchema = z
 
 export async function POST(req: NextRequest) {
   try {
+    const ip = getClientIp(req);
+    const rl = checkRateLimit(`typing-verify:${ip}`, 15, 10 * 60 * 1000);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { error: "Too many verification requests." },
+        { status: 429 }
+      );
+    }
+
     const user = await getSessionUser();
     if (!user) {
       return NextResponse.json({ error: "Unauthorized." }, { status: 401 });

@@ -513,7 +513,7 @@ export const COMMUNITY_POSTS: CommunityPostItem[] = [
       "नियत साफ रखिए... नियति अपने आप बदल जाती है ॥ क्योंकि सबूत इंसान को चाहिए ... ईश्वर तो सब जानता है ॥",
     captionEn:
       "Keep your intentions pure — destiny transforms on its own. Humans seek proof, while the Almighty knows everything.",
-    images: ["/resources/inspiretion-quote.png"],
+    images: ["/images/community/inspiretion-quote.png"],
     status: "Published",
     reactions: 214,
     createdAt: "2026-12-21T08:00:00.000Z",
@@ -525,7 +525,7 @@ export const COMMUNITY_POSTS: CommunityPostItem[] = [
       "आकाशवाणी समाचार सार: केंद्रीय मंत्रिमंडल ने नई उच्च शिक्षा छात्रवृत्ति योजना और डिजिटल अध्ययन मिशन को मंजूरी दी। SSC CGL व MPPSC के लिए महत्वपूर्ण बिंदु।",
     captionEn:
       "Akashvani News Brief: Union Cabinet approves expanded Higher Education Scholarship & Digital Study Mission — key takeaway for SSC CGL & MPPSC.",
-    images: ["/resources/community-akashvani.jpg"],
+    images: ["/images/community/community-akashvani.jpg"],
     status: "Published",
     reactions: 142,
     createdAt: "2026-12-20T08:30:00.000Z",
@@ -537,7 +537,7 @@ export const COMMUNITY_POSTS: CommunityPostItem[] = [
       "Railway NTPC (Undergraduate & Graduate) और ALP / Technician छात्रों के लिए Science & Static GK की 181-पेज की ई-बुक अपडेट कर दी गई है।",
     captionEn:
       "Updated 181-page All-Subject GK E-Book is now live for Railway NTPC (UG & Graduate), ALP & Technician aspirants.",
-    images: ["/resources/community-railway.jpg"],
+    images: ["/images/community/community-railway.jpg"],
     status: "Published",
     reactions: 98,
     createdAt: "2026-12-19T14:15:00.000Z",
@@ -549,7 +549,7 @@ export const COMMUNITY_POSTS: CommunityPostItem[] = [
       "MP Police (SI, ASI, Constable) और UP Police भर्ती के लिए मध्य प्रदेश व उत्तर प्रदेश सामान्य ज्ञान का विशेष कैप्सूल देखें।",
     captionEn:
       "Special State GK Capsule for MP Police (SI, ASI, Constable) and UP Police recruitment exams is now available.",
-    images: ["/resources/community-police.jpg"],
+    images: ["/images/community/community-police.jpg"],
     status: "Published",
     reactions: 116,
     createdAt: "2026-12-18T11:00:00.000Z",
@@ -568,7 +568,6 @@ export const MONTHLY_PDFS: MonthlyPdfIssue[] = [
     isPaid: false,
     priceInr: 0,
     coverImageUrl: "/thumbnails/cm-gov-26dec.jpg",
-    pdfUrl: "/resources/cm-gov-26dec.pptx",
     topics: [
       "All 28 States Chief Ministers & Governors (Updated Dec 2026)",
       "Union Territories Lt. Governors & Administrators",
@@ -592,7 +591,6 @@ export const MONTHLY_PDFS: MonthlyPdfIssue[] = [
     isPaid: true,
     priceInr: 29,
     coverImageUrl: "/thumbnails/khel-ratna-puraskar.jpg",
-    pdfUrl: "/resources/khel-ratna-puraskar.pptx",
     topics: [
       "Major Dhyan Chand Khel Ratna Award Winners",
       "Arjuna, Dronacharya & National Sports Awards",
@@ -616,7 +614,6 @@ export const MONTHLY_PDFS: MonthlyPdfIssue[] = [
     isPaid: false,
     priceInr: 0,
     coverImageUrl: "/thumbnails/khel-ratna-puraskar-1.jpg",
-    pdfUrl: "/resources/khel-ratna-puraskar-1.pptx",
     topics: [
       "Updated Sports Awards Revision Deck",
       "Important Trophies, Venues & Records",
@@ -642,7 +639,6 @@ export const EBOOKS: EbookItem[] = [
     isPaid: true,
     priceInr: 49,
     coverImageUrl: "/thumbnails/rpf-con-pyq-ebook-1.png",
-    pdfUrl: "/resources/rpf-con-pyq-ebook-1.pdf",
     accentTone: "sky",
     iconKey: "globe",
   },
@@ -657,7 +653,6 @@ export const EBOOKS: EbookItem[] = [
     isPaid: false,
     priceInr: 0,
     coverImageUrl: "/thumbnails/ebook-ntpc-all-sub-gk-ics.png",
-    pdfUrl: "/resources/ebook-ntpc-all-sub-gk-ics.pdf",
     accentTone: "sky",
     iconKey: "globe",
   },
@@ -672,7 +667,6 @@ export const EBOOKS: EbookItem[] = [
     isPaid: false,
     priceInr: 0,
     coverImageUrl: "/thumbnails/rpf-si-gk-ics-11.png",
-    pdfUrl: "/resources/rpf-si-gk-ics-11.pdf",
     accentTone: "indigo",
     iconKey: "landmark",
   },
@@ -687,7 +681,6 @@ export const EBOOKS: EbookItem[] = [
     isPaid: false,
     priceInr: 0,
     coverImageUrl: "/thumbnails/hindi-english-typing.png",
-    pdfUrl: "/resources/hindi-english-typing.pdf",
     accentTone: "amber",
     iconKey: "map-pin",
   },
