@@ -12,6 +12,10 @@ import {
 } from "@/lib/auth";
 import { UserModel } from "@/models/User";
 
+function cleanEnvValue(value: string | undefined): string {
+  return (value || "").trim().replace(/^["']|["']$/g, "").trim();
+}
+
 export async function POST(req: NextRequest) {
   try {
     const ip = getClientIp(req);
@@ -51,12 +55,12 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Bootstrap seeded admin from env vars if no admin exists yet
-    const seedEmail = process.env.ADMIN_SEED_EMAIL?.trim().toLowerCase();
-    const seedPassword = process.env.ADMIN_SEED_PASSWORD;
+    // Bootstrap seeded admin from env vars if that specific admin email does not exist yet
+    const seedEmail = cleanEnvValue(process.env.ADMIN_SEED_EMAIL).toLowerCase();
+    const seedPassword = cleanEnvValue(process.env.ADMIN_SEED_PASSWORD);
     if (seedEmail && seedPassword && parsed.data.email === seedEmail) {
-      const adminExists = await UserModel.exists({ role: "admin" });
-      if (!adminExists) {
+      const existingSeedUser = await UserModel.exists({ email: seedEmail });
+      if (!existingSeedUser) {
         const passwordHash = await hashPassword(seedPassword);
         await UserModel.create({
           name: "ICS Admin",
