@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import Image from "next/image";
 import {
   AnimatePresence,
@@ -177,11 +178,24 @@ export function Header({
 
   useEffect(() => {
     if (!mobileOpen) return;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevBodyTouch = document.body.style.touchAction;
+
+    document.documentElement.style.overflow = "hidden";
+    document.body.style.overflow = "hidden";
+    document.body.style.touchAction = "none";
+
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setMobileOpen(false);
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      document.documentElement.style.overflow = prevHtmlOverflow;
+      document.body.style.overflow = prevBodyOverflow;
+      document.body.style.touchAction = prevBodyTouch;
+      window.removeEventListener("keydown", onKey);
+    };
   }, [mobileOpen]);
 
   return (
@@ -464,165 +478,170 @@ export function Header({
         />
       </div>
 
-      {/* Mobile Slide-Over Drawer (All Links + Login + Language + Dark Mode) */}
-      <AnimatePresence>
-        {mobileOpen && (
-          <div className="fixed inset-0 z-50 md:hidden">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              onClick={() => setMobileOpen(false)}
-              className="fixed inset-0 bg-[#0F2940]/45"
-              aria-hidden="true"
-            />
-            <motion.aside
-              initial={{ x: "100%" }}
-              animate={{ x: 0 }}
-              exit={{ x: "100%" }}
-              transition={{ type: "spring", stiffness: 380, damping: 34 }}
-              className="fixed inset-y-0 right-0 w-72 max-w-[85vw] bg-[var(--surface)] text-[var(--ink)] p-5 flex flex-col justify-between shadow-2xl border-l border-[var(--border)] overflow-y-auto"
-              aria-label="Mobile menu"
-            >
-              <div>
-                <div className="flex items-center justify-between border-b border-[var(--border)] pb-3.5">
-                  <span className="text-sm font-extrabold">
-                    <span className="text-[#E53935]">Inspire</span>{" "}
-                    <span className="text-[var(--ink)]">Current</span>{" "}
-                    <span className="text-[#1B7A2C]">Study</span>
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setMobileOpen(false)}
-                    aria-label="Close menu"
-                    className="p-1.5 rounded-full bg-[var(--surface-soft)] text-[var(--ink)]"
-                  >
-                    <X className="h-4 w-4" strokeWidth={1.75} />
-                  </button>
-                </div>
+      {/* Mobile Slide-Over Drawer (Portaled to document.body above MobileBottomNav) */}
+      {typeof document !== "undefined" &&
+        createPortal(
+          <AnimatePresence>
+            {mobileOpen && (
+              <div className="fixed inset-0 z-[100] h-[100dvh] md:hidden">
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.2 }}
+                  onClick={() => setMobileOpen(false)}
+                  className="fixed inset-0 bg-[#0F2940]/50 touch-none"
+                  aria-hidden="true"
+                />
+                <motion.aside
+                  initial={{ x: "100%" }}
+                  animate={{ x: 0 }}
+                  exit={{ x: "100%" }}
+                  transition={{ type: "spring", stiffness: 380, damping: 34 }}
+                  className="relative ml-auto flex flex-col h-[100dvh] w-[82%] max-w-[320px] bg-[var(--surface)] text-[var(--ink)] shadow-2xl border-l border-[var(--border)]"
+                  aria-label="Mobile menu"
+                >
+                  {/* Top Header (shrink-0) */}
+                  <div className="shrink-0 px-5 pt-4 pb-3 border-b border-[var(--border)]">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-extrabold">
+                        <span className="text-[#E53935]">Inspire</span>{" "}
+                        <span className="text-[var(--ink)]">Current</span>{" "}
+                        <span className="text-[#1B7A2C]">Study</span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setMobileOpen(false)}
+                        aria-label="Close menu"
+                        className="p-1.5 rounded-full bg-[var(--surface-soft)] text-[var(--ink)]"
+                      >
+                        <X className="h-4 w-4" strokeWidth={1.75} />
+                      </button>
+                    </div>
+                    <p className="mt-2 text-[11px] font-semibold text-[var(--muted)] tabular-nums">
+                      {liveTimeStr}
+                    </p>
+                  </div>
 
-                {/* Live Date/Time on Mobile */}
-                <p className="mt-3 text-[11px] font-semibold text-[var(--muted)] tabular-nums">
-                  {liveTimeStr}
-                </p>
+                  {/* Middle Nav Links (independently scrollable) */}
+                  <nav className="flex-1 overflow-y-auto overscroll-contain px-5 py-2 flex flex-col divide-y divide-[var(--border)]">
+                    {NAV_LINKS.map((link) => (
+                      <a
+                        key={link.href}
+                        href={link.href}
+                        onClick={() => {
+                          setActiveSection(link.id);
+                          setMobileOpen(false);
+                        }}
+                        className="py-3 text-sm font-semibold text-[var(--ink)] hover:text-[var(--primary)] flex items-center justify-between"
+                      >
+                        <span>{lang === "hi" ? link.labelHi : link.labelEn}</span>
+                        <span className="text-xs text-[var(--muted)]">→</span>
+                      </a>
+                    ))}
+                  </nav>
 
-                <nav className="mt-3 flex flex-col divide-y divide-[var(--border)]">
-                  {NAV_LINKS.map((link) => (
-                    <a
-                      key={link.href}
-                      href={link.href}
-                      onClick={() => {
-                        setActiveSection(link.id);
-                        setMobileOpen(false);
-                      }}
-                      className="py-2.5 text-sm font-semibold text-[var(--ink)] hover:text-[var(--primary)] flex items-center justify-between"
-                    >
-                      <span>{lang === "hi" ? link.labelHi : link.labelEn}</span>
-                      <span className="text-xs text-[var(--muted)]">→</span>
-                    </a>
-                  ))}
-                </nav>
-              </div>
-
-              <div className="mt-5 pt-4 border-t border-[var(--border)] space-y-2.5">
-                <div className="flex items-center justify-center gap-2 pb-1">
-                  <a
-                    href="https://youtube.com/@ics72"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 text-[11px] font-bold"
-                  >
-                    <YouTubeIcon className="h-3.5 w-3.5 text-[#FF0000]" />
-                    YT
-                  </a>
-                  <a
-                    href="https://www.instagram.com/inspire_current_study01/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 text-[11px] font-bold"
-                  >
-                    <InstagramIcon className="h-3.5 w-3.5 text-[#E1306C]" />
-                    IG
-                  </a>
-                  <a
-                    href="https://t.me/InspireCurrentStudy"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 text-[11px] font-bold"
-                  >
-                    <TelegramIcon className="h-3.5 w-3.5 text-[#0088CC]" />
-                    TG
-                  </a>
-                </div>
-                {user?.role === "admin" && (
-                  <Link
-                    href="/admin"
-                    onClick={() => setMobileOpen(false)}
-                    className="w-full inline-flex items-center justify-center gap-2 rounded-full border border-[var(--primary)] bg-[var(--surface-soft)] py-2 text-xs font-bold text-[var(--primary)]"
-                  >
-                    <ShieldCheck className="h-4 w-4" strokeWidth={2} />
-                    Admin Dashboard
-                  </Link>
-                )}
-
-                {user ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onLogout();
-                      setMobileOpen(false);
-                    }}
-                    className="w-full inline-flex items-center justify-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface-soft)] py-2 text-xs font-bold text-[var(--primary)]"
-                  >
-                    <UserCheck className="h-4 w-4" strokeWidth={2} />
-                    {user.name} (Sign Out)
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMobileOpen(false);
-                      onOpenLogin();
-                    }}
-                    className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-[var(--primary)] py-2.5 text-xs font-bold text-white btn-primary-tactile"
-                  >
-                    <LogIn className="h-4 w-4" strokeWidth={2} />
-                    {lang === "hi" ? "लॉगिन करें" : "Login"}
-                  </button>
-                )}
-
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={onToggleLang}
-                    className="rounded-xl border border-[var(--border)] bg-[var(--surface-soft)] py-2 text-xs font-bold text-[var(--ink)]"
-                  >
-                    {lang === "hi" ? "English (EN)" : "हिन्दी (हिं)"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleToggleTheme}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface-soft)] py-2 text-xs font-bold text-[var(--ink)]"
-                  >
-                    {theme === "dark" ? (
-                      <>
-                        <Sun className="h-3.5 w-3.5" strokeWidth={1.75} />
-                        Light
-                      </>
-                    ) : (
-                      <>
-                        <Moon className="h-3.5 w-3.5" strokeWidth={1.75} />
-                        Dark
-                      </>
+                  {/* Bottom Actions (shrink-0 + safe area) */}
+                  <div className="shrink-0 border-t border-[var(--border)] px-5 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))] space-y-2.5">
+                    <div className="flex items-center justify-center gap-2 pb-1">
+                      <a
+                        href="https://youtube.com/@ics72"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 text-[11px] font-bold"
+                      >
+                        <YouTubeIcon className="h-3.5 w-3.5 text-[#FF0000]" />
+                        YT
+                      </a>
+                      <a
+                        href="https://www.instagram.com/inspire_current_study01/"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 text-[11px] font-bold"
+                      >
+                        <InstagramIcon className="h-3.5 w-3.5 text-[#E1306C]" />
+                        IG
+                      </a>
+                      <a
+                        href="https://t.me/InspireCurrentStudy"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 text-[11px] font-bold"
+                      >
+                        <TelegramIcon className="h-3.5 w-3.5 text-[#0088CC]" />
+                        TG
+                      </a>
+                    </div>
+                    {user?.role === "admin" && (
+                      <Link
+                        href="/admin"
+                        onClick={() => setMobileOpen(false)}
+                        className="w-full inline-flex items-center justify-center gap-2 rounded-full border border-[var(--primary)] bg-[var(--surface-soft)] py-2 text-xs font-bold text-[var(--primary)]"
+                      >
+                        <ShieldCheck className="h-4 w-4" strokeWidth={2} />
+                        Admin Dashboard
+                      </Link>
                     )}
-                  </button>
-                </div>
+
+                    {user ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onLogout();
+                          setMobileOpen(false);
+                        }}
+                        className="w-full inline-flex items-center justify-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface-soft)] py-2 text-xs font-bold text-[var(--primary)]"
+                      >
+                        <UserCheck className="h-4 w-4" strokeWidth={2} />
+                        {user.name} (Sign Out)
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMobileOpen(false);
+                          onOpenLogin();
+                        }}
+                        className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-[var(--primary)] py-2.5 text-xs font-bold text-white btn-primary-tactile"
+                      >
+                        <LogIn className="h-4 w-4" strokeWidth={2} />
+                        {lang === "hi" ? "लॉगिन करें" : "Login"}
+                      </button>
+                    )}
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={onToggleLang}
+                        className="rounded-xl border border-[var(--border)] bg-[var(--surface-soft)] py-2 text-xs font-bold text-[var(--ink)]"
+                      >
+                        {lang === "hi" ? "English (EN)" : "हिन्दी (हिं)"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleToggleTheme}
+                        className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface-soft)] py-2 text-xs font-bold text-[var(--ink)]"
+                      >
+                        {theme === "dark" ? (
+                          <>
+                            <Sun className="h-3.5 w-3.5" strokeWidth={1.75} />
+                            Light
+                          </>
+                        ) : (
+                          <>
+                            <Moon className="h-3.5 w-3.5" strokeWidth={1.75} />
+                            Dark
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                </motion.aside>
               </div>
-            </motion.aside>
-          </div>
+            )}
+          </AnimatePresence>,
+          document.body
         )}
-      </AnimatePresence>
     </header>
   );
 }
