@@ -56,6 +56,24 @@ function subscribeBookmarks(callback: () => void) {
   };
 }
 
+function dedupeItems<T extends { id?: string; slug?: string }>(
+  items: T[],
+  fallbackKey: (item: T) => string
+): T[] {
+  const seen = new Set<string>();
+  const result: T[] = [];
+  for (const item of items) {
+    const key = (item.slug || fallbackKey(item) || item.id || "")
+      .toLowerCase()
+      .trim();
+    if (!key || !seen.has(key)) {
+      if (key) seen.add(key);
+      result.push(item);
+    }
+  }
+  return result;
+}
+
 function getBookmarksSnapshot(): string[] {
   try {
     const raw = localStorage.getItem(BOOKMARKS_KEY);
@@ -129,11 +147,19 @@ export default function HomePage() {
           quiz?: QuizQuestion[];
           settings?: SiteSettingsData;
         };
-        if (cData.articles?.length) setArticles(cData.articles);
+        if (cData.articles?.length)
+          setArticles(dedupeItems(cData.articles, (a) => a.headlineEn));
         if (cData.communityPosts?.length)
-          setCommunityPosts(cData.communityPosts);
-        if (cData.monthlyPdfs?.length) setMonthlyPdfs(cData.monthlyPdfs);
-        if (cData.ebooks?.length) setEbooks(cData.ebooks);
+          setCommunityPosts(
+            dedupeItems(
+              cData.communityPosts,
+              (p) => `${p.category}::${p.captionEn || p.captionHi}`
+            )
+          );
+        if (cData.monthlyPdfs?.length)
+          setMonthlyPdfs(dedupeItems(cData.monthlyPdfs, (m) => m.monthEn));
+        if (cData.ebooks?.length)
+          setEbooks(dedupeItems(cData.ebooks, (b) => b.titleEn));
         if (cData.videos?.length) setVideos(cData.videos);
         if (cData.exams?.length) setExams(cData.exams);
         if (cData.quiz?.length) setQuizQuestions(cData.quiz);
@@ -168,11 +194,19 @@ export default function HomePage() {
             quiz?: QuizQuestion[];
             settings?: SiteSettingsData;
           };
-          if (cData.articles?.length) setArticles(cData.articles);
+          if (cData.articles?.length)
+            setArticles(dedupeItems(cData.articles, (a) => a.headlineEn));
           if (cData.communityPosts?.length)
-            setCommunityPosts(cData.communityPosts);
-          if (cData.monthlyPdfs?.length) setMonthlyPdfs(cData.monthlyPdfs);
-          if (cData.ebooks?.length) setEbooks(cData.ebooks);
+            setCommunityPosts(
+              dedupeItems(
+                cData.communityPosts,
+                (p) => `${p.category}::${p.captionEn || p.captionHi}`
+              )
+            );
+          if (cData.monthlyPdfs?.length)
+            setMonthlyPdfs(dedupeItems(cData.monthlyPdfs, (m) => m.monthEn));
+          if (cData.ebooks?.length)
+            setEbooks(dedupeItems(cData.ebooks, (b) => b.titleEn));
           if (cData.videos?.length) setVideos(cData.videos);
           if (cData.exams?.length) setExams(cData.exams);
           if (cData.quiz?.length) setQuizQuestions(cData.quiz);

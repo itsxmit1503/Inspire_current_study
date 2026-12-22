@@ -148,7 +148,7 @@ export function CommunityFeed({ lang, posts, onNotify }: CommunityFeedProps) {
           </div>
         </div>
 
-        <div className="mt-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div className="mt-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 items-start gap-5">
           {visiblePosts.map((post) => {
             const validImgs = (post.images || []).filter(
               (url) =>
@@ -219,8 +219,20 @@ export function CommunityFeed({ lang, posts, onNotify }: CommunityFeedProps) {
                   </div>
                 )}
 
-                <div className="p-5 flex-1 flex flex-col justify-between">
-                  <div className="border-l-[3px] border-l-[var(--primary)] pl-3">
+                <div
+                  className={`p-5 flex flex-col ${
+                    activeImg
+                      ? "flex-1 justify-between"
+                      : "justify-center bg-[var(--surface-soft)]/35"
+                  }`}
+                >
+                  <div
+                    className={
+                      activeImg
+                        ? "border-l-[3px] border-l-[var(--primary)] pl-3"
+                        : "rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 text-center"
+                    }
+                  >
                     <div className="flex items-center justify-between gap-2">
                       <span className="rounded-full bg-[var(--surface-soft)] px-2.5 py-0.5 text-[11px] font-extrabold text-[var(--primary)]">
                         {post.category}
@@ -229,7 +241,11 @@ export function CommunityFeed({ lang, posts, onNotify }: CommunityFeedProps) {
                         {dateLabel}
                       </span>
                     </div>
-                    <p className="mt-2.5 font-hindi text-sm text-[var(--ink)] leading-relaxed">
+                    <p
+                      className={`mt-3 font-hindi text-[var(--ink)] leading-relaxed ${
+                        activeImg ? "text-sm" : "text-base font-semibold py-2"
+                      }`}
+                    >
                       {lang === "hi" ? post.captionHi : post.captionEn}
                     </p>
                   </div>

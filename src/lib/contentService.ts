@@ -395,11 +395,38 @@ export async function getPublicBootstrapData(userId?: string) {
     paidOrders.map((o) => String(o.ebookId))
   );
 
-  const uniqueEbooksAll = Array.from(
-    new Map(
-      ebooksAll.map((item) => [item.pdfUrl || String(item._id), item])
-    ).values()
-  );
+  const uniqueEbooksMap = new Map<string, (typeof ebooksAll)[number]>();
+  for (const item of ebooksAll) {
+    const key = (
+      item.slug ||
+      item.titleEn ||
+      item.titleHi ||
+      item.pdfUrl ||
+      String(item._id)
+    )
+      .toLowerCase()
+      .trim();
+    const existing = uniqueEbooksMap.get(key);
+    if (!existing) {
+      uniqueEbooksMap.set(key, item);
+    } else if (!existing.filePublicId && item.filePublicId) {
+      uniqueEbooksMap.set(key, item);
+    }
+  }
+  const uniqueEbooksAll = Array.from(uniqueEbooksMap.values());
+
+  const uniquePostsMap = new Map<string, (typeof posts)[number]>();
+  for (const p of posts) {
+    const rawCat = String(p.category || "Current Affairs");
+    const normCat = rawCat === "Inspiretion" ? "Inspiration" : rawCat;
+    const key = `${normCat}::${(p.captionEn || p.captionHi || String(p._id))
+      .toLowerCase()
+      .trim()}`;
+    if (!uniquePostsMap.has(key)) {
+      uniquePostsMap.set(key, p);
+    }
+  }
+  const uniquePosts = Array.from(uniquePostsMap.values());
 
   const monthlyPdfs = uniqueEbooksAll
     .filter((e) => e.kind === "monthly")
@@ -470,7 +497,7 @@ export async function getPublicBootstrapData(userId?: string) {
       imageUrl: a.imageUrl || undefined,
       source: a.source || undefined,
     })),
-    communityPosts: posts.map((p) => {
+    communityPosts: uniquePosts.map((p) => {
       const rawCat = String(p.category || "Current Affairs");
       const cat = (rawCat === "Inspiretion" ? "Inspiration" : rawCat) as
         | "Inspiration"

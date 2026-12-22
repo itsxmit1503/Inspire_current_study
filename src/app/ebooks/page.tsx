@@ -28,8 +28,28 @@ export default function EbooksLibraryPage() {
           ebooks?: EbookItem[];
           monthlyPdfs?: MonthlyPdfIssue[];
         };
-        if (data.ebooks) setEbooks(data.ebooks);
-        if (data.monthlyPdfs) setMonthly(data.monthlyPdfs);
+        if (data.ebooks) {
+          const seen = new Set<string>();
+          setEbooks(
+            data.ebooks.filter((b) => {
+              const k = (b.slug || b.titleEn || b.id).toLowerCase().trim();
+              if (seen.has(k)) return false;
+              seen.add(k);
+              return true;
+            })
+          );
+        }
+        if (data.monthlyPdfs) {
+          const seen = new Set<string>();
+          setMonthly(
+            data.monthlyPdfs.filter((m) => {
+              const k = (m.slug || m.monthEn || m.id).toLowerCase().trim();
+              if (seen.has(k)) return false;
+              seen.add(k);
+              return true;
+            })
+          );
+        }
       } catch {
         // Keep static fallback
       }

@@ -45,6 +45,28 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const dupQuery: Record<string, unknown>[] = [];
+    if (parsed.data.titleEn) {
+      dupQuery.push({
+        titleEn: new RegExp(
+          `^${parsed.data.titleEn.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`,
+          "i"
+        ),
+      });
+    }
+    if (parsed.data.pdfUrl) {
+      dupQuery.push({ pdfUrl: parsed.data.pdfUrl });
+    }
+    if (dupQuery.length > 0) {
+      const existing = await EbookModel.findOne({ $or: dupQuery }).lean();
+      if (existing) {
+        return NextResponse.json(
+          { error: "An E-Book/PDF with this title or file already exists." },
+          { status: 409 }
+        );
+      }
+    }
+
     const created = await EbookModel.create({
       ...parsed.data,
       priceInr: parsed.data.isPaid ? parsed.data.priceInr : 0,
