@@ -5,6 +5,7 @@ import { connectToDatabase } from "@/lib/mongodb";
 import { UserModel } from "@/models/User";
 
 export const AUTH_COOKIE_NAME = "ics_session";
+export const ADMIN_AUTH_COOKIE_NAME = "ics_admin_session";
 const BCRYPT_ROUNDS = 12;
 
 export interface SessionPayload {
@@ -89,6 +90,22 @@ export async function clearAuthCookie(): Promise<void> {
   cookieStore.delete(AUTH_COOKIE_NAME);
 }
 
+export async function setAdminAuthCookie(token: string): Promise<void> {
+  const cookieStore = await cookies();
+  cookieStore.set(ADMIN_AUTH_COOKIE_NAME, token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: 60 * 60 * 24 * 7,
+  });
+}
+
+export async function clearAdminAuthCookie(): Promise<void> {
+  const cookieStore = await cookies();
+  cookieStore.delete(ADMIN_AUTH_COOKIE_NAME);
+}
+
 export async function getSessionUser(): Promise<SessionPayload | null> {
   const cookieStore = await cookies();
   const token = cookieStore.get(AUTH_COOKIE_NAME)?.value;
@@ -115,9 +132,24 @@ export async function getVerifiedSessionUser(): Promise<SessionPayload | null> {
 }
 
 export async function requireAdminSession(): Promise<SessionPayload | null> {
-  const user = await getVerifiedSessionUser();
-  if (!user || user.role !== "admin") {
+  const cookieStore = await cookies();
+  const token = cookieStore.get(ADMIN_AUTH_COOKIE_NAME)?.value;
+  if (!token) return null;
+  const session = await verifySessionToken(token);
+  if (!session || session.role !== "admin") {
     return null;
   }
-  return user;
+  const conn = await connectToDatabase();
+  if (!conn) return null;
+  const dbUser = await UserModel.findById(session.userId)
+    .select("role tokenVersion")
+    .lean();
+  if (
+    !dbUser ||
+    dbUser.role !== "admin" ||
+    (dbUser.tokenVersion ?? 0) !== (session.tokenVersion ?? 0)
+  ) {
+    return null;
+  }
+  return session;
 }

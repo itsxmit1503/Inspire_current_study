@@ -15,12 +15,10 @@ import {
   LogOut,
   Menu,
   Moon,
-  ShieldCheck,
   Sun,
   UserCheck,
   X,
 } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Language } from "@/data/mockContent";
 import type { AuthUser } from "@/components/LoginModal";
@@ -280,17 +278,7 @@ export function Header({
               </span>
             </motion.button>
 
-            {/* Admin Link + Login / User Badge */}
-            {user?.role === "admin" && (
-              <Link
-                href="/admin"
-                className="hidden sm:inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--surface-soft)] px-2.5 py-1.5 text-xs font-extrabold text-[var(--primary)] hover:border-[var(--sky)] transition-colors"
-              >
-                <ShieldCheck className="h-3.5 w-3.5" strokeWidth={2} />
-                <span>Admin</span>
-              </Link>
-            )}
-
+            {/* Login / User Badge */}
             {user ? (
               <motion.button
                 type="button"
@@ -572,17 +560,6 @@ export function Header({
                         TG
                       </a>
                     </div>
-                    {user?.role === "admin" && (
-                      <Link
-                        href="/admin"
-                        onClick={() => setMobileOpen(false)}
-                        className="w-full inline-flex items-center justify-center gap-2 rounded-full border border-[var(--primary)] bg-[var(--surface-soft)] py-2 text-xs font-bold text-[var(--primary)]"
-                      >
-                        <ShieldCheck className="h-4 w-4" strokeWidth={2} />
-                        Admin Dashboard
-                      </Link>
-                    )}
-
                     {user ? (
                       <button
                         type="button"

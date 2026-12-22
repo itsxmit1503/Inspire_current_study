@@ -3,7 +3,7 @@ import { generateSecret, generateURI, verifySync } from "otplib";
 import QRCode from "qrcode";
 import { z } from "zod";
 import { connectToDatabase } from "@/lib/mongodb";
-import { clearAuthCookie, requireAdminSession } from "@/lib/auth";
+import { clearAdminAuthCookie, requireAdminSession } from "@/lib/auth";
 import { UserModel } from "@/models/User";
 
 const SecurityActionSchema = z.discriminatedUnion("action", [
@@ -155,7 +155,7 @@ export async function POST(req: NextRequest) {
         { new: true }
       ).select("tokenVersion");
 
-      await clearAuthCookie();
+      await clearAdminAuthCookie();
 
       return NextResponse.json({
         loggedOutAll: true,

@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   BookOpen,
   CalendarDays,
@@ -11,6 +12,7 @@ import {
   HelpCircle,
   Keyboard,
   LayoutDashboard,
+  LogOut,
   Menu,
   Newspaper,
   PlayCircle,
@@ -486,6 +488,7 @@ export function AdminDashboard() {
   const [sectionVis, setSectionVis] = useState<SectionVisibilityData>(
     DEFAULT_SITE_SETTINGS.sectionVisibility!
   );
+  const router = useRouter();
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -1266,7 +1269,7 @@ export function AdminDashboard() {
             Security
           </p>
           <Link
-            href="/admin/security"
+            href="/q8v-k2m9-z4x7/security"
             onClick={() => onSelect?.()}
             className="w-full flex items-center gap-2.5 rounded-sm border-l-2 border-transparent px-2.5 py-1.5 text-[13px] font-medium text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A] transition-colors"
           >
@@ -1276,7 +1279,7 @@ export function AdminDashboard() {
         </div>
       </nav>
 
-      <div className="p-3 border-t border-[#E2E8F0] shrink-0">
+      <div className="p-3 border-t border-[#E2E8F0] shrink-0 space-y-2">
         <Link
           href="/"
           className="w-full inline-flex items-center justify-between rounded-md border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] px-3 py-1.5 text-[12px] font-medium text-[#0F172A] transition-colors"
@@ -1284,6 +1287,17 @@ export function AdminDashboard() {
           <span>View Site</span>
           <ExternalLink className="h-3.5 w-3.5 text-[#64748B]" />
         </Link>
+        <button
+          type="button"
+          onClick={async () => {
+            await fetch("/api/admin/auth/logout", { method: "POST" });
+            router.refresh();
+          }}
+          className="w-full inline-flex items-center justify-between rounded-md border border-red-200 bg-red-50 hover:bg-red-100 px-3 py-1.5 text-[12px] font-medium text-red-700 transition-colors"
+        >
+          <span>Admin Logout</span>
+          <LogOut className="h-3.5 w-3.5 text-red-600" />
+        </button>
       </div>
     </div>
   );

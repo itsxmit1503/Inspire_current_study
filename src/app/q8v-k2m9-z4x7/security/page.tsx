@@ -28,7 +28,7 @@ export default function AdminSecurityPage() {
       const res = await fetch("/api/admin/security", { cache: "no-store" });
       if (res.status === 401) {
         setStatus(null);
-        setError("Admin session required. Sign in again from the main site.");
+        setError("Admin session required. Sign in again.");
         return;
       }
       const data = (await res.json()) as SecurityStatus & { error?: string };
@@ -52,7 +52,7 @@ export default function AdminSecurityPage() {
         if (cancelled) return;
         if (res.status === 401) {
           setStatus(null);
-          setError("Admin session required. Sign in again from the main site.");
+          setError("Admin session required. Sign in again.");
           return;
         }
         const data = (await res.json()) as SecurityStatus & { error?: string };
@@ -189,7 +189,7 @@ export default function AdminSecurityPage() {
         <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
             <Link
-              href="/admin"
+              href="/q8v-k2m9-z4x7"
               className="inline-flex items-center gap-1.5 rounded-md border border-[#E2E8F0] bg-white px-2.5 py-1.5 text-xs font-medium text-[#475569] hover:bg-[#F1F5F9] hover:text-[#0F172A]"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
@@ -229,10 +229,10 @@ export default function AdminSecurityPage() {
               Your admin session is inactive or revoked.
             </p>
             <Link
-              href="/"
+              href="/q8v-k2m9-z4x7"
               className="inline-flex items-center rounded-md bg-[#0284C7] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#0369A1]"
             >
-              Go to Home &amp; Sign In
+              Sign In to Admin Console
             </Link>
           </div>
         ) : (

@@ -33,7 +33,7 @@ export function getMobileTabIndex(pathname: string): number {
 
 export function MobileBottomNav() {
   const pathname = usePathname() || "/";
-  if (pathname.startsWith("/admin")) return null;
+  if (pathname.startsWith("/q8v-k2m9-z4x7")) return null;
 
   const activeIndex = getMobileTabIndex(pathname);
 
