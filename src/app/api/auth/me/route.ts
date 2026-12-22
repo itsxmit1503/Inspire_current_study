@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
-import { getSessionUser } from "@/lib/auth";
+import { clearAuthCookie, getVerifiedSessionUser } from "@/lib/auth";
 
 export async function GET() {
-  const user = await getSessionUser();
+  const user = await getVerifiedSessionUser();
+  if (!user) {
+    await clearAuthCookie();
+  }
   return NextResponse.json({ user });
 }

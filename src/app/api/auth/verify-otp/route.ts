@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
 import { VerifyOtpSchema } from "@/lib/validators";
 import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
+import { verifyTurnstileToken } from "@/lib/turnstile";
 import {
   setAuthCookie,
   signSessionToken,
@@ -28,6 +29,17 @@ export async function POST(req: NextRequest) {
     if (!parsed.success) {
       return NextResponse.json(
         { error: "Invalid email or 6-digit OTP format." },
+        { status: 400 }
+      );
+    }
+
+    const turnstileOk = await verifyTurnstileToken(
+      parsed.data.turnstileToken,
+      ip
+    );
+    if (!turnstileOk) {
+      return NextResponse.json(
+        { error: "Captcha verification failed." },
         { status: 400 }
       );
     }
@@ -83,6 +95,7 @@ export async function POST(req: NextRequest) {
       email: user.email,
       name: user.name,
       role: user.role,
+      tokenVersion: user.tokenVersion ?? 0,
     });
     await setAuthCookie(token);
 

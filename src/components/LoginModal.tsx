@@ -34,6 +34,8 @@ export function LoginModal({
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [otp, setOtp] = useState("");
+  const [totpCode, setTotpCode] = useState("");
+  const [requiresTotp, setRequiresTotp] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -96,15 +98,27 @@ export function LoginModal({
         body: JSON.stringify({
           email,
           password,
+          totpCode: requiresTotp && totpCode ? totpCode : undefined,
           turnstileToken: turnstileToken || undefined,
         }),
       });
-      const data = (await res.json()) as { error?: string; user?: AuthUser };
+      const data = (await res.json()) as {
+        error?: string;
+        user?: AuthUser;
+        requiresTotp?: boolean;
+      };
+      if (data.requiresTotp) {
+        setRequiresTotp(true);
+        setError(data.error || "Enter your 6-digit authenticator code.");
+        return;
+      }
       if (!res.ok || !data.user) {
         setError(data.error || "Sign in failed.");
         return;
       }
       setPassword("");
+      setTotpCode("");
+      setRequiresTotp(false);
       onAuthSuccess(data.user);
       onClose();
     } catch {
@@ -153,7 +167,11 @@ export function LoginModal({
       const res = await fetch("/api/auth/verify-otp", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, otp }),
+        body: JSON.stringify({
+          email,
+          otp,
+          turnstileToken: turnstileToken || undefined,
+        }),
       });
       const data = (await res.json()) as { error?: string; user?: AuthUser };
       if (!res.ok || !data.user) {
@@ -224,6 +242,9 @@ export function LoginModal({
               onClick={() => {
                 setMode("login");
                 setError("");
+                setTurnstileToken("");
+                setRequiresTotp(false);
+                setTotpCode("");
               }}
               className={`rounded-full py-1.5 transition-colors ${
                 mode === "login"
@@ -238,6 +259,9 @@ export function LoginModal({
               onClick={() => {
                 setMode("register");
                 setError("");
+                setTurnstileToken("");
+                setRequiresTotp(false);
+                setTotpCode("");
               }}
               className={`rounded-full py-1.5 transition-colors ${
                 mode === "register"
@@ -295,6 +319,35 @@ export function LoginModal({
                 />
               </div>
             </div>
+
+            {requiresTotp && (
+              <div>
+                <label
+                  htmlFor="auth-login-totp"
+                  className="block text-xs font-bold text-[var(--ink)] mb-1"
+                >
+                  {lang === "hi"
+                    ? "6-अंकीय ऑथेंटिकेटर कोड (2FA)"
+                    : "6-Digit Authenticator Code (2FA)"}
+                </label>
+                <div className="flex items-center rounded-xl border border-[var(--sky)] bg-[var(--bg)] px-3">
+                  <KeyRound className="h-4 w-4 text-[var(--sky)] shrink-0" />
+                  <input
+                    id="auth-login-totp"
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={6}
+                    required
+                    value={totpCode}
+                    onChange={(e) =>
+                      setTotpCode(e.target.value.replace(/\D/g, ""))
+                    }
+                    placeholder="000000"
+                    className="w-full bg-transparent px-2.5 py-2.5 text-sm font-bold tracking-widest tabular-nums text-[var(--ink)] focus:outline-none"
+                  />
+                </div>
+              </div>
+            )}
 
             <TurnstileWidget onToken={setTurnstileToken} />
 
@@ -457,6 +510,8 @@ export function LoginModal({
                 />
               </div>
             </div>
+
+            <TurnstileWidget onToken={setTurnstileToken} />
 
             {error && (
               <p className="text-xs font-semibold text-[var(--danger)]">

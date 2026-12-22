@@ -1,6 +1,8 @@
 import bcrypt from "bcryptjs";
 import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
+import { connectToDatabase } from "@/lib/mongodb";
+import { UserModel } from "@/models/User";
 
 export const AUTH_COOKIE_NAME = "ics_session";
 const BCRYPT_ROUNDS = 12;
@@ -10,6 +12,7 @@ export interface SessionPayload {
   email: string;
   name: string;
   role: "user" | "admin";
+  tokenVersion?: number;
 }
 
 function getJwtSecret(): Uint8Array {
@@ -60,6 +63,8 @@ export async function verifySessionToken(
         email: payload.email,
         name: payload.name,
         role: payload.role,
+        tokenVersion:
+          typeof payload.tokenVersion === "number" ? payload.tokenVersion : 0,
       };
     }
     return null;
@@ -91,8 +96,26 @@ export async function getSessionUser(): Promise<SessionPayload | null> {
   return verifySessionToken(token);
 }
 
-export async function requireAdminSession(): Promise<SessionPayload | null> {
+export async function getVerifiedSessionUser(): Promise<SessionPayload | null> {
   const user = await getSessionUser();
+  if (!user) return null;
+  const conn = await connectToDatabase();
+  if (!conn) return null;
+  const dbUser = await UserModel.findById(user.userId)
+    .select("role tokenVersion")
+    .lean();
+  if (
+    !dbUser ||
+    dbUser.role !== user.role ||
+    (dbUser.tokenVersion ?? 0) !== (user.tokenVersion ?? 0)
+  ) {
+    return null;
+  }
+  return user;
+}
+
+export async function requireAdminSession(): Promise<SessionPayload | null> {
+  const user = await getVerifiedSessionUser();
   if (!user || user.role !== "admin") {
     return null;
   }

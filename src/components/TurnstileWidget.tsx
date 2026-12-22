@@ -46,7 +46,9 @@ export function TurnstileWidget({ onToken }: TurnstileWidgetProps) {
       const existingScript = document.querySelector(
         'script[src*="challenges.cloudflare.com/turnstile"]'
       );
-      if (!existingScript) {
+      if (existingScript) {
+        existingScript.addEventListener("load", renderWidget);
+      } else {
         const script = document.createElement("script");
         script.src =
           "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";

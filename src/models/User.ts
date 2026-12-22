@@ -8,6 +8,9 @@ export interface IUser {
   passwordHash: string;
   role: "user" | "admin";
   isVerified: boolean;
+  totpSecret?: string;
+  isTotpEnabled: boolean;
+  tokenVersion: number;
   typingSubscription?: {
     planTitle: string;
     planId?: string;
@@ -34,6 +37,9 @@ const UserSchema = new Schema<IUser>(
     passwordHash: { type: String, required: true, select: false },
     role: { type: String, enum: ["user", "admin"], default: "user" },
     isVerified: { type: Boolean, default: false },
+    totpSecret: { type: String, select: false },
+    isTotpEnabled: { type: Boolean, default: false },
+    tokenVersion: { type: Number, default: 0 },
     typingSubscription: {
       planTitle: { type: String, trim: true },
       planId: { type: String, trim: true },

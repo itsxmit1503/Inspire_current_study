@@ -17,6 +17,7 @@ import {
   Plus,
   Radio,
   Settings,
+  ShieldCheck,
   Trash2,
   Upload,
   Users,
@@ -1260,6 +1261,19 @@ export function AdminDashboard() {
             </div>
           </div>
         ))}
+        <div className="space-y-0.5">
+          <p className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[#94A3B8]">
+            Security
+          </p>
+          <Link
+            href="/admin/security"
+            onClick={() => onSelect?.()}
+            className="w-full flex items-center gap-2.5 rounded-sm border-l-2 border-transparent px-2.5 py-1.5 text-[13px] font-medium text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A] transition-colors"
+          >
+            <ShieldCheck className="h-4 w-4 shrink-0 stroke-[1.75] text-[#64748B]" />
+            <span className="truncate">2FA &amp; Sessions</span>
+          </Link>
+        </div>
       </nav>
 
       <div className="p-3 border-t border-[#E2E8F0] shrink-0">

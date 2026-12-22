@@ -8,7 +8,7 @@ export async function PUT(req: NextRequest) {
   try {
     const admin = await requireAdminSession();
     if (!admin) {
-      return NextResponse.json({ error: "Forbidden." }, { status: 403 });
+      return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
     }
 
     const body = await req.json();

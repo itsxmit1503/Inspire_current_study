@@ -12,7 +12,7 @@ export async function POST(req: NextRequest) {
   try {
     const admin = await requireAdminSession();
     if (!admin) {
-      return NextResponse.json({ error: "Forbidden." }, { status: 403 });
+      return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
     }
 
     const body = await req.json();
@@ -58,7 +58,7 @@ export async function PATCH(req: NextRequest) {
   try {
     const admin = await requireAdminSession();
     if (!admin) {
-      return NextResponse.json({ error: "Forbidden." }, { status: 403 });
+      return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
     }
 
     const body = await req.json();
@@ -96,7 +96,7 @@ export async function DELETE(req: NextRequest) {
   try {
     const admin = await requireAdminSession();
     if (!admin) {
-      return NextResponse.json({ error: "Forbidden." }, { status: 403 });
+      return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
     }
 
     const id = req.nextUrl.searchParams.get("id") ?? "";

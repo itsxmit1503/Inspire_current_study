@@ -52,6 +52,7 @@ export const VerifyOtpSchema = z
   .object({
     email: z.string().trim().email().toLowerCase(),
     otp: z.string().trim().regex(/^\d{6}$/, "OTP must be 6 digits"),
+    turnstileToken: z.string().optional(),
   })
   .strict();
 
@@ -59,6 +60,12 @@ export const LoginSchema = z
   .object({
     email: z.string().trim().email().toLowerCase(),
     password: z.string().min(1).max(100),
+    totpCode: z
+      .string()
+      .trim()
+      .regex(/^\d{6}$/, "6-digit authenticator code required")
+      .optional()
+      .or(z.literal("")),
     turnstileToken: z.string().optional(),
   })
   .strict();

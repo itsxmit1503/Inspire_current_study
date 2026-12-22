@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { verifySync } from "otplib";
 import { connectToDatabase } from "@/lib/mongodb";
 import { LoginSchema } from "@/lib/validators";
 import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
@@ -72,7 +73,7 @@ export async function POST(req: NextRequest) {
     }
 
     const user = await UserModel.findOne({ email: parsed.data.email }).select(
-      "+passwordHash"
+      "+passwordHash +totpSecret"
     );
 
     if (!user || !user.passwordHash) {
@@ -100,11 +101,41 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    if (user.role === "admin" && user.isTotpEnabled) {
+      const code = parsed.data.totpCode?.trim();
+      if (!code) {
+        return NextResponse.json(
+          {
+            error: "6-digit authenticator code required.",
+            requiresTotp: true,
+          },
+          { status: 401 }
+        );
+      }
+      const totpResult = user.totpSecret
+        ? verifySync({
+            secret: user.totpSecret,
+            token: code,
+            epochTolerance: 30,
+          })
+        : { valid: false };
+      if (!totpResult.valid) {
+        return NextResponse.json(
+          {
+            error: "Invalid 6-digit authenticator code.",
+            requiresTotp: true,
+          },
+          { status: 401 }
+        );
+      }
+    }
+
     const token = await signSessionToken({
       userId: String(user._id),
       email: user.email,
       name: user.name,
       role: user.role,
+      tokenVersion: user.tokenVersion ?? 0,
     });
     await setAuthCookie(token);
 
