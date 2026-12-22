@@ -22,6 +22,13 @@ export const metadata: Metadata = {
   title: "Inspire Current Study — रोज़ पढ़ो, आगे बढ़ो | Current Affairs & Exam Prep",
   description:
     "सरकारी परीक्षाओं (SSC CGL, Railway NTPC, MPPSC, MP Police) के लिए रोज़ की करेंट अफेयर्स, ई-बुक्स, वीडियो और क्विज़ - एक ही जगह।",
+  icons: {
+    icon: [
+      { url: "/icon.png", sizes: "512x512", type: "image/png" },
+      { url: "/images/logo.png", sizes: "1600x1600", type: "image/png" },
+    ],
+    apple: [{ url: "/apple-icon.png", sizes: "180x180", type: "image/png" }],
+  },
 };
 
 export default function RootLayout({

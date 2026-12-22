@@ -213,11 +213,12 @@ export function Header({
           >
             <span className="h-8 w-8 sm:h-9 sm:w-9 shrink-0 rounded-full overflow-hidden bg-white flex items-center justify-center">
               <Image
-                src="/logo.png"
+                src="/images/logo.png"
                 alt="Inspire Current Study Logo"
-                width={36}
-                height={36}
+                width={72}
+                height={72}
                 priority
+                unoptimized
                 className="h-full w-full object-contain"
               />
             </span>
