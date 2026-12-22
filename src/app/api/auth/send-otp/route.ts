@@ -102,9 +102,10 @@ export async function POST(req: NextRequest) {
       message: "6-digit OTP sent to your email.",
       devPreview: mailRes.previewOnly ? true : undefined,
     });
-  } catch {
+  } catch (error) {
+    console.error("[send-otp Error]", error);
     return NextResponse.json(
-      { error: "Unable to send OTP right now." },
+      { error: "Unable to send verification email right now. Please try again." },
       { status: 500 }
     );
   }

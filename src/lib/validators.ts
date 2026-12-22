@@ -56,6 +56,27 @@ export const VerifyOtpSchema = z
   })
   .strict();
 
+export const ResendOtpSchema = z
+  .object({
+    email: z.string().trim().email().toLowerCase(),
+  })
+  .strict();
+
+export const ForgotPasswordSchema = z
+  .object({
+    email: z.string().trim().email().toLowerCase(),
+    turnstileToken: z.string().optional(),
+  })
+  .strict();
+
+export const ResetPasswordSchema = z
+  .object({
+    email: z.string().trim().email().toLowerCase(),
+    code: z.string().trim().regex(/^\d{6}$/, "Reset code must be 6 digits"),
+    newPassword: z.string().min(8).max(100),
+  })
+  .strict();
+
 export const LoginSchema = z
   .object({
     email: z.string().trim().email().toLowerCase(),

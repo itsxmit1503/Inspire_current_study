@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { KeyRound, Lock, LogIn, Mail, Phone, User, X } from "lucide-react";
+import { CheckCircle2, KeyRound, Lock, LogIn, Mail, Phone, RotateCw, User, X } from "lucide-react";
 import { Language } from "@/data/mockContent";
 import { TurnstileWidget } from "@/components/TurnstileWidget";
 
@@ -28,18 +28,32 @@ export function LoginModal({
   onAuthSuccess,
 }: LoginModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const [mode, setMode] = useState<"login" | "register" | "otp">("login");
+  const [mode, setMode] = useState<
+    "login" | "register" | "otp" | "forgot" | "reset" | "reset_success"
+  >("login");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [otp, setOtp] = useState("");
+  const [resendCooldown, setResendCooldown] = useState(0);
+  const [resetCode, setResetCode] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [totpCode, setTotpCode] = useState("");
   const [requiresTotp, setRequiresTotp] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
+
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const timer = window.setInterval(() => {
+      setResendCooldown((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [resendCooldown]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -151,9 +165,113 @@ export function LoginModal({
         return;
       }
       setInfo(data.message || "6-digit OTP sent to your email.");
+      setResendCooldown(60);
       setMode("otp");
     } catch {
       setError("Network error while sending OTP.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResendOtp = async () => {
+    if (resendCooldown > 0 || loading) return;
+    setError("");
+    setInfo("");
+    setLoading(true);
+    try {
+      const res = await fetch("/api/auth/resend-otp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+      const data = (await res.json()) as { error?: string; message?: string };
+      if (!res.ok) {
+        setError(data.error || "Could not resend OTP.");
+        return;
+      }
+      setInfo(data.message || "A new 6-digit OTP has been sent.");
+      setResendCooldown(60);
+    } catch {
+      setError("Network error while resending OTP.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleForgotPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+    setInfo("");
+    setLoading(true);
+    try {
+      const res = await fetch("/api/auth/forgot-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email,
+          turnstileToken: turnstileToken || undefined,
+        }),
+      });
+      const data = (await res.json()) as { error?: string; message?: string };
+      if (!res.ok) {
+        setError(data.error || "Unable to send reset code.");
+        return;
+      }
+      setInfo(
+        data.message ||
+          "If an account exists for this email, a 6-digit reset code has been sent."
+      );
+      setResetCode("");
+      setNewPassword("");
+      setConfirmPassword("");
+      setMode("reset");
+    } catch {
+      setError("Network error while requesting password reset.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResetPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+    setInfo("");
+    if (newPassword !== confirmPassword) {
+      setError(
+        lang === "hi"
+          ? "दोनों पासवर्ड मेल नहीं खाते।"
+          : "Passwords do not match."
+      );
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await fetch("/api/auth/reset-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email,
+          code: resetCode.trim(),
+          newPassword,
+        }),
+      });
+      const data = (await res.json()) as { error?: string; message?: string };
+      if (!res.ok) {
+        setError(data.error || "Failed to reset password.");
+        return;
+      }
+      setResetCode("");
+      setNewPassword("");
+      setConfirmPassword("");
+      setPassword("");
+      setInfo(
+        data.message ||
+          "Password updated successfully. You can now sign in."
+      );
+      setMode("reset_success");
+    } catch {
+      setError("Network error while resetting password.");
     } finally {
       setLoading(false);
     }
@@ -211,9 +329,21 @@ export function LoginModal({
                 ? lang === "hi"
                   ? "नया खाता बनाएं (Email OTP)"
                   : "Create Account (Email OTP)"
-                : lang === "hi"
-                  ? "6-अंकीय OTP सत्यापित करें"
-                  : "Verify 6-Digit Email OTP"}
+                : mode === "otp"
+                  ? lang === "hi"
+                    ? "6-अंकीय OTP सत्यापित करें"
+                    : "Verify 6-Digit Email OTP"
+                  : mode === "forgot"
+                    ? lang === "hi"
+                      ? "पासवर्ड रीसेट करें"
+                      : "Forgot Password"
+                    : mode === "reset"
+                      ? lang === "hi"
+                        ? "नया पासवर्ड सेट करें"
+                        : "Enter Reset Code"
+                      : lang === "hi"
+                        ? "पासवर्ड अपडेट हो गया"
+                        : "Password Reset Complete"}
           </h2>
         </div>
         <button
@@ -235,7 +365,7 @@ export function LoginModal({
           </div>
         )}
 
-        {mode !== "otp" && (
+        {(mode === "login" || mode === "register") && (
           <div className="grid grid-cols-2 rounded-full border border-[var(--border)] bg-[var(--bg)] p-1 text-xs font-bold">
             <button
               type="button"
@@ -317,6 +447,22 @@ export function LoginModal({
                   placeholder="••••••••"
                   className="w-full bg-transparent px-2.5 py-2.5 text-sm text-[var(--ink)] focus:outline-none"
                 />
+              </div>
+              <div className="mt-1.5 flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setError("");
+                    setInfo("");
+                    setTurnstileToken("");
+                    setRequiresTotp(false);
+                    setTotpCode("");
+                    setMode("forgot");
+                  }}
+                  className="text-xs font-semibold text-[var(--primary)] hover:underline"
+                >
+                  {lang === "hi" ? "पासवर्ड भूल गए?" : "Forgot Password?"}
+                </button>
               </div>
             </div>
 
@@ -530,14 +676,239 @@ export function LoginModal({
                   ? "OTP सत्यापित करें"
                   : "Verify & Activate"}
             </button>
+            <div className="flex items-center justify-between pt-1">
+              <button
+                type="button"
+                onClick={handleResendOtp}
+                disabled={resendCooldown > 0 || loading}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--primary)] hover:underline disabled:opacity-50 disabled:no-underline"
+              >
+                <RotateCw className="h-3.5 w-3.5" />
+                {resendCooldown > 0
+                  ? lang === "hi"
+                    ? `कोड दोबारा भेजें (${resendCooldown}s)`
+                    : `Resend Code (${resendCooldown}s)`
+                  : lang === "hi"
+                    ? "कोड दोबारा भेजें"
+                    : "Resend Code"}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setError("");
+                  setInfo("");
+                  setMode("register");
+                }}
+                className="text-xs font-semibold text-[var(--muted)] hover:text-[var(--ink)]"
+              >
+                ← Back
+              </button>
+            </div>
+          </form>
+        )}
+
+        {mode === "forgot" && (
+          <form onSubmit={handleForgotPassword} noValidate className="space-y-3.5">
+            <p className="text-xs text-[var(--muted)]">
+              {lang === "hi"
+                ? "अपना पंजीकृत ईमेल दर्ज करें। हम पासवर्ड रीसेट करने के लिए 6-अंकीय कोड भेजेंगे।"
+                : "Enter your registered email address and we will send a 6-digit password reset code."}
+            </p>
+            <div>
+              <label
+                htmlFor="auth-forgot-email"
+                className="block text-xs font-bold text-[var(--ink)] mb-1"
+              >
+                Email
+              </label>
+              <div className="flex items-center rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 focus-within:border-[var(--sky)]">
+                <Mail className="h-4 w-4 text-[var(--muted)] shrink-0" />
+                <input
+                  id="auth-forgot-email"
+                  type="email"
+                  required
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="student@example.com"
+                  className="w-full bg-transparent px-2.5 py-2.5 text-sm text-[var(--ink)] focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <TurnstileWidget onToken={setTurnstileToken} />
+
+            {error && (
+              <p className="text-xs font-semibold text-[var(--danger)]">
+                {error}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] disabled:opacity-60 py-2.5 text-sm font-bold text-white btn-primary-tactile transition-colors"
+            >
+              {loading
+                ? "..."
+                : lang === "hi"
+                  ? "रीसेट कोड भेजें"
+                  : "Send Reset Code"}
+            </button>
             <button
               type="button"
-              onClick={() => setMode("register")}
+              onClick={() => {
+                setError("");
+                setInfo("");
+                setTurnstileToken("");
+                setMode("login");
+              }}
               className="w-full text-xs font-semibold text-[var(--muted)] hover:text-[var(--ink)]"
             >
-              ← Back
+              ← {lang === "hi" ? "लॉगिन पर वापस जाएं" : "Back to Sign In"}
             </button>
           </form>
+        )}
+
+        {mode === "reset" && (
+          <form onSubmit={handleResetPassword} noValidate className="space-y-3">
+            {info && (
+              <p className="rounded-xl bg-[var(--success-bg)] px-3 py-2 text-xs font-semibold text-[var(--success)]">
+                {info}
+              </p>
+            )}
+            <div>
+              <label
+                htmlFor="auth-reset-code"
+                className="block text-xs font-bold text-[var(--ink)] mb-1"
+              >
+                {lang === "hi" ? "6-अंकीय रीसेट कोड" : "6-Digit Reset Code"} ({email})
+              </label>
+              <div className="flex items-center rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 focus-within:border-[var(--sky)]">
+                <KeyRound className="h-4 w-4 text-[var(--muted)] shrink-0" />
+                <input
+                  id="auth-reset-code"
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={6}
+                  required
+                  value={resetCode}
+                  onChange={(e) => setResetCode(e.target.value.replace(/\D/g, ""))}
+                  placeholder="123456"
+                  className="w-full bg-transparent px-2.5 py-2 text-sm font-bold tracking-widest tabular-nums text-[var(--ink)] focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label
+                htmlFor="auth-reset-newpass"
+                className="block text-xs font-bold text-[var(--ink)] mb-1"
+              >
+                {lang === "hi"
+                  ? "नया पासवर्ड (कम से कम 8 अक्षर)"
+                  : "New Password (min 8 chars)"}
+              </label>
+              <div className="flex items-center rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 focus-within:border-[var(--sky)]">
+                <Lock className="h-4 w-4 text-[var(--muted)] shrink-0" />
+                <input
+                  id="auth-reset-newpass"
+                  type="password"
+                  required
+                  minLength={8}
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className="w-full bg-transparent px-2.5 py-2 text-sm text-[var(--ink)] focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label
+                htmlFor="auth-reset-confirmpass"
+                className="block text-xs font-bold text-[var(--ink)] mb-1"
+              >
+                {lang === "hi" ? "पासवर्ड की पुष्टि करें" : "Confirm New Password"}
+              </label>
+              <div className="flex items-center rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 focus-within:border-[var(--sky)]">
+                <Lock className="h-4 w-4 text-[var(--muted)] shrink-0" />
+                <input
+                  id="auth-reset-confirmpass"
+                  type="password"
+                  required
+                  minLength={8}
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className="w-full bg-transparent px-2.5 py-2 text-sm text-[var(--ink)] focus:outline-none"
+                />
+              </div>
+            </div>
+
+            {error && (
+              <p className="text-xs font-semibold text-[var(--danger)]">
+                {error}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] disabled:opacity-60 py-2.5 text-sm font-bold text-white btn-primary-tactile transition-colors"
+            >
+              {loading
+                ? "..."
+                : lang === "hi"
+                  ? "पासवर्ड रीसेट करें"
+                  : "Update Password"}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setError("");
+                setInfo("");
+                setTurnstileToken("");
+                setMode("forgot");
+              }}
+              className="w-full text-xs font-semibold text-[var(--muted)] hover:text-[var(--ink)]"
+            >
+              ← {lang === "hi" ? "ईमेल बदलें / दोबारा भेजें" : "Change Email / Request New Code"}
+            </button>
+          </form>
+        )}
+
+        {mode === "reset_success" && (
+          <div className="space-y-4 py-2 text-center">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[var(--success-bg)] text-[var(--success)]">
+              <CheckCircle2 className="h-6 w-6" />
+            </div>
+            <div className="space-y-1">
+              <p className="text-sm font-bold text-[var(--ink)]">
+                {lang === "hi"
+                  ? "पासवर्ड सफलतापूर्वक बदल गया!"
+                  : "Password Updated Successfully!"}
+              </p>
+              <p className="text-xs text-[var(--muted)]">
+                {info ||
+                  (lang === "hi"
+                    ? "अब आप अपने नए पासवर्ड से साइन इन कर सकते हैं।"
+                    : "You can now sign in using your new password.")}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setError("");
+                setInfo("");
+                setTurnstileToken("");
+                setMode("login");
+              }}
+              className="w-full rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] py-2.5 text-sm font-bold text-white btn-primary-tactile transition-colors"
+            >
+              {lang === "hi" ? "साइन इन पर जाएं" : "Return to Sign In"}
+            </button>
+          </div>
         )}
       </div>
     </dialog>

@@ -11,6 +11,9 @@ export interface IUser {
   totpSecret?: string;
   isTotpEnabled: boolean;
   tokenVersion: number;
+  resetOtpHash?: string;
+  resetOtpExpiresAt?: Date;
+  resetOtpAttempts?: number;
   typingSubscription?: {
     planTitle: string;
     planId?: string;
@@ -40,6 +43,9 @@ const UserSchema = new Schema<IUser>(
     totpSecret: { type: String, select: false },
     isTotpEnabled: { type: Boolean, default: false },
     tokenVersion: { type: Number, default: 0 },
+    resetOtpHash: { type: String, select: false },
+    resetOtpExpiresAt: { type: Date, select: false },
+    resetOtpAttempts: { type: Number, default: 0, select: false },
     typingSubscription: {
       planTitle: { type: String, trim: true },
       planId: { type: String, trim: true },
