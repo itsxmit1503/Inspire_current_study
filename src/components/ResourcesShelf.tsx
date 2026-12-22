@@ -332,7 +332,7 @@ export function ResourcesShelf({
                 <div className="relative aspect-[16/10] w-full bg-[#F4F9FD] dark:bg-[#091826] border-b border-[var(--border)] overflow-hidden">
                   {!(issue.isPaid && !issue.unlocked) &&
                   issue.coverImageUrl &&
-                  issue.coverImageUrl !== "/logo.png" ? (
+                  issue.coverImageUrl !== "/images/logo.png" ? (
                     /* eslint-disable-next-line @next/next/no-img-element */
                     <img
                       src={issue.coverImageUrl}
@@ -344,7 +344,7 @@ export function ResourcesShelf({
                       <div className="inline-flex items-center gap-1.5 rounded-full bg-white dark:bg-[#0F2940] px-2.5 py-1 border border-[var(--border)] shadow-sm">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
-                          src="/logo.png"
+                          src="/images/logo.png"
                           alt="Inspire Current Study"
                           className="h-4 w-4 rounded-full object-contain"
                         />
@@ -468,7 +468,7 @@ export function ResourcesShelf({
                   <div className="relative aspect-[3/4] max-h-56 w-full bg-[#F4F9FD] dark:bg-[#091826] border-b border-[var(--border)] overflow-hidden">
                     {!needsPayment &&
                     book.coverImageUrl &&
-                    book.coverImageUrl !== "/logo.png" ? (
+                    book.coverImageUrl !== "/images/logo.png" ? (
                       /* eslint-disable-next-line @next/next/no-img-element */
                       <img
                         src={book.coverImageUrl}
@@ -480,7 +480,7 @@ export function ResourcesShelf({
                         <div className="inline-flex items-center gap-1.5 rounded-full bg-white dark:bg-[#0F2940] px-2.5 py-1 border border-[var(--border)] shadow-sm">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
-                            src="/logo.png"
+                            src="/images/logo.png"
                             alt="Inspire Current Study"
                             className="h-4 w-4 rounded-full object-contain"
                           />

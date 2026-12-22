@@ -28,7 +28,7 @@ export async function GET(
           { status: 402 }
         );
       }
-      return NextResponse.json({ pdfUrl: staticBook.pdfUrl || "/logo.png" });
+      return NextResponse.json({ pdfUrl: staticBook.pdfUrl || "/images/logo.png" });
     }
 
     const ebook = await EbookModel.findById(id).lean();
