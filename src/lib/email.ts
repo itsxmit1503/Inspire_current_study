@@ -114,3 +114,34 @@ export async function sendContactNotification(params: {
 
   return { sent: true };
 }
+
+export async function sendAdminSecurityAlertEmail(params: {
+  adminEmail: string;
+  action: string;
+  timestampIso?: string;
+}): Promise<{ sent: boolean }> {
+  const resend = getResendClient();
+  const alertTo =
+    cleanEnvValue(process.env.ADMIN_ALERT_EMAIL) ||
+    cleanEnvValue(process.env.ADMIN_SEED_EMAIL) ||
+    params.adminEmail;
+
+  if (!resend || !alertTo) {
+    return { sent: false };
+  }
+
+  const when = params.timestampIso || new Date().toISOString();
+  const { data, error } = await resend.emails.send({
+    from: getFromAddress(),
+    to: [alertTo],
+    subject: "Security Alert: Admin Password Changed — Inspire Current Study",
+    text: `Security notification for Inspire Current Study Admin Console.\n\nAction: ${params.action}\nAccount: ${params.adminEmail}\nTime (UTC): ${when}\n\nIf you did not perform this action, immediately use "Logout all devices" in Admin Security & 2FA and rotate your credentials.`,
+  });
+
+  if (error || !data?.id) {
+    console.error("[Resend sendAdminSecurityAlertEmail Error]", error);
+    return { sent: false };
+  }
+
+  return { sent: true };
+}

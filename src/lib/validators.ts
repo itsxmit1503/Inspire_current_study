@@ -77,6 +77,31 @@ export const ResetPasswordSchema = z
   })
   .strict();
 
+export const AdminChangePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1, "Current password is required").max(100),
+    newPassword: z
+      .string()
+      .min(8, "New password must be at least 8 characters")
+      .max(100),
+    confirmPassword: z.string().min(8).max(100),
+    totpCode: z
+      .string()
+      .trim()
+      .regex(/^\d{6}$/, "6-digit authenticator code required")
+      .optional()
+      .or(z.literal("")),
+  })
+  .strict()
+  .refine((d) => d.newPassword === d.confirmPassword, {
+    message: "New password and confirm password do not match.",
+    path: ["confirmPassword"],
+  })
+  .refine((d) => d.newPassword !== d.currentPassword, {
+    message: "New password must be different from current password.",
+    path: ["newPassword"],
+  });
+
 export const LoginSchema = z
   .object({
     email: z.string().trim().email().toLowerCase(),
