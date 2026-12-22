@@ -2,6 +2,7 @@ import mongoose, { Schema, Model } from "mongoose";
 
 export interface IEbook {
   _id: mongoose.Types.ObjectId;
+  slug?: string;
   kind: "monthly" | "ebook";
   subjectTag: string;
   titleHi: string;
@@ -27,6 +28,7 @@ export interface IEbook {
 
 const EbookSchema = new Schema<IEbook>(
   {
+    slug: { type: String, trim: true, unique: true, sparse: true },
     kind: {
       type: String,
       enum: ["monthly", "ebook"],

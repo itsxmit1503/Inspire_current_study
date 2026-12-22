@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
 import { requireAdminSession } from "@/lib/auth";
-import { ExamInputSchema, isValidObjectId } from "@/lib/validators";
+import {
+  ExamInputSchema,
+  ExamUpdateSchema,
+  isValidObjectId,
+} from "@/lib/validators";
 import { ExamModel } from "@/models/Exam";
 
 export async function POST(req: NextRequest) {
@@ -36,6 +40,41 @@ export async function POST(req: NextRequest) {
   } catch {
     return NextResponse.json(
       { error: "Unable to create exam." },
+      { status: 500 }
+    );
+  }
+}
+
+export async function PATCH(req: NextRequest) {
+  try {
+    const admin = await requireAdminSession();
+    if (!admin) {
+      return NextResponse.json({ error: "Forbidden." }, { status: 403 });
+    }
+
+    const body = await req.json();
+    const parsed = ExamUpdateSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: "Invalid exam update payload." },
+        { status: 400 }
+      );
+    }
+
+    const conn = await connectToDatabase();
+    if (!conn) {
+      return NextResponse.json(
+        { error: "Database unavailable." },
+        { status: 503 }
+      );
+    }
+
+    const { id, ...updates } = parsed.data;
+    await ExamModel.updateOne({ _id: id }, { $set: updates });
+    return NextResponse.json({ ok: true });
+  } catch {
+    return NextResponse.json(
+      { error: "Unable to update exam." },
       { status: 500 }
     );
   }

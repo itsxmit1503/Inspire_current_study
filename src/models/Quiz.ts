@@ -3,6 +3,7 @@ import mongoose, { Schema, Model } from "mongoose";
 export interface IQuiz {
   _id: mongoose.Types.ObjectId;
   topicTag: string;
+  quizDate?: string;
   questionHi: string;
   questionEn: string;
   options: { hi: string; en: string }[];
@@ -16,6 +17,7 @@ export interface IQuiz {
 const QuizSchema = new Schema<IQuiz>(
   {
     topicTag: { type: String, required: true, trim: true },
+    quizDate: { type: String, trim: true, default: "" },
     questionHi: { type: String, required: true, trim: true },
     questionEn: { type: String, required: true, trim: true },
     options: [

@@ -21,6 +21,13 @@ const ApproveUpiSchema = z
   })
   .strict();
 
+const ToggleCouponSchema = z
+  .object({
+    couponId: z.string().trim().min(1),
+    isActive: z.boolean(),
+  })
+  .strict();
+
 export async function GET() {
   try {
     const admin = await requireAdminSession();
@@ -84,6 +91,21 @@ export async function PATCH(req: NextRequest) {
         { error: "Database unavailable." },
         { status: 503 }
       );
+    }
+
+    if ("couponId" in body) {
+      const parsedCoupon = ToggleCouponSchema.safeParse(body);
+      if (!parsedCoupon.success || !isValidObjectId(parsedCoupon.data.couponId)) {
+        return NextResponse.json(
+          { error: "Invalid coupon toggle payload." },
+          { status: 400 }
+        );
+      }
+      await CouponModel.updateOne(
+        { _id: parsedCoupon.data.couponId },
+        { $set: { isActive: parsedCoupon.data.isActive } }
+      );
+      return NextResponse.json({ ok: true });
     }
 
     if ("userId" in body) {
@@ -189,6 +211,36 @@ export async function POST(req: NextRequest) {
   } catch {
     return NextResponse.json(
       { error: "Unable to save coupon." },
+      { status: 500 }
+    );
+  }
+}
+
+export async function DELETE(req: NextRequest) {
+  try {
+    const admin = await requireAdminSession();
+    if (!admin) {
+      return NextResponse.json({ error: "Forbidden." }, { status: 403 });
+    }
+
+    const couponId = req.nextUrl.searchParams.get("couponId") ?? "";
+    if (!isValidObjectId(couponId)) {
+      return NextResponse.json({ error: "Invalid Coupon ID." }, { status: 400 });
+    }
+
+    const conn = await connectToDatabase();
+    if (!conn) {
+      return NextResponse.json(
+        { error: "Database unavailable." },
+        { status: 503 }
+      );
+    }
+
+    await CouponModel.deleteOne({ _id: couponId });
+    return NextResponse.json({ ok: true });
+  } catch {
+    return NextResponse.json(
+      { error: "Unable to delete coupon." },
       { status: 500 }
     );
   }

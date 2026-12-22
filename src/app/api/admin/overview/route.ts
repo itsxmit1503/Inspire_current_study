@@ -66,9 +66,17 @@ export async function GET() {
         id: String(p._id),
         createdAt: p.createdAt.toISOString(),
       })),
-      ebooks: ebooks.map((e) => ({ ...e, id: String(e._id) })),
+      ebooks: Array.from(
+        new Map(
+          ebooks.map((e) => [e.pdfUrl || String(e._id), { ...e, id: String(e._id) }])
+        ).values()
+      ),
       exams: exams.map((e) => ({ ...e, id: String(e._id) })),
-      videos: videos.map((v) => ({ ...v, id: String(v._id) })),
+      videos: Array.from(
+        new Map(
+          videos.map((v) => [v.youtubeId || String(v._id), { ...v, id: String(v._id) }])
+        ).values()
+      ),
       settings,
     });
   } catch {

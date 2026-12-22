@@ -96,6 +96,7 @@ export interface SiteSettingsData {
 
 export interface MonthlyPdfIssue {
   id: string;
+  slug?: string;
   monthEn: string;
   monthHi: string;
   year: string;
@@ -114,6 +115,7 @@ export interface MonthlyPdfIssue {
 
 export interface EbookItem {
   id: string;
+  slug?: string;
   subjectTag: string;
   titleHi: string;
   titleEn: string;
@@ -155,6 +157,7 @@ export interface VideoClassItem {
 export interface QuizQuestion {
   id: string;
   topicTag: string;
+  quizDate?: string;
   questionHi: string;
   questionEn: string;
   options: {
@@ -185,15 +188,44 @@ export const QUALIFICATION_OPTIONS: {
   { id: "Graduate", labelHi: "ग्रेजुएट", labelEn: "Graduate" },
 ];
 
+export type ExamAlertType =
+  | "Latest Job"
+  | "Admit Card"
+  | "Result"
+  | "Answer Key"
+  | "Syllabus";
+
 export interface ExamCalendarEntry {
   id: string;
+  slug?: string;
   examName: string;
   conductingBody: string;
-  status: "Open" | "Notification Soon" | "Upcoming";
+  alertType?: ExamAlertType;
+  status: "Open" | "Notification Soon" | "Upcoming" | "Closed";
   statusHi: string;
   expectedDate: string;
   categoryTag: string;
   qualifications: QualificationLevel[];
+  startDate?: string;
+  lastDateToApply?: string;
+  feeLastDate?: string;
+  correctionDate?: string;
+  examDate?: string;
+  admitCardDate?: string;
+  resultDate?: string;
+  feeGenObcEws?: string;
+  feeScStFemale?: string;
+  paymentMode?: string;
+  totalPosts?: string;
+  ageLimit?: string;
+  eligibilityNote?: string;
+  documentsRequired?: string[];
+  applyOnlineUrl?: string;
+  notificationPdfUrl?: string;
+  syllabusPdfUrl?: string;
+  officialWebsiteUrl?: string;
+  admitCardUrl?: string;
+  resultUrl?: string;
 }
 
 export const TICKER_ALERTS = [
@@ -682,50 +714,6 @@ export const VIDEO_CLASSES: VideoClassItem[] = [
       { time: "03:20", labelHi: "उत्तर भारत के राज्य", labelEn: "North Indian States" },
       { time: "09:45", labelHi: "दक्षिण व पूर्वोत्तर राज्य", labelEn: "South & North-East States" },
       { time: "14:15", labelHi: "अभ्यास प्रश्न (MCQ)", labelEn: "Practice MCQs" },
-    ],
-  },
-  {
-    id: "vid-daily-live",
-    youtubeId: "Cs9PqZAciEI",
-    youtubeUrl: "https://youtube.com/@ics72",
-    thumbnailUrl: "/thumbnails/khel-ratna-puraskar.jpg",
-    titleHi: "खेल रत्न पुरस्कार एवं प्रमुख खेलकूद GK",
-    titleEn: "Khel Ratna Puraskar & Sports GK",
-    tag: "Sports GK",
-    language: "Hindi",
-    duration: "25 min",
-    publishedLabel: "This Week",
-    instructor: "Inspire Current Study (@ics72)",
-    descriptionHi:
-      "मेजर ध्यानचंद खेल रत्न पुरस्कार, अर्जुन पुरस्कार और आगामी खेल प्रतियोगिताओं का परीक्षा-केंद्रित विश्लेषण।",
-    descriptionEn:
-      "Exam-focused breakdown of Khel Ratna, Arjuna Awards, and upcoming sports tournaments.",
-    chapters: [
-      { time: "00:00", labelHi: "खेल रत्न परिचय", labelEn: "Khel Ratna Intro" },
-      { time: "06:15", labelHi: "प्रमुख विजेता 2025-26", labelEn: "Key Winners 2025-26" },
-      { time: "16:30", labelHi: "MCQ Practice", labelEn: "MCQ Practice" },
-    ],
-  },
-  {
-    id: "vid-ntpc-gk",
-    youtubeId: "Cs9PqZAciEI",
-    youtubeUrl: "https://youtube.com/@ics72",
-    thumbnailUrl: "/thumbnails/ebook-ntpc-all-sub-gk-ics.png",
-    titleHi: "Railway NTPC & RPF SI GK मैराथन",
-    titleEn: "Railway NTPC & RPF SI GK Marathon",
-    tag: "Railway Special",
-    language: "Hindi",
-    duration: "42 min",
-    publishedLabel: "Popular",
-    instructor: "Inspire Current Study (@ics72)",
-    descriptionHi:
-      "रेलवे वस्तुनिष्ठ सामान्य ज्ञान ई-बुक पर आधारित सबसे महत्वपूर्ण PYQ प्रश्नों का तेज़ रिवीज़न।",
-    descriptionEn:
-      "Rapid revision of high-yield PYQs from our Railway All-Subject GK E-Book.",
-    chapters: [
-      { time: "00:00", labelHi: "RPF SI PYQ सेट", labelEn: "RPF SI PYQ Set" },
-      { time: "14:20", labelHi: "Static GK कैप्सूल", labelEn: "Static GK Capsule" },
-      { time: "28:10", labelHi: "Science Rapid Fire", labelEn: "Science Rapid Fire" },
     ],
   },
 ];

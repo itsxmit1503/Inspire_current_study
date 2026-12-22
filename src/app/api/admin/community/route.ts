@@ -2,7 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { connectToDatabase } from "@/lib/mongodb";
 import { requireAdminSession } from "@/lib/auth";
-import { CommunityPostInputSchema, isValidObjectId } from "@/lib/validators";
+import {
+  CommunityPostInputSchema,
+  CommunityPostUpdateSchema,
+  isValidObjectId,
+} from "@/lib/validators";
 import { CommunityPostModel } from "@/models/CommunityPost";
 
 const PatchPostSchema = z
@@ -67,6 +71,20 @@ export async function PATCH(req: NextRequest) {
     }
 
     const body = await req.json();
+    const parsedFull = CommunityPostUpdateSchema.safeParse(body);
+    if (parsedFull.success) {
+      const conn = await connectToDatabase();
+      if (!conn) {
+        return NextResponse.json(
+          { error: "Database unavailable." },
+          { status: 503 }
+        );
+      }
+      const { id, ...updates } = parsedFull.data;
+      await CommunityPostModel.updateOne({ _id: id }, { $set: updates });
+      return NextResponse.json({ ok: true });
+    }
+
     const parsed = PatchPostSchema.safeParse(body);
     if (!parsed.success || !isValidObjectId(parsed.data.id)) {
       return NextResponse.json({ error: "Invalid payload." }, { status: 400 });

@@ -101,6 +101,7 @@ export async function ensureSeededIfConnected(): Promise<boolean> {
 
   if (ebookCount === 0) {
     const monthlyDocs = MONTHLY_PDFS.map((m) => ({
+      slug: m.id,
       kind: "monthly" as const,
       subjectTag: `${m.monthEn} ${m.year}`,
       titleHi: `${m.monthHi} ${m.year} मासिक करेंट अफेयर्स`,
@@ -123,6 +124,7 @@ export async function ensureSeededIfConnected(): Promise<boolean> {
     }));
 
     const ebookDocs = EBOOKS.map((b) => ({
+      slug: b.id,
       kind: "ebook" as const,
       subjectTag: b.subjectTag,
       titleHi: b.titleHi,
@@ -173,6 +175,7 @@ export async function ensureSeededIfConnected(): Promise<boolean> {
     for (const m of MONTHLY_PDFS) {
       if (m.pdfUrl && !seenUrls.has(m.pdfUrl)) {
         await EbookModel.create({
+          slug: m.id,
           kind: "monthly",
           subjectTag: `${m.monthEn} ${m.year}`,
           titleHi: `${m.monthHi} ${m.year}`,
@@ -200,6 +203,7 @@ export async function ensureSeededIfConnected(): Promise<boolean> {
     for (const b of EBOOKS) {
       if (b.pdfUrl && !seenUrls.has(b.pdfUrl)) {
         await EbookModel.create({
+          slug: b.id,
           kind: "ebook",
           subjectTag: b.subjectTag,
           titleHi: b.titleHi,
@@ -285,6 +289,24 @@ export async function ensureSeededIfConnected(): Promise<boolean> {
         published: true,
       }))
     );
+  } else {
+    // Deduplicate VideoClassModel by youtubeId (keep 1 unique row per YouTube ID)
+    const existingVideos = await VideoClassModel.find()
+      .sort({ createdAt: 1 })
+      .select("_id youtubeId")
+      .lean();
+    const seenYtIds = new Set<string>();
+    const dupVideoIds: string[] = [];
+    for (const v of existingVideos) {
+      if (seenYtIds.has(v.youtubeId)) {
+        dupVideoIds.push(String(v._id));
+      } else {
+        seenYtIds.add(v.youtubeId);
+      }
+    }
+    if (dupVideoIds.length > 0) {
+      await VideoClassModel.deleteMany({ _id: { $in: dupVideoIds } });
+    }
   }
 
   return true;
@@ -462,7 +484,7 @@ export async function getPublicBootstrapData(userId?: string) {
     videos: Array.from(
       new Map(
         videos.map((v) => [
-          v.titleEn,
+          v.youtubeId,
           {
             id: String(v._id),
             youtubeId: v.youtubeId,
@@ -484,17 +506,40 @@ export async function getPublicBootstrapData(userId?: string) {
     ),
     exams: exams.map((e) => ({
       id: String(e._id),
+      slug: e.slug || "",
       examName: e.examName,
       conductingBody: e.conductingBody,
+      alertType: e.alertType || "Latest Job",
       status: e.status,
       statusHi: e.statusHi,
       expectedDate: e.expectedDate,
       categoryTag: e.categoryTag,
       qualifications: e.qualifications,
+      startDate: e.startDate || "",
+      lastDateToApply: e.lastDateToApply || "",
+      feeLastDate: e.feeLastDate || "",
+      correctionDate: e.correctionDate || "",
+      examDate: e.examDate || "",
+      admitCardDate: e.admitCardDate || "",
+      resultDate: e.resultDate || "",
+      feeGenObcEws: e.feeGenObcEws || "",
+      feeScStFemale: e.feeScStFemale || "",
+      paymentMode: e.paymentMode || "",
+      totalPosts: e.totalPosts || "",
+      ageLimit: e.ageLimit || "",
+      eligibilityNote: e.eligibilityNote || "",
+      documentsRequired: e.documentsRequired || [],
+      applyOnlineUrl: e.applyOnlineUrl || "",
+      notificationPdfUrl: e.notificationPdfUrl || "",
+      syllabusPdfUrl: e.syllabusPdfUrl || "",
+      officialWebsiteUrl: e.officialWebsiteUrl || "",
+      admitCardUrl: e.admitCardUrl || "",
+      resultUrl: e.resultUrl || "",
     })),
     quiz: quiz.map((q) => ({
       id: String(q._id),
       topicTag: q.topicTag,
+      quizDate: q.quizDate || "",
       questionHi: q.questionHi,
       questionEn: q.questionEn,
       options: q.options,

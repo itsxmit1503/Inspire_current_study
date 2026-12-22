@@ -389,22 +389,8 @@ export function ResourcesShelf({
                         {issue.fileSize} ·{" "}
                         {issue.isPaid ? `₹${issue.priceInr}` : "Free"}
                       </span>
-                      <span
-                    className={`absolute top-2.5 right-2.5 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold text-white tabular-nums ${
-                      issue.isPaid ? "bg-[#0B7FC7]" : "bg-[#059669]"
-                    }`}
-                  >
-                    {issue.isPaid ? `₹${issue.priceInr}` : "FREE"}
-                  </span>
-                </div>
-                    <span
-                    className={`absolute top-2.5 right-2.5 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold text-white tabular-nums ${
-                      issue.isPaid ? "bg-[#0B7FC7]" : "bg-[#059669]"
-                    }`}
-                  >
-                    {issue.isPaid ? `₹${issue.priceInr}` : "FREE"}
-                  </span>
-                </div>
+                    </div>
+                  </div>
 
                   <div className="flex items-center gap-2.5">
                     <motion.button
@@ -436,21 +422,7 @@ export function ResourcesShelf({
                         ? `Buy ₹${issue.priceInr}`
                         : "Download"}
                     </motion.button>
-                    <span
-                    className={`absolute top-2.5 right-2.5 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold text-white tabular-nums ${
-                      issue.isPaid ? "bg-[#0B7FC7]" : "bg-[#059669]"
-                    }`}
-                  >
-                    {issue.isPaid ? `₹${issue.priceInr}` : "FREE"}
-                  </span>
-                </div>
-                  <span
-                    className={`absolute top-2.5 right-2.5 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold text-white tabular-nums ${
-                      issue.isPaid ? "bg-[#0B7FC7]" : "bg-[#059669]"
-                    }`}
-                  >
-                    {issue.isPaid ? `₹${issue.priceInr}` : "FREE"}
-                  </span>
+                  </div>
                 </div>
               </motion.article>
             ))}

@@ -2,7 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { connectToDatabase } from "@/lib/mongodb";
 import { requireAdminSession } from "@/lib/auth";
-import { EbookInputSchema, isValidObjectId } from "@/lib/validators";
+import {
+  EbookInputSchema,
+  EbookUpdateSchema,
+  isValidObjectId,
+} from "@/lib/validators";
 import { EbookModel } from "@/models/Ebook";
 
 const PatchPricingSchema = z
@@ -63,19 +67,29 @@ export async function PATCH(req: NextRequest) {
     }
 
     const body = await req.json();
-    const parsed = PatchPricingSchema.safeParse(body);
-    if (!parsed.success || !isValidObjectId(parsed.data.id)) {
-      return NextResponse.json(
-        { error: "Invalid pricing payload." },
-        { status: 400 }
-      );
-    }
-
     const conn = await connectToDatabase();
     if (!conn) {
       return NextResponse.json(
         { error: "Database unavailable." },
         { status: 503 }
+      );
+    }
+
+    const parsedFull = EbookUpdateSchema.safeParse(body);
+    if (parsedFull.success) {
+      const { id, ...updates } = parsedFull.data;
+      if (updates.isPaid === false) {
+        updates.priceInr = 0;
+      }
+      await EbookModel.updateOne({ _id: id }, { $set: updates });
+      return NextResponse.json({ ok: true });
+    }
+
+    const parsed = PatchPricingSchema.safeParse(body);
+    if (!parsed.success || !isValidObjectId(parsed.data.id)) {
+      return NextResponse.json(
+        { error: "Invalid pricing payload." },
+        { status: 400 }
       );
     }
 

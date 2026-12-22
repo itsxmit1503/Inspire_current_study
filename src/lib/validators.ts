@@ -21,6 +21,18 @@ const safeUrlSchema = z
     "URL must use http or https"
   );
 
+const safeUrlOrPathSchema = z
+  .string()
+  .trim()
+  .refine(
+    (u) =>
+      u === "" ||
+      u.startsWith("https://") ||
+      u.startsWith("http://") ||
+      (u.startsWith("/") && !u.startsWith("//")),
+    "Must be an http/https URL or local / path"
+  );
+
 export const SendOtpSchema = z
   .object({
     name: z.string().trim().min(2).max(80).transform(sanitizePlainText),
@@ -201,9 +213,34 @@ export const CommunityPostInputSchema = z
       .default("Current Affairs"),
     captionHi: z.string().trim().min(3).max(1200).transform(sanitizePlainText),
     captionEn: z.string().trim().min(3).max(1200).transform(sanitizePlainText),
-    images: z.array(safeUrlSchema).max(6).default([]),
+    images: z.array(safeUrlOrPathSchema).max(6).default([]),
     status: z.enum(["Published", "Scheduled", "Archived"]).default("Published"),
     scheduledAt: z.string().datetime().optional().or(z.literal("")),
+  })
+  .strict();
+
+export const CommunityPostUpdateSchema = z
+  .object({
+    id: z.string().refine(isValidObjectId, "Invalid post ID"),
+    category: z
+      .enum(["Inspiration", "Akashvani", "Exam Alert", "Current Affairs"])
+      .optional(),
+    captionHi: z
+      .string()
+      .trim()
+      .min(3)
+      .max(1200)
+      .transform(sanitizePlainText)
+      .optional(),
+    captionEn: z
+      .string()
+      .trim()
+      .min(3)
+      .max(1200)
+      .transform(sanitizePlainText)
+      .optional(),
+    images: z.array(safeUrlOrPathSchema).max(6).optional(),
+    status: z.enum(["Published", "Scheduled", "Archived"]).optional(),
   })
   .strict();
 
@@ -234,8 +271,8 @@ export const EbookInputSchema = z
     fileSize: z.string().trim().max(30).transform(sanitizePlainText).default("3.5 MB"),
     isPaid: z.boolean().default(false),
     priceInr: z.coerce.number().min(0).max(50000).default(0),
-    coverImageUrl: safeUrlSchema.optional().or(z.literal("")),
-    pdfUrl: safeUrlSchema,
+    coverImageUrl: safeUrlOrPathSchema.optional().or(z.literal("")),
+    pdfUrl: safeUrlOrPathSchema.refine((v) => v.length > 0, "PDF URL is required"),
     topicsHi: z
       .array(z.string().trim().max(160).transform(sanitizePlainText))
       .max(20)
@@ -248,16 +285,40 @@ export const EbookInputSchema = z
   })
   .strict();
 
+export const EbookUpdateSchema = z
+  .object({
+    id: z.string().refine(isValidObjectId, "Invalid E-Book ID"),
+    kind: z.enum(["monthly", "ebook"]).optional(),
+    subjectTag: z.string().trim().min(2).max(40).transform(sanitizePlainText).optional(),
+    titleHi: z.string().trim().min(2).max(160).transform(sanitizePlainText).optional(),
+    titleEn: z.string().trim().min(2).max(160).transform(sanitizePlainText).optional(),
+    subtitle: z.string().trim().max(200).transform(sanitizePlainText).optional(),
+    pages: z.coerce.number().int().min(1).max(2000).optional(),
+    isPaid: z.boolean().optional(),
+    priceInr: z.coerce.number().min(0).max(50000).optional(),
+    coverImageUrl: safeUrlOrPathSchema.optional().or(z.literal("")),
+    pdfUrl: safeUrlOrPathSchema.optional(),
+    published: z.boolean().optional(),
+  })
+  .strict();
+
+const optionalText = (max = 200) =>
+  z.string().trim().max(max).transform(sanitizePlainText).optional().or(z.literal(""));
+
 export const ExamInputSchema = z
   .object({
-    examName: z.string().trim().min(2).max(120).transform(sanitizePlainText),
+    slug: optionalText(120),
+    examName: z.string().trim().min(2).max(160).transform(sanitizePlainText),
     conductingBody: z
       .string()
       .trim()
       .min(2)
       .max(120)
       .transform(sanitizePlainText),
-    status: z.enum(["Open", "Notification Soon", "Upcoming"]),
+    alertType: z
+      .enum(["Latest Job", "Admit Card", "Result", "Answer Key", "Syllabus"])
+      .default("Latest Job"),
+    status: z.enum(["Open", "Notification Soon", "Upcoming", "Closed"]),
     statusHi: z.string().trim().min(2).max(60).transform(sanitizePlainText),
     expectedDate: z.string().trim().min(2).max(80).transform(sanitizePlainText),
     categoryTag: z.string().trim().min(2).max(60).transform(sanitizePlainText),
@@ -266,8 +327,35 @@ export const ExamInputSchema = z
         z.enum(["8th Pass", "10th Pass", "12th Pass", "ITI Pass", "Graduate"])
       )
       .min(1),
+    startDate: optionalText(60),
+    lastDateToApply: optionalText(60),
+    feeLastDate: optionalText(60),
+    correctionDate: optionalText(60),
+    examDate: optionalText(60),
+    admitCardDate: optionalText(60),
+    resultDate: optionalText(60),
+    feeGenObcEws: optionalText(80),
+    feeScStFemale: optionalText(80),
+    paymentMode: optionalText(120),
+    totalPosts: optionalText(60),
+    ageLimit: optionalText(120),
+    eligibilityNote: optionalText(1000),
+    documentsRequired: z
+      .array(z.string().trim().max(160).transform(sanitizePlainText))
+      .max(20)
+      .optional(),
+    applyOnlineUrl: safeUrlOrPathSchema.optional(),
+    notificationPdfUrl: safeUrlOrPathSchema.optional(),
+    syllabusPdfUrl: safeUrlOrPathSchema.optional(),
+    officialWebsiteUrl: safeUrlOrPathSchema.optional(),
+    admitCardUrl: safeUrlOrPathSchema.optional(),
+    resultUrl: safeUrlOrPathSchema.optional(),
   })
   .strict();
+
+export const ExamUpdateSchema = ExamInputSchema.partial().extend({
+  id: z.string().refine(isValidObjectId, "Invalid exam ID"),
+});
 
 export const SiteSettingsInputSchema = z
   .object({
@@ -409,7 +497,7 @@ export const VideoClassInputSchema = z
   .object({
     youtubeId: z.string().trim().min(5).max(32).regex(/^[a-zA-Z0-9_-]+$/),
     youtubeUrl: safeUrlSchema,
-    thumbnailUrl: safeUrlSchema.optional().or(z.literal("")),
+    thumbnailUrl: safeUrlOrPathSchema.optional().or(z.literal("")),
     titleHi: z.string().trim().min(3).max(200).transform(sanitizePlainText),
     titleEn: z.string().trim().min(3).max(200).transform(sanitizePlainText),
     tag: z.string().trim().min(2).max(40).transform(sanitizePlainText),
@@ -420,6 +508,10 @@ export const VideoClassInputSchema = z
     descriptionEn: z.string().trim().min(5).max(600).transform(sanitizePlainText),
   })
   .strict();
+
+export const VideoClassUpdateSchema = VideoClassInputSchema.partial().extend({
+  id: z.string().refine(isValidObjectId, "Invalid video ID"),
+});
 
 export const TypingPassageInputSchema = z
   .object({
@@ -438,3 +530,32 @@ export const TypingPassageInputSchema = z
     text: z.string().trim().min(20).max(5000).transform(sanitizePlainText),
   })
   .strict();
+
+export const TypingPassageUpdateSchema = TypingPassageInputSchema.partial().extend({
+  id: z.string().refine(isValidObjectId, "Invalid passage ID"),
+});
+
+export const QuizInputSchema = z
+  .object({
+    topicTag: z.string().trim().min(2).max(80).transform(sanitizePlainText),
+    quizDate: optionalText(40),
+    questionHi: z.string().trim().min(4).max(500).transform(sanitizePlainText),
+    questionEn: z.string().trim().min(4).max(500).transform(sanitizePlainText),
+    options: z
+      .array(
+        z.object({
+          hi: z.string().trim().min(1).max(200).transform(sanitizePlainText),
+          en: z.string().trim().min(1).max(200).transform(sanitizePlainText),
+        })
+      )
+      .length(4),
+    correctIndex: z.coerce.number().int().min(0).max(3),
+    explanationHi: z.string().trim().min(2).max(800).transform(sanitizePlainText),
+    explanationEn: z.string().trim().min(2).max(800).transform(sanitizePlainText),
+    active: z.boolean().default(true),
+  })
+  .strict();
+
+export const QuizUpdateSchema = QuizInputSchema.partial().extend({
+  id: z.string().refine(isValidObjectId, "Invalid quiz ID"),
+});

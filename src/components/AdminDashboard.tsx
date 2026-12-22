@@ -6,7 +6,9 @@ import {
   ArrowLeft,
   BookOpen,
   CalendarDays,
+  CreditCard,
   FileText,
+  HelpCircle,
   Keyboard,
   LayoutDashboard,
   Newspaper,
@@ -16,9 +18,11 @@ import {
   Settings,
   Trash2,
   Upload,
+  Users,
 } from "lucide-react";
 import {
   DEFAULT_SITE_SETTINGS,
+  ExamAlertType,
   QUALIFICATION_OPTIONS,
   QualificationLevel,
   SectionVisibilityData,
@@ -34,7 +38,12 @@ type AdminTab =
   | "videos"
   | "exams"
   | "typing"
+  | "orders"
+  | "users"
+  | "quiz"
   | "settings";
+
+const DEFAULT_INSTAGRAM_URL = "https://www.instagram.com/inspire_current_study01";
 
 interface AdminOverviewData {
   stats: {
@@ -62,6 +71,7 @@ interface AdminOverviewData {
   }[];
   communityPosts: {
     id: string;
+    category?: "Inspiration" | "Akashvani" | "Exam Alert" | "Current Affairs";
     captionHi: string;
     captionEn: string;
     images: string[];
@@ -73,24 +83,56 @@ interface AdminOverviewData {
     id: string;
     kind: "monthly" | "ebook";
     subjectTag: string;
+    titleHi?: string;
     titleEn: string;
+    subtitle?: string;
     isPaid: boolean;
     priceInr: number;
     pages: number;
+    pdfUrl?: string;
+    coverImageUrl?: string;
   }[];
   exams: {
     id: string;
+    slug?: string;
     examName: string;
+    conductingBody?: string;
+    alertType?: ExamAlertType;
     status: string;
     expectedDate: string;
+    categoryTag?: string;
     qualifications: QualificationLevel[];
+    startDate?: string;
+    lastDateToApply?: string;
+    feeLastDate?: string;
+    correctionDate?: string;
+    examDate?: string;
+    admitCardDate?: string;
+    resultDate?: string;
+    feeGenObcEws?: string;
+    feeScStFemale?: string;
+    paymentMode?: string;
+    totalPosts?: string;
+    ageLimit?: string;
+    eligibilityNote?: string;
+    documentsRequired?: string[];
+    applyOnlineUrl?: string;
+    notificationPdfUrl?: string;
+    syllabusPdfUrl?: string;
+    officialWebsiteUrl?: string;
+    admitCardUrl?: string;
+    resultUrl?: string;
   }[];
   videos?: {
     id: string;
     youtubeId: string;
+    youtubeUrl?: string;
+    titleHi?: string;
     titleEn: string;
     tag: string;
     duration: string;
+    descriptionHi?: string;
+    descriptionEn?: string;
   }[];
   settings: {
     email: string;
@@ -178,6 +220,7 @@ export function AdminDashboard() {
   const [artKeyEn, setArtKeyEn] = useState("");
 
   // Community form
+  const [editingPostId, setEditingPostId] = useState<string | null>(null);
   const [postCat, setPostCat] = useState<
     "Inspiration" | "Akashvani" | "Exam Alert" | "Current Affairs"
   >("Inspiration");
@@ -193,6 +236,7 @@ export function AdminDashboard() {
   const [uploading, setUploading] = useState(false);
 
   // E-Book form
+  const [editingEbookId, setEditingEbookId] = useState<string | null>(null);
   const [ebKind, setEbKind] = useState<"ebook" | "monthly">("ebook");
   const [ebTag, setEbTag] = useState("");
   const [ebTitleHi, setEbTitleHi] = useState("");
@@ -202,16 +246,40 @@ export function AdminDashboard() {
   const [ebPaid, setEbPaid] = useState(false);
   const [ebPrice, setEbPrice] = useState(49);
   const [ebPdfUrl, setEbPdfUrl] = useState("");
+  const [ebCoverUrl, setEbCoverUrl] = useState("");
 
-  // Exam form
+  // Exam / Job Alert form
+  const [editingExamId, setEditingExamId] = useState<string | null>(null);
+  const [exSlug, setExSlug] = useState("");
   const [exName, setExName] = useState("");
   const [exBody, setExBody] = useState("");
+  const [exAlertType, setExAlertType] = useState<ExamAlertType>("Latest Job");
   const [exStatus, setExStatus] = useState<
-    "Open" | "Notification Soon" | "Upcoming"
+    "Open" | "Notification Soon" | "Upcoming" | "Closed"
   >("Open");
   const [exDate, setExDate] = useState("");
   const [exCat, setExCat] = useState("MP Police");
   const [exQuals, setExQuals] = useState<QualificationLevel[]>(["12th Pass"]);
+  const [exStartDate, setExStartDate] = useState("");
+  const [exLastDate, setExLastDate] = useState("");
+  const [exFeeLastDate, setExFeeLastDate] = useState("");
+  const [exCorrectionDate, setExCorrectionDate] = useState("");
+  const [exExamDate, setExExamDate] = useState("");
+  const [exAdmitDate, setExAdmitDate] = useState("");
+  const [exResultDate, setExResultDate] = useState("");
+  const [exFeeGen, setExFeeGen] = useState("");
+  const [exFeeSc, setExFeeSc] = useState("");
+  const [exPayMode, setExPayMode] = useState("");
+  const [exTotalPosts, setExTotalPosts] = useState("");
+  const [exAgeLimit, setExAgeLimit] = useState("");
+  const [exEligibilityNote, setExEligibilityNote] = useState("");
+  const [exDocs, setExDocs] = useState("");
+  const [exApplyUrl, setExApplyUrl] = useState("");
+  const [exNotifPdfUrl, setExNotifPdfUrl] = useState("");
+  const [exSyllabusUrl, setExSyllabusUrl] = useState("");
+  const [exOfficialUrl, setExOfficialUrl] = useState("");
+  const [exAdmitUrl, setExAdmitUrl] = useState("");
+  const [exResultUrl, setExResultUrl] = useState("");
 
   // Typing Plans & Coupon state
   const [typingPlans, setTypingPlans] = useState<
@@ -234,6 +302,20 @@ export function AdminDashboard() {
       typingSubscription?: { planTitle: string; paymentRef?: string };
     }[]
   >([]);
+  const [coupons, setCoupons] = useState<
+    {
+      id: string;
+      code: string;
+      discountType: "percent" | "flat";
+      discountPercent: number;
+      flatOffInr: number;
+      scope: "all" | "ebooks" | "typing" | "selected";
+      validUntil: string;
+      isActive: boolean;
+      requireCouponBeforeCheckout: boolean;
+    }[]
+  >([]);
+  const [editingCouponCode, setEditingCouponCode] = useState<string | null>(null);
   const [couponCode, setCouponCode] = useState("ICS2026");
   const [couponType, setCouponType] = useState<"percent" | "flat">("percent");
   const [couponPct, setCouponPct] = useState(20);
@@ -246,8 +328,17 @@ export function AdminDashboard() {
 
   // Typing Passages state
   const [typingPassages, setTypingPassages] = useState<
-    { id: string; category: string; language: string; title: string; isFreeDemo: boolean }[]
+    {
+      id: string;
+      category: string;
+      language: string;
+      title: string;
+      targetWpm?: number;
+      isFreeDemo: boolean;
+      text?: string;
+    }[]
   >([]);
+  const [editingPassageId, setEditingPassageId] = useState<string | null>(null);
   const [pasCat, setPasCat] = useState<TypingExamCategory>("SSC CGL/CHSL");
   const [pasLang, setPasLang] = useState<"en" | "hi">("en");
   const [pasTitle, setPasTitle] = useState("");
@@ -255,6 +346,7 @@ export function AdminDashboard() {
   const [pasFree, setPasFree] = useState(false);
 
   // Video Class state
+  const [editingVideoId, setEditingVideoId] = useState<string | null>(null);
   const [vidId, setVidId] = useState("");
   const [vidUrl, setVidUrl] = useState("");
   const [vidTitleHi, setVidTitleHi] = useState("");
@@ -263,13 +355,99 @@ export function AdminDashboard() {
   const [vidDur, setVidDur] = useState("18:00");
   const [vidDesc, setVidDesc] = useState("");
 
+  // Orders & Payments state
+  const [ebookOrders, setEbookOrders] = useState<
+    {
+      id: string;
+      userName: string;
+      userEmail: string;
+      ebookTitle: string;
+      amountInr: number;
+      razorpayOrderId: string;
+      razorpayPaymentId: string;
+      status: "created" | "paid" | "failed";
+      createdAt: string;
+    }[]
+  >([]);
+  const [typingOrders, setTypingOrders] = useState<
+    {
+      id: string;
+      name: string;
+      email: string;
+      planTitle: string;
+      status: "active" | "pending_upi" | "expired";
+      paymentRef: string;
+      expiresAt: string | null;
+      updatedAt: string;
+    }[]
+  >([]);
+
+  // Users & Subscribers state
+  const [adminUsers, setAdminUsers] = useState<
+    {
+      id: string;
+      name: string;
+      email: string;
+      phone: string;
+      role: string;
+      isVerified: boolean;
+      typingSubscription: {
+        planTitle: string;
+        status: "active" | "pending_upi" | "expired";
+        expiresAt: string | null;
+        paymentRef: string;
+      } | null;
+      createdAt: string;
+    }[]
+  >([]);
+  const [subscribers, setSubscribers] = useState<
+    {
+      id: string;
+      contact: string;
+      channel: "email" | "whatsapp";
+      active: boolean;
+      createdAt: string;
+    }[]
+  >([]);
+
+  // Daily Quiz state
+  const [quizzes, setQuizzes] = useState<
+    {
+      id: string;
+      topicTag: string;
+      quizDate?: string;
+      questionHi: string;
+      questionEn: string;
+      options: { hi: string; en: string }[];
+      correctIndex: number;
+      explanationHi: string;
+      explanationEn: string;
+      active: boolean;
+    }[]
+  >([]);
+  const [editingQuizId, setEditingQuizId] = useState<string | null>(null);
+  const [qzTag, setQzTag] = useState("Current Affairs");
+  const [qzDate, setQzDate] = useState("");
+  const [qzHi, setQzHi] = useState("");
+  const [qzEn, setQzEn] = useState("");
+  const [qzOpt0Hi, setQzOpt0Hi] = useState("");
+  const [qzOpt0En, setQzOpt0En] = useState("");
+  const [qzOpt1Hi, setQzOpt1Hi] = useState("");
+  const [qzOpt1En, setQzOpt1En] = useState("");
+  const [qzOpt2Hi, setQzOpt2Hi] = useState("");
+  const [qzOpt2En, setQzOpt2En] = useState("");
+  const [qzOpt3Hi, setQzOpt3Hi] = useState("");
+  const [qzOpt3En, setQzOpt3En] = useState("");
+  const [qzCorrect, setQzCorrect] = useState(0);
+  const [qzExpHi, setQzExpHi] = useState("");
+  const [qzExpEn, setQzExpEn] = useState("");
+  const [qzActive, setQzActive] = useState(true);
+
   // Settings form
   const [setEmail, setSetEmail] = useState("Inspirecurrentstudy01@gmail.com");
   const [setTg, setSetTg] = useState("https://t.me/InspireCurrentStudy");
   const [setYt, setSetYt] = useState("https://youtube.com/@ics72");
-  const [setIg, setSetIg] = useState(
-    "https://www.instagram.com/inspire_current_study01/"
-  );
+  const [setIg, setSetIg] = useState(DEFAULT_INSTAGRAM_URL);
   const [setWa, setSetWa] = useState("");
   const [setUpiId, setSetUpiId] = useState("");
   const [setUpiQr, setSetUpiQr] = useState("");
@@ -294,7 +472,7 @@ export function AdminDashboard() {
         setSetEmail(json.settings.email);
         setSetTg(json.settings.telegramUrl);
         setSetYt(json.settings.youtubeUrl);
-        setSetIg(json.settings.instagramUrl || "");
+        setSetIg(json.settings.instagramUrl || DEFAULT_INSTAGRAM_URL);
         setSetWa(json.settings.whatsappChannelUrl || "");
         setSetUpiId(json.settings.upiId || "");
         setSetUpiQr(json.settings.upiQrUrl || "");
@@ -305,35 +483,44 @@ export function AdminDashboard() {
           setSectionVis(json.settings.sectionVisibility);
         }
       }
-      const typRes = await fetch("/api/admin/typing");
+      const [typRes, ordRes, usrRes, qzRes] = await Promise.all([
+        fetch("/api/admin/typing"),
+        fetch("/api/admin/orders"),
+        fetch("/api/admin/users"),
+        fetch("/api/admin/quiz"),
+      ]);
       if (typRes.ok) {
         const typJson = (await typRes.json()) as {
           plans?: typeof typingPlans;
           passages?: typeof typingPassages;
-          coupons?: {
-            code: string;
-            discountType?: "percent" | "flat";
-            discountPercent: number;
-            flatOffInr?: number;
-            scope?: "all" | "ebooks" | "typing" | "selected";
-            isActive: boolean;
-            requireCouponBeforeCheckout: boolean;
-          }[];
+          coupons?: typeof coupons;
           pendingUpiUsers?: typeof pendingUpiUsers;
         };
         if (typJson.plans) setTypingPlans(typJson.plans);
         if (typJson.passages) setTypingPassages(typJson.passages);
         if (typJson.pendingUpiUsers)
           setPendingUpiUsers(typJson.pendingUpiUsers);
-        if (typJson.coupons?.[0]) {
-          setCouponCode(typJson.coupons[0].code);
-          setCouponType(typJson.coupons[0].discountType || "percent");
-          setCouponPct(typJson.coupons[0].discountPercent);
-          setCouponFlat(typJson.coupons[0].flatOffInr || 0);
-          setCouponScope(typJson.coupons[0].scope || "all");
-          setCouponActive(typJson.coupons[0].isActive);
-          setCouponReq(typJson.coupons[0].requireCouponBeforeCheckout);
-        }
+        if (typJson.coupons) setCoupons(typJson.coupons);
+      }
+      if (ordRes.ok) {
+        const ordJson = (await ordRes.json()) as {
+          ebookOrders?: typeof ebookOrders;
+          typingOrders?: typeof typingOrders;
+        };
+        if (ordJson.ebookOrders) setEbookOrders(ordJson.ebookOrders);
+        if (ordJson.typingOrders) setTypingOrders(ordJson.typingOrders);
+      }
+      if (usrRes.ok) {
+        const usrJson = (await usrRes.json()) as {
+          users?: typeof adminUsers;
+          subscribers?: typeof subscribers;
+        };
+        if (usrJson.users) setAdminUsers(usrJson.users);
+        if (usrJson.subscribers) setSubscribers(usrJson.subscribers);
+      }
+      if (qzRes.ok) {
+        const qzJson = (await qzRes.json()) as { quizzes?: typeof quizzes };
+        if (qzJson.quizzes) setQuizzes(qzJson.quizzes);
       }
     } catch {
       setErrMsg("Network error loading admin data.");
@@ -358,7 +545,7 @@ export function AdminDashboard() {
           setSetEmail(json.settings.email);
           setSetTg(json.settings.telegramUrl);
           setSetYt(json.settings.youtubeUrl);
-          setSetIg(json.settings.instagramUrl || "");
+          setSetIg(json.settings.instagramUrl || DEFAULT_INSTAGRAM_URL);
           setSetWa(json.settings.whatsappChannelUrl || "");
           setSetUpiId(json.settings.upiId || "");
           setSetUpiQr(json.settings.upiQrUrl || "");
@@ -369,35 +556,45 @@ export function AdminDashboard() {
             setSectionVis(json.settings.sectionVisibility);
           }
         }
-        const typRes = await fetch("/api/admin/typing");
-        if (active && typRes.ok) {
+        const [typRes, ordRes, usrRes, qzRes] = await Promise.all([
+          fetch("/api/admin/typing"),
+          fetch("/api/admin/orders"),
+          fetch("/api/admin/users"),
+          fetch("/api/admin/quiz"),
+        ]);
+        if (!active) return;
+        if (typRes.ok) {
           const typJson = (await typRes.json()) as {
             plans?: typeof typingPlans;
             passages?: typeof typingPassages;
-            coupons?: {
-              code: string;
-              discountType?: "percent" | "flat";
-              discountPercent: number;
-              flatOffInr?: number;
-              scope?: "all" | "ebooks" | "typing" | "selected";
-              isActive: boolean;
-              requireCouponBeforeCheckout: boolean;
-            }[];
+            coupons?: typeof coupons;
             pendingUpiUsers?: typeof pendingUpiUsers;
           };
           if (typJson.plans) setTypingPlans(typJson.plans);
           if (typJson.passages) setTypingPassages(typJson.passages);
           if (typJson.pendingUpiUsers)
             setPendingUpiUsers(typJson.pendingUpiUsers);
-          if (typJson.coupons?.[0]) {
-            setCouponCode(typJson.coupons[0].code);
-            setCouponType(typJson.coupons[0].discountType || "percent");
-            setCouponPct(typJson.coupons[0].discountPercent);
-            setCouponFlat(typJson.coupons[0].flatOffInr || 0);
-            setCouponScope(typJson.coupons[0].scope || "all");
-            setCouponActive(typJson.coupons[0].isActive);
-            setCouponReq(typJson.coupons[0].requireCouponBeforeCheckout);
-          }
+          if (typJson.coupons) setCoupons(typJson.coupons);
+        }
+        if (ordRes.ok) {
+          const ordJson = (await ordRes.json()) as {
+            ebookOrders?: typeof ebookOrders;
+            typingOrders?: typeof typingOrders;
+          };
+          if (ordJson.ebookOrders) setEbookOrders(ordJson.ebookOrders);
+          if (ordJson.typingOrders) setTypingOrders(ordJson.typingOrders);
+        }
+        if (usrRes.ok) {
+          const usrJson = (await usrRes.json()) as {
+            users?: typeof adminUsers;
+            subscribers?: typeof subscribers;
+          };
+          if (usrJson.users) setAdminUsers(usrJson.users);
+          if (usrJson.subscribers) setSubscribers(usrJson.subscribers);
+        }
+        if (qzRes.ok) {
+          const qzJson = (await qzRes.json()) as { quizzes?: typeof quizzes };
+          if (qzJson.quizzes) setQuizzes(qzJson.quizzes);
         }
       } catch {
         if (active) setErrMsg("Network error loading admin data.");
@@ -539,12 +736,22 @@ export function AdminDashboard() {
     }
   };
 
+  const resetPostForm = () => {
+    setEditingPostId(null);
+    setPostCat("Inspiration");
+    setPostCapHi("");
+    setPostCapEn("");
+    setPostStatus("Published");
+    setPostImages([]);
+  };
+
   const handleCreatePost = async (e: React.FormEvent) => {
     e.preventDefault();
     const res = await fetch("/api/admin/community", {
-      method: "POST",
+      method: editingPostId ? "PATCH" : "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
+        ...(editingPostId ? { id: editingPostId } : {}),
         category: postCat,
         captionHi: postCapHi,
         captionEn: postCapEn,
@@ -553,10 +760,8 @@ export function AdminDashboard() {
       }),
     });
     if (res.ok) {
-      flash("Community post saved.");
-      setPostCapHi("");
-      setPostCapEn("");
-      setPostImages([]);
+      flash(editingPostId ? "Community post updated." : "Community post saved.");
+      resetPostForm();
       loadData();
     } else {
       const err = (await res.json()) as { error?: string };
@@ -579,12 +784,44 @@ export function AdminDashboard() {
     }
   };
 
+  const handleUploadEbookCover = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    try {
+      const url = await uploadDirectToCloudinary(file, "covers", "image");
+      setEbCoverUrl(url);
+      flash("Cover thumbnail uploaded to Cloudinary.");
+    } catch (err) {
+      flash(err instanceof Error ? err.message : "Cover upload failed.", true);
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const resetEbookForm = () => {
+    setEditingEbookId(null);
+    setEbKind("ebook");
+    setEbTag("");
+    setEbTitleHi("");
+    setEbTitleEn("");
+    setEbSub("");
+    setEbPages(80);
+    setEbPaid(false);
+    setEbPrice(49);
+    setEbPdfUrl("");
+    setEbCoverUrl("");
+  };
+
   const handleCreateEbook = async (e: React.FormEvent) => {
     e.preventDefault();
     const res = await fetch("/api/admin/ebooks", {
-      method: "POST",
+      method: editingEbookId ? "PATCH" : "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
+        ...(editingEbookId ? { id: editingEbookId } : {}),
         kind: ebKind,
         subjectTag: ebTag,
         titleHi: ebTitleHi,
@@ -594,21 +831,50 @@ export function AdminDashboard() {
         isPaid: ebPaid,
         priceInr: ebPaid ? ebPrice : 0,
         pdfUrl: ebPdfUrl,
+        coverImageUrl: ebCoverUrl,
         published: true,
       }),
     });
     if (res.ok) {
-      flash("E-Book / PDF saved.");
-      setEbTag("");
-      setEbTitleHi("");
-      setEbTitleEn("");
-      setEbSub("");
-      setEbPdfUrl("");
+      flash(editingEbookId ? "E-Book / PDF updated." : "E-Book / PDF saved.");
+      resetEbookForm();
       loadData();
     } else {
       const err = (await res.json()) as { error?: string };
       flash(err.error || "Failed to save E-Book.", true);
     }
+  };
+
+  const resetExamForm = () => {
+    setEditingExamId(null);
+    setExSlug("");
+    setExName("");
+    setExBody("");
+    setExAlertType("Latest Job");
+    setExStatus("Open");
+    setExDate("");
+    setExCat("MP Police");
+    setExQuals(["12th Pass"]);
+    setExStartDate("");
+    setExLastDate("");
+    setExFeeLastDate("");
+    setExCorrectionDate("");
+    setExExamDate("");
+    setExAdmitDate("");
+    setExResultDate("");
+    setExFeeGen("");
+    setExFeeSc("");
+    setExPayMode("");
+    setExTotalPosts("");
+    setExAgeLimit("");
+    setExEligibilityNote("");
+    setExDocs("");
+    setExApplyUrl("");
+    setExNotifPdfUrl("");
+    setExSyllabusUrl("");
+    setExOfficialUrl("");
+    setExAdmitUrl("");
+    setExResultUrl("");
   };
 
   const handleCreateExam = async (e: React.FormEvent) => {
@@ -617,30 +883,107 @@ export function AdminDashboard() {
       Open: "आवेदन शुरू",
       "Notification Soon": "जल्द सूचना",
       Upcoming: "आगामी",
+      Closed: "बंद",
     };
+    const docsArray = exDocs
+      .split(/\n|,/)
+      .map((s) => s.trim())
+      .filter(Boolean);
     const res = await fetch("/api/admin/exams", {
-      method: "POST",
+      method: editingExamId ? "PATCH" : "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
+        ...(editingExamId ? { id: editingExamId } : {}),
+        slug: exSlug,
         examName: exName,
         conductingBody: exBody,
+        alertType: exAlertType,
         status: exStatus,
         statusHi: statusHiMap[exStatus],
         expectedDate: exDate,
         categoryTag: exCat,
         qualifications: exQuals.length > 0 ? exQuals : ["12th Pass"],
+        startDate: exStartDate,
+        lastDateToApply: exLastDate,
+        feeLastDate: exFeeLastDate,
+        correctionDate: exCorrectionDate,
+        examDate: exExamDate,
+        admitCardDate: exAdmitDate,
+        resultDate: exResultDate,
+        feeGenObcEws: exFeeGen,
+        feeScStFemale: exFeeSc,
+        paymentMode: exPayMode,
+        totalPosts: exTotalPosts,
+        ageLimit: exAgeLimit,
+        eligibilityNote: exEligibilityNote,
+        documentsRequired: docsArray,
+        applyOnlineUrl: exApplyUrl,
+        notificationPdfUrl: exNotifPdfUrl,
+        syllabusPdfUrl: exSyllabusUrl,
+        officialWebsiteUrl: exOfficialUrl,
+        admitCardUrl: exAdmitUrl,
+        resultUrl: exResultUrl,
       }),
     });
     if (res.ok) {
-      flash("Exam added to calendar.");
-      setExName("");
-      setExBody("");
-      setExDate("");
+      flash(editingExamId ? "Job alert / exam updated." : "Exam added to calendar.");
+      resetExamForm();
       loadData();
     } else {
       const err = (await res.json()) as { error?: string };
-      flash(err.error || "Failed to add exam.", true);
+      flash(err.error || "Failed to save exam.", true);
     }
+  };
+
+  const resetVideoForm = () => {
+    setEditingVideoId(null);
+    setVidId("");
+    setVidUrl("");
+    setVidTitleHi("");
+    setVidTitleEn("");
+    setVidTag("YouTube Class");
+    setVidDur("18:00");
+    setVidDesc("");
+  };
+
+  const resetPassageForm = () => {
+    setEditingPassageId(null);
+    setPasCat("SSC CGL/CHSL");
+    setPasLang("en");
+    setPasTitle("");
+    setPasText("");
+    setPasFree(false);
+  };
+
+  const resetCouponForm = () => {
+    setEditingCouponCode(null);
+    setCouponCode("");
+    setCouponType("percent");
+    setCouponPct(20);
+    setCouponFlat(0);
+    setCouponScope("all");
+    setCouponActive(true);
+    setCouponReq(false);
+  };
+
+  const resetQuizForm = () => {
+    setEditingQuizId(null);
+    setQzTag("Current Affairs");
+    setQzDate("");
+    setQzHi("");
+    setQzEn("");
+    setQzOpt0Hi("");
+    setQzOpt0En("");
+    setQzOpt1Hi("");
+    setQzOpt1En("");
+    setQzOpt2Hi("");
+    setQzOpt2En("");
+    setQzOpt3Hi("");
+    setQzOpt3En("");
+    setQzCorrect(0);
+    setQzExpHi("");
+    setQzExpEn("");
+    setQzActive(true);
   };
 
   const handleSaveSettings = async (e: React.FormEvent) => {
@@ -675,8 +1018,11 @@ export function AdminDashboard() {
     { id: "community", label: "Community Posts", icon: Radio },
     { id: "ebooks", label: "E-Books & PDFs", icon: BookOpen },
     { id: "videos", label: "Video Classes", icon: PlayCircle },
-    { id: "exams", label: "Exam Calendar", icon: CalendarDays },
+    { id: "exams", label: "Job Alerts & Exams", icon: CalendarDays },
     { id: "typing", label: "Typing & Coupons", icon: Keyboard },
+    { id: "orders", label: "Orders & Payments", icon: CreditCard },
+    { id: "users", label: "Users & Subscribers", icon: Users },
+    { id: "quiz", label: "Daily Quiz", icon: HelpCircle },
     { id: "settings", label: "Tickers & Settings", icon: Settings },
   ];
 
@@ -995,9 +1341,22 @@ export function AdminDashboard() {
                   onSubmit={handleCreatePost}
                   className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3 sky-shadow"
                 >
-                  <h2 className="text-base font-extrabold">
-                    Create Community Post
-                  </h2>
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-base font-extrabold">
+                      {editingPostId
+                        ? "Edit Community Post"
+                        : "Create Community Post"}
+                    </h2>
+                    {editingPostId && (
+                      <button
+                        type="button"
+                        onClick={resetPostForm}
+                        className="text-xs font-bold text-[var(--muted)] hover:underline"
+                      >
+                        Cancel Edit
+                      </button>
+                    )}
+                  </div>
                   <textarea
                     required
                     rows={3}
@@ -1067,15 +1426,31 @@ export function AdminDashboard() {
                     </label>
                   </div>
                   {postImages.length > 0 && (
-                    <p className="text-[11px] font-semibold text-[var(--success)]">
-                      {postImages.length} photo(s) attached
-                    </p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-[11px] font-semibold text-[var(--success)]">
+                        {postImages.length} photo(s) attached
+                      </span>
+                      {postImages.map((img, i) => (
+                        <button
+                          key={`${img}-${i}`}
+                          type="button"
+                          onClick={() =>
+                            setPostImages((prev) =>
+                              prev.filter((_, idx) => idx !== i)
+                            )
+                          }
+                          className="rounded-full border border-[var(--border)] px-2 py-0.5 text-[10px] font-bold text-[var(--danger)] hover:bg-[var(--danger-bg)]"
+                        >
+                          Remove #{i + 1}
+                        </button>
+                      ))}
+                    </div>
                   )}
                   <button
                     type="submit"
                     className="rounded-full bg-[var(--primary)] px-5 py-2 text-xs font-bold text-white btn-primary-tactile"
                   >
-                    Save Community Post
+                    {editingPostId ? "Update Community Post" : "Save Community Post"}
                   </button>
                 </form>
 
@@ -1137,19 +1512,36 @@ export function AdminDashboard() {
                               </span>
                             </div>
                           </div>
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              await fetch(`/api/admin/community?id=${p.id}`, {
-                                method: "DELETE",
-                              });
-                              loadData();
-                            }}
-                            className="p-1.5 text-[var(--danger)]"
-                            aria-label="Delete post"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
+                          <div className="flex items-center gap-1 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingPostId(p.id);
+                                setPostCat(p.category || "Current Affairs");
+                                setPostCapHi(p.captionHi || "");
+                                setPostCapEn(p.captionEn || "");
+                                setPostStatus(p.status);
+                                setPostImages(p.images || []);
+                              }}
+                              className="px-2.5 py-1 text-[11px] font-bold text-[var(--primary)] bg-[var(--surface-soft)] rounded-lg hover:underline"
+                            >
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                await fetch(`/api/admin/community?id=${p.id}`, {
+                                  method: "DELETE",
+                                });
+                                if (editingPostId === p.id) resetPostForm();
+                                loadData();
+                              }}
+                              className="p-1.5 text-[var(--danger)]"
+                              aria-label="Delete post"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </div>
                         </div>
                       ))}
                   </div>
@@ -1163,9 +1555,22 @@ export function AdminDashboard() {
                   onSubmit={handleCreateEbook}
                   className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3 sky-shadow"
                 >
-                  <h2 className="text-base font-extrabold">
-                    Add E-Book / Monthly PDF
-                  </h2>
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-base font-extrabold">
+                      {editingEbookId
+                        ? "Edit E-Book / Monthly PDF"
+                        : "Add E-Book / Monthly PDF"}
+                    </h2>
+                    {editingEbookId && (
+                      <button
+                        type="button"
+                        onClick={resetEbookForm}
+                        className="text-xs font-bold text-[var(--muted)] hover:underline"
+                      >
+                        Cancel Edit
+                      </button>
+                    )}
+                  </div>
                   <div className="grid grid-cols-2 gap-3">
                     <select
                       value={ebKind}
@@ -1252,11 +1657,29 @@ export function AdminDashboard() {
                       />
                     </label>
                   </div>
+                  <div className="flex items-center gap-2">
+                    <input
+                      placeholder="Cover Thumbnail URL (optional, Cloudinary)"
+                      value={ebCoverUrl}
+                      onChange={(e) => setEbCoverUrl(e.target.value)}
+                      className="flex-1 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs"
+                    />
+                    <label className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--surface-soft)] px-3 py-2 text-xs font-bold cursor-pointer shrink-0">
+                      <Upload className="h-3.5 w-3.5 text-[var(--primary)]" />
+                      <span>{uploading ? "..." : "Upload Cover"}</span>
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        onChange={handleUploadEbookCover}
+                        className="sr-only"
+                      />
+                    </label>
+                  </div>
                   <button
                     type="submit"
                     className="rounded-full bg-[var(--primary)] px-5 py-2 text-xs font-bold text-white btn-primary-tactile"
                   >
-                    Save E-Book / PDF
+                    {editingEbookId ? "Update E-Book / PDF" : "Save E-Book / PDF"}
                   </button>
                 </form>
 
@@ -1332,10 +1755,30 @@ export function AdminDashboard() {
                           )}
                           <button
                             type="button"
+                            onClick={() => {
+                              setEditingEbookId(b.id);
+                              setEbKind(b.kind);
+                              setEbTag(b.subjectTag || "");
+                              setEbTitleHi(b.titleHi || "");
+                              setEbTitleEn(b.titleEn || "");
+                              setEbSub(b.subtitle || "");
+                              setEbPages(b.pages || 60);
+                              setEbPaid(b.isPaid);
+                              setEbPrice(b.priceInr || 49);
+                              setEbPdfUrl(b.pdfUrl || "");
+                              setEbCoverUrl(b.coverImageUrl || "");
+                            }}
+                            className="px-2.5 py-1 text-[11px] font-bold text-[var(--primary)] bg-[var(--surface-soft)] rounded-lg hover:underline"
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
                             onClick={async () => {
                               await fetch(`/api/admin/ebooks?id=${b.id}`, {
                                 method: "DELETE",
                               });
+                              if (editingEbookId === b.id) resetEbookForm();
                               loadData();
                             }}
                             className="p-1.5 text-[var(--danger)]"
@@ -1355,94 +1798,288 @@ export function AdminDashboard() {
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <form
                   onSubmit={handleCreateExam}
-                  className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3 sky-shadow"
+                  className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4 sky-shadow"
                 >
-                  <h2 className="text-base font-extrabold">Add Exam Entry</h2>
-                  <input
-                    required
-                    placeholder="Exam Name (e.g. MP Police SI, ASI, Constable)"
-                    value={exName}
-                    onChange={(e) => setExName(e.target.value)}
-                    className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs"
-                  />
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-base font-extrabold">
+                      {editingExamId
+                        ? "Edit Job Alert / Exam"
+                        : "Add Job Alert / Exam"}
+                    </h2>
+                    {editingExamId && (
+                      <button
+                        type="button"
+                        onClick={resetExamForm}
+                        className="text-xs font-bold text-[var(--muted)] hover:underline"
+                      >
+                        Cancel Edit
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Basic Info */}
+                  <div className="space-y-2">
+                    <p className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--primary)]">
+                      Basic Information
+                    </p>
                     <input
                       required
-                      placeholder="Conducting Body"
-                      value={exBody}
-                      onChange={(e) => setExBody(e.target.value)}
-                      className="rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs"
+                      placeholder="Job / Exam Title (e.g. MP Police Constable Recruitment 2026)"
+                      value={exName}
+                      onChange={(e) => setExName(e.target.value)}
+                      className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs"
                     />
+                    <div className="grid grid-cols-2 gap-2">
+                      <input
+                        placeholder="Slug (e.g. mp-police-constable-2026)"
+                        value={exSlug}
+                        onChange={(e) => setExSlug(e.target.value)}
+                        className="rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs"
+                      />
+                      <input
+                        required
+                        placeholder="Conducting Body (e.g. MPESB)"
+                        value={exBody}
+                        onChange={(e) => setExBody(e.target.value)}
+                        className="rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs"
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                      <input
+                        required
+                        placeholder="Category (MP Police...)"
+                        value={exCat}
+                        onChange={(e) => setExCat(e.target.value)}
+                        className="rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs"
+                      />
+                      <select
+                        value={exAlertType}
+                        onChange={(e) =>
+                          setExAlertType(e.target.value as ExamAlertType)
+                        }
+                        className="rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs font-bold"
+                      >
+                        <option value="Latest Job">Latest Job</option>
+                        <option value="Admit Card">Admit Card</option>
+                        <option value="Result">Result</option>
+                        <option value="Answer Key">Answer Key</option>
+                        <option value="Syllabus">Syllabus</option>
+                      </select>
+                      <select
+                        value={exStatus}
+                        onChange={(e) =>
+                          setExStatus(
+                            e.target.value as
+                              | "Open"
+                              | "Notification Soon"
+                              | "Upcoming"
+                              | "Closed"
+                          )
+                        }
+                        className="rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs font-bold"
+                      >
+                        <option value="Open">Open</option>
+                        <option value="Notification Soon">
+                          Notification Soon
+                        </option>
+                        <option value="Upcoming">Upcoming</option>
+                        <option value="Closed">Closed</option>
+                      </select>
+                      <input
+                        required
+                        placeholder="Expected Date"
+                        value={exDate}
+                        onChange={(e) => setExDate(e.target.value)}
+                        className="rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Important Dates */}
+                  <div className="space-y-2 border-t border-[var(--border)] pt-3">
+                    <p className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--primary)]">
+                      Important Dates
+                    </p>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                      <input
+                        placeholder="Start Date (e.g. 01 Jan 2027)"
+                        value={exStartDate}
+                        onChange={(e) => setExStartDate(e.target.value)}
+                        className="rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-xs"
+                      />
+                      <input
+                        placeholder="Last Date to Apply"
+                        value={exLastDate}
+                        onChange={(e) => setExLastDate(e.target.value)}
+                        className="rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-xs"
+                      />
+                      <input
+                        placeholder="Fee Last Date"
+                        value={exFeeLastDate}
+                        onChange={(e) => setExFeeLastDate(e.target.value)}
+                        className="rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-xs"
+                      />
+                      <input
+                        placeholder="Correction Date"
+                        value={exCorrectionDate}
+                        onChange={(e) => setExCorrectionDate(e.target.value)}
+                        className="rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-xs"
+                      />
+                      <input
+                        placeholder="Exam Date"
+                        value={exExamDate}
+                        onChange={(e) => setExExamDate(e.target.value)}
+                        className="rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-xs"
+                      />
+                      <input
+                        placeholder="Admit Card Date"
+                        value={exAdmitDate}
+                        onChange={(e) => setExAdmitDate(e.target.value)}
+                        className="rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-xs"
+                      />
+                      <input
+                        placeholder="Result Date"
+                        value={exResultDate}
+                        onChange={(e) => setExResultDate(e.target.value)}
+                        className="rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-xs"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Fee & Vacancy */}
+                  <div className="space-y-2 border-t border-[var(--border)] pt-3">
+                    <p className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--primary)]">
+                      Fee, Vacancy &amp; Eligibility
+                    </p>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                      <input
+                        placeholder="Gen/OBC/EWS Fee (e.g. ₹500)"
+                        value={exFeeGen}
+                        onChange={(e) => setExFeeGen(e.target.value)}
+                        className="rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-xs"
+                      />
+                      <input
+                        placeholder="SC/ST/Female Fee (e.g. ₹250)"
+                        value={exFeeSc}
+                        onChange={(e) => setExFeeSc(e.target.value)}
+                        className="rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-xs"
+                      />
+                      <input
+                        placeholder="Payment Mode (Online/UPI/Card)"
+                        value={exPayMode}
+                        onChange={(e) => setExPayMode(e.target.value)}
+                        className="rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-xs"
+                      />
+                      <input
+                        placeholder="Total Posts (e.g. 7,500)"
+                        value={exTotalPosts}
+                        onChange={(e) => setExTotalPosts(e.target.value)}
+                        className="rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-xs"
+                      />
+                      <input
+                        placeholder="Age Limit (e.g. 18–33 Years)"
+                        value={exAgeLimit}
+                        onChange={(e) => setExAgeLimit(e.target.value)}
+                        className="rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-xs col-span-2"
+                      />
+                    </div>
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      {QUALIFICATION_OPTIONS.map((q) => {
+                        const checked = exQuals.includes(q.id);
+                        return (
+                          <label
+                            key={q.id}
+                            className="inline-flex items-center gap-1.5 text-xs font-semibold"
+                          >
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() =>
+                                setExQuals((prev) =>
+                                  checked
+                                    ? prev.filter((x) => x !== q.id)
+                                    : [...prev, q.id]
+                                )
+                              }
+                            />
+                            {q.labelEn}
+                          </label>
+                        );
+                      })}
+                    </div>
+                    <textarea
+                      rows={2}
+                      placeholder="Detailed Eligibility Note (optional)"
+                      value={exEligibilityNote}
+                      onChange={(e) => setExEligibilityNote(e.target.value)}
+                      className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-xs"
+                    />
+                  </div>
+
+                  {/* Extras & Links */}
+                  <div className="space-y-2 border-t border-[var(--border)] pt-3">
+                    <p className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--primary)]">
+                      Documents &amp; Important Links
+                    </p>
                     <input
-                      required
-                      placeholder="Category (MP Police / Railways / UP Police)"
-                      value={exCat}
-                      onChange={(e) => setExCat(e.target.value)}
-                      className="rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs"
+                      placeholder="Documents Required (comma separated: Photo, Sign, 10th Marksheet...)"
+                      value={exDocs}
+                      onChange={(e) => setExDocs(e.target.value)}
+                      className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-xs"
                     />
+                    <div className="grid grid-cols-2 gap-2">
+                      <input
+                        placeholder="Apply Online URL"
+                        value={exApplyUrl}
+                        onChange={(e) => setExApplyUrl(e.target.value)}
+                        className="rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-xs"
+                      />
+                      <input
+                        placeholder="Notification PDF URL"
+                        value={exNotifPdfUrl}
+                        onChange={(e) => setExNotifPdfUrl(e.target.value)}
+                        className="rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-xs"
+                      />
+                      <input
+                        placeholder="Syllabus PDF URL"
+                        value={exSyllabusUrl}
+                        onChange={(e) => setExSyllabusUrl(e.target.value)}
+                        className="rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-xs"
+                      />
+                      <input
+                        placeholder="Official Website URL"
+                        value={exOfficialUrl}
+                        onChange={(e) => setExOfficialUrl(e.target.value)}
+                        className="rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-xs"
+                      />
+                      <input
+                        placeholder="Admit Card URL"
+                        value={exAdmitUrl}
+                        onChange={(e) => setExAdmitUrl(e.target.value)}
+                        className="rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-xs"
+                      />
+                      <input
+                        placeholder="Result URL"
+                        value={exResultUrl}
+                        onChange={(e) => setExResultUrl(e.target.value)}
+                        className="rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-xs"
+                      />
+                    </div>
                   </div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <select
-                      value={exStatus}
-                      onChange={(e) =>
-                        setExStatus(
-                          e.target.value as
-                            | "Open"
-                            | "Notification Soon"
-                            | "Upcoming"
-                        )
-                      }
-                      className="rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs"
-                    >
-                      <option value="Open">Open</option>
-                      <option value="Notification Soon">Notification Soon</option>
-                      <option value="Upcoming">Upcoming</option>
-                    </select>
-                    <input
-                      required
-                      placeholder="Expected Date (e.g. Q2 2027)"
-                      value={exDate}
-                      onChange={(e) => setExDate(e.target.value)}
-                      className="rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs"
-                    />
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {QUALIFICATION_OPTIONS.map((q) => {
-                      const checked = exQuals.includes(q.id);
-                      return (
-                        <label
-                          key={q.id}
-                          className="inline-flex items-center gap-1.5 text-xs font-semibold"
-                        >
-                          <input
-                            type="checkbox"
-                            checked={checked}
-                            onChange={() =>
-                              setExQuals((prev) =>
-                                checked
-                                  ? prev.filter((x) => x !== q.id)
-                                  : [...prev, q.id]
-                              )
-                            }
-                          />
-                          {q.labelEn}
-                        </label>
-                      );
-                    })}
-                  </div>
+
                   <button
                     type="submit"
                     className="rounded-full bg-[var(--primary)] px-5 py-2 text-xs font-bold text-white btn-primary-tactile"
                   >
-                    Add Exam
+                    {editingExamId ? "Update Job Alert" : "Save Job Alert"}
                   </button>
                 </form>
 
                 <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3 sky-shadow">
                   <h2 className="text-base font-extrabold">
-                    Exam Calendar ({data.exams.length})
+                    Job Alerts &amp; Exam Calendar ({data.exams.length})
                   </h2>
-                  <div className="divide-y divide-[var(--border)] max-h-96 overflow-y-auto">
+                  <div className="divide-y divide-[var(--border)] max-h-[38rem] overflow-y-auto">
                     {data.exams.map((ex) => (
                       <div
                         key={ex.id}
@@ -1453,22 +2090,70 @@ export function AdminDashboard() {
                             {ex.examName}
                           </p>
                           <p className="text-[11px] text-[var(--muted)]">
-                            {ex.status} · {ex.expectedDate}
+                            {ex.alertType || "Latest Job"} · {ex.status} ·{" "}
+                            {ex.expectedDate}
+                            {ex.totalPosts ? ` · ${ex.totalPosts} Posts` : ""}
                           </p>
                         </div>
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            await fetch(`/api/admin/exams?id=${ex.id}`, {
-                              method: "DELETE",
-                            });
-                            loadData();
-                          }}
-                          className="p-1.5 text-[var(--danger)]"
-                          aria-label="Delete exam"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingExamId(ex.id);
+                              setExSlug(ex.slug || "");
+                              setExName(ex.examName || "");
+                              setExBody(ex.conductingBody || "");
+                              setExAlertType(ex.alertType || "Latest Job");
+                              setExStatus(
+                                (ex.status as
+                                  | "Open"
+                                  | "Notification Soon"
+                                  | "Upcoming"
+                                  | "Closed") || "Open"
+                              );
+                              setExDate(ex.expectedDate || "");
+                              setExCat(ex.categoryTag || "MP Police");
+                              setExQuals(ex.qualifications || ["12th Pass"]);
+                              setExStartDate(ex.startDate || "");
+                              setExLastDate(ex.lastDateToApply || "");
+                              setExFeeLastDate(ex.feeLastDate || "");
+                              setExCorrectionDate(ex.correctionDate || "");
+                              setExExamDate(ex.examDate || "");
+                              setExAdmitDate(ex.admitCardDate || "");
+                              setExResultDate(ex.resultDate || "");
+                              setExFeeGen(ex.feeGenObcEws || "");
+                              setExFeeSc(ex.feeScStFemale || "");
+                              setExPayMode(ex.paymentMode || "");
+                              setExTotalPosts(ex.totalPosts || "");
+                              setExAgeLimit(ex.ageLimit || "");
+                              setExEligibilityNote(ex.eligibilityNote || "");
+                              setExDocs((ex.documentsRequired || []).join(", "));
+                              setExApplyUrl(ex.applyOnlineUrl || "");
+                              setExNotifPdfUrl(ex.notificationPdfUrl || "");
+                              setExSyllabusUrl(ex.syllabusPdfUrl || "");
+                              setExOfficialUrl(ex.officialWebsiteUrl || "");
+                              setExAdmitUrl(ex.admitCardUrl || "");
+                              setExResultUrl(ex.resultUrl || "");
+                            }}
+                            className="px-2.5 py-1 text-[11px] font-bold text-[var(--primary)] bg-[var(--surface-soft)] rounded-lg hover:underline"
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              await fetch(`/api/admin/exams?id=${ex.id}`, {
+                                method: "DELETE",
+                              });
+                              if (editingExamId === ex.id) resetExamForm();
+                              loadData();
+                            }}
+                            className="p-1.5 text-[var(--danger)]"
+                            aria-label="Delete exam"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -1482,9 +2167,10 @@ export function AdminDashboard() {
                   onSubmit={async (e) => {
                     e.preventDefault();
                     const res = await fetch("/api/admin/videos", {
-                      method: "POST",
+                      method: editingVideoId ? "PATCH" : "POST",
                       headers: { "Content-Type": "application/json" },
                       body: JSON.stringify({
+                        ...(editingVideoId ? { id: editingVideoId } : {}),
                         youtubeId: vidId,
                         youtubeUrl: vidUrl,
                         titleHi: vidTitleHi,
@@ -1496,20 +2182,35 @@ export function AdminDashboard() {
                       }),
                     });
                     if (res.ok) {
-                      flash("Video class added.");
-                      setVidId("");
-                      setVidUrl("");
-                      setVidTitleHi("");
-                      setVidTitleEn("");
-                      setVidDesc("");
+                      flash(
+                        editingVideoId
+                          ? "Video class updated."
+                          : "Video class added."
+                      );
+                      resetVideoForm();
                       loadData();
                     } else {
-                      flash("Failed to add video.", true);
+                      flash("Failed to save video.", true);
                     }
                   }}
                   className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3 sky-shadow"
                 >
-                  <h2 className="text-base font-extrabold">Add YouTube Video Class</h2>
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-base font-extrabold">
+                      {editingVideoId
+                        ? "Edit YouTube Video Class"
+                        : "Add YouTube Video Class"}
+                    </h2>
+                    {editingVideoId && (
+                      <button
+                        type="button"
+                        onClick={resetVideoForm}
+                        className="text-xs font-bold text-[var(--muted)] hover:underline"
+                      >
+                        Cancel Edit
+                      </button>
+                    )}
+                  </div>
                   <div className="grid grid-cols-2 gap-3">
                     <input
                       required
@@ -1569,7 +2270,7 @@ export function AdminDashboard() {
                     type="submit"
                     className="rounded-full bg-[var(--primary)] px-5 py-2 text-xs font-bold text-white btn-primary-tactile"
                   >
-                    Publish Video Class
+                    {editingVideoId ? "Update Video Class" : "Publish Video Class"}
                   </button>
                 </form>
 
@@ -1586,22 +2287,46 @@ export function AdminDashboard() {
                         <div className="min-w-0">
                           <p className="text-xs font-bold truncate">{v.titleEn}</p>
                           <p className="text-[11px] text-[var(--muted)]">
-                            {v.tag} · {v.duration}
+                            {v.tag} · {v.duration} · {v.youtubeId}
                           </p>
                         </div>
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            await fetch(`/api/admin/videos?id=${v.id}`, {
-                              method: "DELETE",
-                            });
-                            loadData();
-                          }}
-                          className="p-1.5 text-[var(--danger)]"
-                          aria-label="Delete video"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingVideoId(v.id);
+                              setVidId(v.youtubeId || "");
+                              setVidUrl(
+                                v.youtubeUrl ||
+                                  `https://youtu.be/${v.youtubeId}`
+                              );
+                              setVidTitleHi(v.titleHi || v.titleEn || "");
+                              setVidTitleEn(v.titleEn || "");
+                              setVidTag(v.tag || "YouTube Class");
+                              setVidDur(v.duration || "18:00");
+                              setVidDesc(
+                                v.descriptionEn || v.descriptionHi || ""
+                              );
+                            }}
+                            className="px-2.5 py-1 text-[11px] font-bold text-[var(--primary)] bg-[var(--surface-soft)] rounded-lg hover:underline"
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              await fetch(`/api/admin/videos?id=${v.id}`, {
+                                method: "DELETE",
+                              });
+                              if (editingVideoId === v.id) resetVideoForm();
+                              loadData();
+                            }}
+                            className="p-1.5 text-[var(--danger)]"
+                            aria-label="Delete video"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -1693,133 +2418,251 @@ export function AdminDashboard() {
                     </div>
                   </div>
 
-                  {/* Daily Coupon Manager */}
-                  <form
-                    onSubmit={async (e) => {
-                      e.preventDefault();
-                      const endOfDay = new Date();
-                      endOfDay.setHours(23, 59, 59, 999);
-                      const res = await fetch("/api/admin/typing", {
-                        method: "POST",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({
-                          code: couponCode,
-                          discountType: couponType,
-                          discountPercent: couponType === "percent" ? couponPct : 0,
-                          flatOffInr: couponType === "flat" ? couponFlat : 0,
-                          scope: couponScope,
-                          selectedItemIds: [],
-                          validUntil: endOfDay.toISOString(),
-                          isActive: couponActive,
-                          requireCouponBeforeCheckout: couponReq,
-                        }),
-                      });
-                      if (res.ok) {
-                        flash("Daily coupon updated.");
-                        loadData();
-                      } else {
-                        flash("Failed to save coupon.", true);
-                      }
-                    }}
-                    className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3 sky-shadow"
-                  >
-                    <h2 className="text-base font-extrabold">
-                      Universal Coupon Manager
-                    </h2>
-                    <div className="grid grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-xs font-bold mb-1">
-                          Coupon Code
-                        </label>
-                        <input
-                          required
-                          value={couponCode}
-                          onChange={(e) =>
-                            setCouponCode(e.target.value.toUpperCase())
-                          }
-                          className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs font-bold"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-bold mb-1">
-                          Scope
-                        </label>
-                        <select
-                          value={couponScope}
-                          onChange={(e) =>
-                            setCouponScope(
-                              e.target.value as
-                                | "all"
-                                | "ebooks"
-                                | "typing"
-                                | "selected"
-                            )
-                          }
-                          className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs font-bold"
-                        >
-                          <option value="all">All Paid Items</option>
-                          <option value="ebooks">E-Books &amp; PDFs Only</option>
-                          <option value="typing">Typing Plans Only</option>
-                        </select>
-                      </div>
-                    </div>
-                    <div className="grid grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-xs font-bold mb-1">
-                          Discount Type
-                        </label>
-                        <select
-                          value={couponType}
-                          onChange={(e) =>
-                            setCouponType(e.target.value as "percent" | "flat")
-                          }
-                          className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs font-bold"
-                        >
-                          <option value="percent">Percentage (%)</option>
-                          <option value="flat">Flat INR (₹)</option>
-                        </select>
-                      </div>
-                      <div>
-                        <label className="block text-xs font-bold mb-1">
-                          {couponType === "percent" ? "Discount %" : "Flat ₹ Off"}
-                        </label>
-                        <input
-                          type="number"
-                          min={1}
-                          max={couponType === "percent" ? 90 : 10000}
-                          value={couponType === "percent" ? couponPct : couponFlat}
-                          onChange={(e) =>
-                            couponType === "percent"
-                              ? setCouponPct(Number(e.target.value))
-                              : setCouponFlat(Number(e.target.value))
-                          }
-                          className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs font-bold"
-                        />
-                      </div>
-                    </div>
-                    <label className="flex items-center gap-2 text-xs font-bold">
-                      <input
-                        type="checkbox"
-                        checked={couponActive}
-                        onChange={(e) => setCouponActive(e.target.checked)}
-                      />
-                      Coupon Active Today
-                    </label>
-                    <label className="flex items-center gap-2 text-xs font-bold">
-                      <input
-                        type="checkbox"
-                        checked={couponReq}
-                        onChange={(e) => setCouponReq(e.target.checked)}
-                      />
-                      Require &ldquo;Apply Coupon First&rdquo; before checkout
-                    </label>
-                    <button
-                      type="submit"
-                      className="rounded-full bg-[var(--primary)] px-5 py-2 text-xs font-bold text-white btn-primary-tactile"
+                  {/* Universal Coupon Manager (List + Form) */}
+                  <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4 sky-shadow">
+                    <form
+                      onSubmit={async (e) => {
+                        e.preventDefault();
+                        const endOfDay = new Date();
+                        endOfDay.setDate(endOfDay.getDate() + 30);
+                        endOfDay.setHours(23, 59, 59, 999);
+                        const res = await fetch("/api/admin/typing", {
+                          method: "POST",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({
+                            code: couponCode,
+                            discountType: couponType,
+                            discountPercent:
+                              couponType === "percent" ? couponPct : 0,
+                            flatOffInr: couponType === "flat" ? couponFlat : 0,
+                            scope: couponScope,
+                            selectedItemIds: [],
+                            validUntil: endOfDay.toISOString(),
+                            isActive: couponActive,
+                            requireCouponBeforeCheckout: couponReq,
+                          }),
+                        });
+                        if (res.ok) {
+                          flash(
+                            editingCouponCode
+                              ? `Coupon ${couponCode} updated.`
+                              : `Coupon ${couponCode} saved.`
+                          );
+                          resetCouponForm();
+                          loadData();
+                        } else {
+                          flash("Failed to save coupon.", true);
+                        }
+                      }}
+                      className="space-y-3"
                     >
-                      Save Coupon
-                    </button>
-                  </form>
+                      <div className="flex items-center justify-between">
+                        <h2 className="text-base font-extrabold">
+                          {editingCouponCode
+                            ? `Edit Coupon (${editingCouponCode})`
+                            : "Universal Coupon Manager"}
+                        </h2>
+                        {editingCouponCode && (
+                          <button
+                            type="button"
+                            onClick={resetCouponForm}
+                            className="text-xs font-bold text-[var(--muted)] hover:underline"
+                          >
+                            Cancel Edit
+                          </button>
+                        )}
+                      </div>
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-xs font-bold mb-1">
+                            Coupon Code
+                          </label>
+                          <input
+                            required
+                            value={couponCode}
+                            onChange={(e) =>
+                              setCouponCode(e.target.value.toUpperCase())
+                            }
+                            placeholder="e.g. ICS2026"
+                            className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs font-bold"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-bold mb-1">
+                            Scope
+                          </label>
+                          <select
+                            value={couponScope}
+                            onChange={(e) =>
+                              setCouponScope(
+                                e.target.value as
+                                  | "all"
+                                  | "ebooks"
+                                  | "typing"
+                                  | "selected"
+                              )
+                            }
+                            className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs font-bold"
+                          >
+                            <option value="all">All Paid Items</option>
+                            <option value="ebooks">E-Books &amp; PDFs Only</option>
+                            <option value="typing">Typing Plans Only</option>
+                          </select>
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-xs font-bold mb-1">
+                            Discount Type
+                          </label>
+                          <select
+                            value={couponType}
+                            onChange={(e) =>
+                              setCouponType(
+                                e.target.value as "percent" | "flat"
+                              )
+                            }
+                            className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs font-bold"
+                          >
+                            <option value="percent">Percentage (%)</option>
+                            <option value="flat">Flat INR (₹)</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block text-xs font-bold mb-1">
+                            {couponType === "percent"
+                              ? "Discount %"
+                              : "Flat ₹ Off"}
+                          </label>
+                          <input
+                            type="number"
+                            min={1}
+                            max={couponType === "percent" ? 90 : 10000}
+                            value={
+                              couponType === "percent" ? couponPct : couponFlat
+                            }
+                            onChange={(e) =>
+                              couponType === "percent"
+                                ? setCouponPct(Number(e.target.value))
+                                : setCouponFlat(Number(e.target.value))
+                            }
+                            className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs font-bold"
+                          />
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap gap-4">
+                        <label className="flex items-center gap-2 text-xs font-bold">
+                          <input
+                            type="checkbox"
+                            checked={couponActive}
+                            onChange={(e) => setCouponActive(e.target.checked)}
+                          />
+                          Active
+                        </label>
+                        <label className="flex items-center gap-2 text-xs font-bold">
+                          <input
+                            type="checkbox"
+                            checked={couponReq}
+                            onChange={(e) => setCouponReq(e.target.checked)}
+                          />
+                          Require &ldquo;Apply Coupon First&rdquo;
+                        </label>
+                      </div>
+                      <button
+                        type="submit"
+                        className="rounded-full bg-[var(--primary)] px-5 py-2 text-xs font-bold text-white btn-primary-tactile"
+                      >
+                        {editingCouponCode ? "Update Coupon" : "Save Coupon"}
+                      </button>
+                    </form>
+
+                    <div className="border-t border-[var(--border)] pt-3 space-y-2">
+                      <p className="text-xs font-extrabold">
+                        All Coupons ({coupons.length})
+                      </p>
+                      <div className="divide-y divide-[var(--border)] max-h-48 overflow-y-auto">
+                        {coupons.map((c) => (
+                          <div
+                            key={c.id}
+                            className="py-2 flex items-center justify-between gap-2"
+                          >
+                            <div className="min-w-0">
+                              <p className="text-xs font-extrabold">
+                                {c.code}{" "}
+                                <span className="text-[var(--primary)]">
+                                  {c.discountType === "flat"
+                                    ? `₹${c.flatOffInr} OFF`
+                                    : `${c.discountPercent}% OFF`}
+                                </span>
+                              </p>
+                              <p className="text-[11px] text-[var(--muted)]">
+                                Scope: {c.scope} ·{" "}
+                                {c.isActive ? "Active" : "Disabled"}
+                              </p>
+                            </div>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  await fetch("/api/admin/typing", {
+                                    method: "PATCH",
+                                    headers: {
+                                      "Content-Type": "application/json",
+                                    },
+                                    body: JSON.stringify({
+                                      couponId: c.id,
+                                      isActive: !c.isActive,
+                                    }),
+                                  });
+                                  flash("Coupon status toggled.");
+                                  loadData();
+                                }}
+                                className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                                  c.isActive
+                                    ? "bg-[var(--success-bg)] text-[var(--success)]"
+                                    : "border border-[var(--border)] text-[var(--muted)]"
+                                }`}
+                              >
+                                {c.isActive ? "Active" : "Disabled"}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingCouponCode(c.code);
+                                  setCouponCode(c.code);
+                                  setCouponType(c.discountType || "percent");
+                                  setCouponPct(c.discountPercent || 20);
+                                  setCouponFlat(c.flatOffInr || 0);
+                                  setCouponScope(c.scope || "all");
+                                  setCouponActive(c.isActive);
+                                  setCouponReq(c.requireCouponBeforeCheckout);
+                                }}
+                                className="px-2 py-0.5 text-[11px] font-bold text-[var(--primary)] bg-[var(--surface-soft)] rounded-lg hover:underline"
+                              >
+                                Edit
+                              </button>
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  await fetch(
+                                    `/api/admin/typing?couponId=${c.id}`,
+                                    { method: "DELETE" }
+                                  );
+                                  if (editingCouponCode === c.code)
+                                    resetCouponForm();
+                                  loadData();
+                                }}
+                                className="p-1 text-[var(--danger)]"
+                                aria-label="Delete coupon"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
                 </div>
 
                 {/* Typing Passages CRUD */}
@@ -1828,9 +2671,10 @@ export function AdminDashboard() {
                     onSubmit={async (e) => {
                       e.preventDefault();
                       const res = await fetch("/api/admin/passages", {
-                        method: "POST",
+                        method: editingPassageId ? "PATCH" : "POST",
                         headers: { "Content-Type": "application/json" },
                         body: JSON.stringify({
+                          ...(editingPassageId ? { id: editingPassageId } : {}),
                           category: pasCat,
                           language: pasLang,
                           title: pasTitle,
@@ -1840,17 +2684,35 @@ export function AdminDashboard() {
                         }),
                       });
                       if (res.ok) {
-                        flash("Typing passage added.");
-                        setPasTitle("");
-                        setPasText("");
+                        flash(
+                          editingPassageId
+                            ? "Typing passage updated."
+                            : "Typing passage added."
+                        );
+                        resetPassageForm();
                         loadData();
                       } else {
-                        flash("Failed to add typing passage.", true);
+                        flash("Failed to save typing passage.", true);
                       }
                     }}
                     className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3 sky-shadow"
                   >
-                    <h2 className="text-base font-extrabold">Add Typing Passage</h2>
+                    <div className="flex items-center justify-between">
+                      <h2 className="text-base font-extrabold">
+                        {editingPassageId
+                          ? "Edit Typing Passage"
+                          : "Add Typing Passage"}
+                      </h2>
+                      {editingPassageId && (
+                        <button
+                          type="button"
+                          onClick={resetPassageForm}
+                          className="text-xs font-bold text-[var(--muted)] hover:underline"
+                        >
+                          Cancel Edit
+                        </button>
+                      )}
+                    </div>
                     <div className="grid grid-cols-2 gap-3">
                       <select
                         value={pasCat}
@@ -1903,7 +2765,7 @@ export function AdminDashboard() {
                       type="submit"
                       className="rounded-full bg-[var(--primary)] px-5 py-2 text-xs font-bold text-white btn-primary-tactile"
                     >
-                      Save Passage
+                      {editingPassageId ? "Update Passage" : "Save Passage"}
                     </button>
                   </form>
 
@@ -1926,19 +2788,37 @@ export function AdminDashboard() {
                               {pas.isFreeDemo ? "Free Demo" : "Pro"}
                             </p>
                           </div>
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              await fetch(`/api/admin/passages?id=${pas.id}`, {
-                                method: "DELETE",
-                              });
-                              loadData();
-                            }}
-                            className="p-1.5 text-[var(--danger)]"
-                            aria-label="Delete passage"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
+                          <div className="flex items-center gap-1 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingPassageId(pas.id);
+                                setPasCat(pas.category as TypingExamCategory);
+                                setPasLang((pas.language as "en" | "hi") || "en");
+                                setPasTitle(pas.title || "");
+                                setPasFree(Boolean(pas.isFreeDemo));
+                                setPasText(pas.text || "");
+                              }}
+                              className="px-2.5 py-1 text-[11px] font-bold text-[var(--primary)] bg-[var(--surface-soft)] rounded-lg hover:underline"
+                            >
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                await fetch(`/api/admin/passages?id=${pas.id}`, {
+                                  method: "DELETE",
+                                });
+                                if (editingPassageId === pas.id)
+                                  resetPassageForm();
+                                loadData();
+                              }}
+                              className="p-1.5 text-[var(--danger)]"
+                              aria-label="Delete passage"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </div>
                         </div>
                       ))}
                     </div>
@@ -2013,6 +2893,572 @@ export function AdminDashboard() {
                     </div>
                   </div>
                 )}
+              </div>
+            )}
+
+            {tab === "orders" && (
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3 sky-shadow">
+                  <h2 className="text-base font-extrabold">
+                    E-Book &amp; PDF Orders ({ebookOrders.length})
+                  </h2>
+                  <div className="divide-y divide-[var(--border)] max-h-[34rem] overflow-y-auto">
+                    {ebookOrders.length === 0 ? (
+                      <p className="py-6 text-xs text-[var(--muted)] text-center">
+                        No E-Book orders yet.
+                      </p>
+                    ) : (
+                      ebookOrders.map((ord) => (
+                        <div
+                          key={ord.id}
+                          className="py-3 flex flex-wrap items-center justify-between gap-2"
+                        >
+                          <div className="min-w-0">
+                            <p className="text-xs font-bold truncate">
+                              {ord.ebookTitle} · ₹{ord.amountInr}
+                            </p>
+                            <p className="text-[11px] text-[var(--muted)] truncate">
+                              {ord.userName} ({ord.userEmail}) ·{" "}
+                              {ord.razorpayOrderId}
+                            </p>
+                            <span
+                              className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                                ord.status === "paid"
+                                  ? "bg-[var(--success-bg)] text-[var(--success)]"
+                                  : ord.status === "failed"
+                                  ? "bg-[var(--danger-bg)] text-[var(--danger)]"
+                                  : "bg-[var(--amber-bg)] text-[var(--amber)]"
+                              }`}
+                            >
+                              {ord.status.toUpperCase()}
+                            </span>
+                          </div>
+                          {ord.status !== "paid" && (
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  await fetch("/api/admin/orders", {
+                                    method: "PATCH",
+                                    headers: {
+                                      "Content-Type": "application/json",
+                                    },
+                                    body: JSON.stringify({
+                                      kind: "ebook",
+                                      id: ord.id,
+                                      approve: true,
+                                    }),
+                                  });
+                                  flash("E-Book order approved & unlocked.");
+                                  loadData();
+                                }}
+                                className="rounded-full bg-[var(--success)] px-3 py-1 text-[11px] font-bold text-white"
+                              >
+                                Approve
+                              </button>
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  await fetch("/api/admin/orders", {
+                                    method: "PATCH",
+                                    headers: {
+                                      "Content-Type": "application/json",
+                                    },
+                                    body: JSON.stringify({
+                                      kind: "ebook",
+                                      id: ord.id,
+                                      approve: false,
+                                    }),
+                                  });
+                                  flash("E-Book order rejected.");
+                                  loadData();
+                                }}
+                                className="rounded-full bg-[var(--danger)] px-3 py-1 text-[11px] font-bold text-white"
+                              >
+                                Reject
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+
+                <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3 sky-shadow">
+                  <h2 className="text-base font-extrabold">
+                    Typing Pro Orders &amp; UPI Verifications (
+                    {typingOrders.length})
+                  </h2>
+                  <div className="divide-y divide-[var(--border)] max-h-[34rem] overflow-y-auto">
+                    {typingOrders.length === 0 ? (
+                      <p className="py-6 text-xs text-[var(--muted)] text-center">
+                        No Typing Pro orders yet.
+                      </p>
+                    ) : (
+                      typingOrders.map((ord) => (
+                        <div
+                          key={ord.id}
+                          className="py-3 flex flex-wrap items-center justify-between gap-2"
+                        >
+                          <div className="min-w-0">
+                            <p className="text-xs font-bold truncate">
+                              {ord.name} ({ord.email})
+                            </p>
+                            <p className="text-[11px] text-[var(--muted)] truncate">
+                              {ord.planTitle}
+                              {ord.paymentRef ? ` · ${ord.paymentRef}` : ""}
+                            </p>
+                            <span
+                              className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                                ord.status === "active"
+                                  ? "bg-[var(--success-bg)] text-[var(--success)]"
+                                  : ord.status === "pending_upi"
+                                  ? "bg-[var(--amber-bg)] text-[var(--amber)]"
+                                  : "bg-[var(--danger-bg)] text-[var(--danger)]"
+                              }`}
+                            >
+                              {ord.status.toUpperCase()}
+                            </span>
+                          </div>
+                          {ord.status === "pending_upi" && (
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  await fetch("/api/admin/orders", {
+                                    method: "PATCH",
+                                    headers: {
+                                      "Content-Type": "application/json",
+                                    },
+                                    body: JSON.stringify({
+                                      kind: "typing",
+                                      id: ord.id,
+                                      approve: true,
+                                      durationDays: 30,
+                                    }),
+                                  });
+                                  flash(`Activated Typing Pro for ${ord.email}`);
+                                  loadData();
+                                }}
+                                className="rounded-full bg-[var(--success)] px-3 py-1 text-[11px] font-bold text-white"
+                              >
+                                Approve
+                              </button>
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  await fetch("/api/admin/orders", {
+                                    method: "PATCH",
+                                    headers: {
+                                      "Content-Type": "application/json",
+                                    },
+                                    body: JSON.stringify({
+                                      kind: "typing",
+                                      id: ord.id,
+                                      approve: false,
+                                    }),
+                                  });
+                                  flash(`Rejected UPI for ${ord.email}`);
+                                  loadData();
+                                }}
+                                className="rounded-full bg-[var(--danger)] px-3 py-1 text-[11px] font-bold text-white"
+                              >
+                                Reject
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {tab === "users" && (
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3 sky-shadow">
+                  <h2 className="text-base font-extrabold">
+                    Registered Users ({adminUsers.length})
+                  </h2>
+                  <div className="divide-y divide-[var(--border)] max-h-[36rem] overflow-y-auto">
+                    {adminUsers.map((u) => {
+                      const sub = u.typingSubscription;
+                      const isActive = sub?.status === "active";
+                      return (
+                        <div
+                          key={u.id}
+                          className="py-3 flex flex-wrap items-center justify-between gap-2"
+                        >
+                          <div className="min-w-0">
+                            <p className="text-xs font-bold truncate">
+                              {u.name}{" "}
+                              <span className="text-[11px] font-normal text-[var(--muted)]">
+                                ({u.email})
+                              </span>
+                            </p>
+                            <p className="text-[11px] text-[var(--muted)]">
+                              Role: {u.role} ·{" "}
+                              {isActive
+                                ? `Typing Pro Active (${
+                                    sub?.expiresAt
+                                      ? new Date(
+                                          sub.expiresAt
+                                        ).toLocaleDateString("en-IN")
+                                      : "Active"
+                                  })`
+                                : sub?.status
+                                ? `Typing: ${sub.status}`
+                                : "Free User"}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                await fetch("/api/admin/users", {
+                                  method: "PATCH",
+                                  headers: {
+                                    "Content-Type": "application/json",
+                                  },
+                                  body: JSON.stringify({
+                                    userId: u.id,
+                                    action: isActive ? "extend" : "activate",
+                                    durationDays: 30,
+                                  }),
+                                });
+                                flash(
+                                  `${isActive ? "Extended" : "Activated"} Typing Pro (+30d) for ${u.email}`
+                                );
+                                loadData();
+                              }}
+                              className="rounded-full bg-[var(--primary)] px-2.5 py-1 text-[11px] font-bold text-white"
+                            >
+                              {isActive ? "+30d Extend" : "Activate 30d"}
+                            </button>
+                            {isActive && (
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  await fetch("/api/admin/users", {
+                                    method: "PATCH",
+                                    headers: {
+                                      "Content-Type": "application/json",
+                                    },
+                                    body: JSON.stringify({
+                                      userId: u.id,
+                                      action: "revoke",
+                                    }),
+                                  });
+                                  flash(`Revoked Typing Pro for ${u.email}`);
+                                  loadData();
+                                }}
+                                className="rounded-full bg-[var(--danger)] px-2.5 py-1 text-[11px] font-bold text-white"
+                              >
+                                Revoke
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3 sky-shadow">
+                  <h2 className="text-base font-extrabold">
+                    Subscribers ({subscribers.length})
+                  </h2>
+                  <div className="divide-y divide-[var(--border)] max-h-[36rem] overflow-y-auto">
+                    {subscribers.length === 0 ? (
+                      <p className="py-6 text-xs text-[var(--muted)] text-center">
+                        No subscribers yet.
+                      </p>
+                    ) : (
+                      subscribers.map((s) => (
+                        <div
+                          key={s.id}
+                          className="py-2.5 flex items-center justify-between gap-2"
+                        >
+                          <div className="min-w-0">
+                            <p className="text-xs font-bold truncate">
+                              {s.contact}
+                            </p>
+                            <p className="text-[11px] text-[var(--muted)]">
+                              {s.channel.toUpperCase()} ·{" "}
+                              {new Date(s.createdAt).toLocaleDateString("en-IN")}
+                            </p>
+                          </div>
+                          <span
+                            className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                              s.active
+                                ? "bg-[var(--success-bg)] text-[var(--success)]"
+                                : "border border-[var(--border)] text-[var(--muted)]"
+                            }`}
+                          >
+                            {s.active ? "Active" : "Inactive"}
+                          </span>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {tab === "quiz" && (
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    const res = await fetch("/api/admin/quiz", {
+                      method: editingQuizId ? "PATCH" : "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({
+                        ...(editingQuizId ? { id: editingQuizId } : {}),
+                        topicTag: qzTag,
+                        quizDate: qzDate,
+                        questionHi: qzHi,
+                        questionEn: qzEn,
+                        options: [
+                          { hi: qzOpt0Hi, en: qzOpt0En },
+                          { hi: qzOpt1Hi, en: qzOpt1En },
+                          { hi: qzOpt2Hi, en: qzOpt2En },
+                          { hi: qzOpt3Hi, en: qzOpt3En },
+                        ],
+                        correctIndex: qzCorrect,
+                        explanationHi: qzExpHi,
+                        explanationEn: qzExpEn,
+                        active: qzActive,
+                      }),
+                    });
+                    if (res.ok) {
+                      flash(
+                        editingQuizId
+                          ? "Quiz question updated."
+                          : "Quiz question added."
+                      );
+                      resetQuizForm();
+                      loadData();
+                    } else {
+                      flash("Failed to save quiz question.", true);
+                    }
+                  }}
+                  className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3 sky-shadow"
+                >
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-base font-extrabold">
+                      {editingQuizId ? "Edit Daily Quiz MCQ" : "Add Daily Quiz MCQ"}
+                    </h2>
+                    {editingQuizId && (
+                      <button
+                        type="button"
+                        onClick={resetQuizForm}
+                        className="text-xs font-bold text-[var(--muted)] hover:underline"
+                      >
+                        Cancel Edit
+                      </button>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <input
+                      required
+                      placeholder="Category / Exam Tag (e.g. Indian Polity)"
+                      value={qzTag}
+                      onChange={(e) => setQzTag(e.target.value)}
+                      className="rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs"
+                    />
+                    <input
+                      type="date"
+                      value={qzDate}
+                      onChange={(e) => setQzDate(e.target.value)}
+                      className="rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs"
+                    />
+                  </div>
+                  <textarea
+                    required
+                    rows={2}
+                    placeholder="Question (Hindi)"
+                    value={qzHi}
+                    onChange={(e) => setQzHi(e.target.value)}
+                    className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs"
+                  />
+                  <textarea
+                    required
+                    rows={2}
+                    placeholder="Question (English)"
+                    value={qzEn}
+                    onChange={(e) => setQzEn(e.target.value)}
+                    className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs"
+                  />
+                  <div className="space-y-2">
+                    <p className="text-[11px] font-extrabold text-[var(--primary)]">
+                      4 Bilingual Options
+                    </p>
+                    {[
+                      {
+                        label: "Option A",
+                        hi: qzOpt0Hi,
+                        setHi: setQzOpt0Hi,
+                        en: qzOpt0En,
+                        setEn: setQzOpt0En,
+                      },
+                      {
+                        label: "Option B",
+                        hi: qzOpt1Hi,
+                        setHi: setQzOpt1Hi,
+                        en: qzOpt1En,
+                        setEn: setQzOpt1En,
+                      },
+                      {
+                        label: "Option C",
+                        hi: qzOpt2Hi,
+                        setHi: setQzOpt2Hi,
+                        en: qzOpt2En,
+                        setEn: setQzOpt2En,
+                      },
+                      {
+                        label: "Option D",
+                        hi: qzOpt3Hi,
+                        setHi: setQzOpt3Hi,
+                        en: qzOpt3En,
+                        setEn: setQzOpt3En,
+                      },
+                    ].map((opt, idx) => (
+                      <div key={idx} className="grid grid-cols-2 gap-2">
+                        <input
+                          required
+                          placeholder={`${opt.label} (Hindi)`}
+                          value={opt.hi}
+                          onChange={(e) => opt.setHi(e.target.value)}
+                          className="rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-xs"
+                        />
+                        <input
+                          required
+                          placeholder={`${opt.label} (English)`}
+                          value={opt.en}
+                          onChange={(e) => opt.setEn(e.target.value)}
+                          className="rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-xs"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                  <div className="grid grid-cols-2 gap-3 items-center">
+                    <div>
+                      <label className="block text-xs font-bold mb-1">
+                        Correct Answer
+                      </label>
+                      <select
+                        value={qzCorrect}
+                        onChange={(e) => setQzCorrect(Number(e.target.value))}
+                        className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs font-bold"
+                      >
+                        <option value={0}>Option A (1st)</option>
+                        <option value={1}>Option B (2nd)</option>
+                        <option value={2}>Option C (3rd)</option>
+                        <option value={3}>Option D (4th)</option>
+                      </select>
+                    </div>
+                    <label className="flex items-center gap-2 text-xs font-bold pt-4">
+                      <input
+                        type="checkbox"
+                        checked={qzActive}
+                        onChange={(e) => setQzActive(e.target.checked)}
+                      />
+                      Active in Daily Quiz
+                    </label>
+                  </div>
+                  <textarea
+                    required
+                    rows={2}
+                    placeholder="Explanation (Hindi)"
+                    value={qzExpHi}
+                    onChange={(e) => setQzExpHi(e.target.value)}
+                    className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs"
+                  />
+                  <textarea
+                    required
+                    rows={2}
+                    placeholder="Explanation (English)"
+                    value={qzExpEn}
+                    onChange={(e) => setQzExpEn(e.target.value)}
+                    className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs"
+                  />
+                  <button
+                    type="submit"
+                    className="rounded-full bg-[var(--primary)] px-5 py-2 text-xs font-bold text-white btn-primary-tactile"
+                  >
+                    {editingQuizId ? "Update Question" : "Save Question"}
+                  </button>
+                </form>
+
+                <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3 sky-shadow">
+                  <h2 className="text-base font-extrabold">
+                    Daily Quiz Questions ({quizzes.length})
+                  </h2>
+                  <div className="divide-y divide-[var(--border)] max-h-[38rem] overflow-y-auto">
+                    {quizzes.map((q) => (
+                      <div
+                        key={q.id}
+                        className="py-2.5 flex items-start justify-between gap-2"
+                      >
+                        <div className="min-w-0">
+                          <p className="text-xs font-bold line-clamp-2">
+                            {q.questionHi}
+                          </p>
+                          <p className="text-[11px] text-[var(--muted)]">
+                            {q.topicTag}
+                            {q.quizDate ? ` · ${q.quizDate}` : ""} · Ans:{" "}
+                            {["A", "B", "C", "D"][q.correctIndex] || "A"} ·{" "}
+                            {q.active ? "Active" : "Hidden"}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingQuizId(q.id);
+                              setQzTag(q.topicTag || "");
+                              setQzDate(q.quizDate || "");
+                              setQzHi(q.questionHi || "");
+                              setQzEn(q.questionEn || "");
+                              setQzOpt0Hi(q.options?.[0]?.hi || "");
+                              setQzOpt0En(q.options?.[0]?.en || "");
+                              setQzOpt1Hi(q.options?.[1]?.hi || "");
+                              setQzOpt1En(q.options?.[1]?.en || "");
+                              setQzOpt2Hi(q.options?.[2]?.hi || "");
+                              setQzOpt2En(q.options?.[2]?.en || "");
+                              setQzOpt3Hi(q.options?.[3]?.hi || "");
+                              setQzOpt3En(q.options?.[3]?.en || "");
+                              setQzCorrect(q.correctIndex ?? 0);
+                              setQzExpHi(q.explanationHi || "");
+                              setQzExpEn(q.explanationEn || "");
+                              setQzActive(q.active ?? true);
+                            }}
+                            className="px-2.5 py-1 text-[11px] font-bold text-[var(--primary)] bg-[var(--surface-soft)] rounded-lg hover:underline"
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              await fetch(`/api/admin/quiz?id=${q.id}`, {
+                                method: "DELETE",
+                              });
+                              if (editingQuizId === q.id) resetQuizForm();
+                              loadData();
+                            }}
+                            className="p-1.5 text-[var(--danger)]"
+                            aria-label="Delete quiz question"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
               </div>
             )}
 
