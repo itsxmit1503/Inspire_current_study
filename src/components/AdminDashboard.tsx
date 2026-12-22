@@ -5,7 +5,6 @@ import Link from "next/link";
 import {
   BookOpen,
   CalendarDays,
-  ChevronRight,
   CreditCard,
   ExternalLink,
   FileText,
@@ -18,7 +17,6 @@ import {
   Plus,
   Radio,
   Settings,
-  ShieldCheck,
   Trash2,
   Upload,
   Users,
@@ -1151,27 +1149,22 @@ export function AdminDashboard() {
   ].slice(0, 5);
 
   const renderSidebarNav = (onSelect?: () => void) => (
-    <div className="flex flex-col h-full">
-      <div className="h-16 px-4 flex items-center justify-between border-b border-[var(--border)] shrink-0">
+    <div className="flex flex-col h-full bg-white">
+      <div className="h-14 px-4 flex items-center justify-between border-b border-[#E2E8F0] shrink-0">
         <Link href="/" className="flex items-center gap-2 min-w-0">
-          <span className="rounded-lg bg-[#0284C7] px-2 py-1 text-[11px] font-extrabold text-white tracking-tight shrink-0">
+          <span className="rounded-sm bg-[#0284C7] px-1.5 py-0.5 text-[11px] font-bold text-white tracking-tight shrink-0">
             ICS
           </span>
-          <div className="min-w-0">
-            <p className="text-xs font-extrabold truncate text-[var(--ink)]">
-              Inspire Current Study
-            </p>
-            <p className="text-[10px] font-bold uppercase tracking-wider text-[#0284C7]">
-              Admin CMS
-            </p>
-          </div>
+          <span className="text-[13px] font-semibold truncate text-[#0F172A]">
+            Inspire Current Study
+          </span>
         </Link>
         {onSelect && (
           <button
             type="button"
             onClick={onSelect}
             aria-label="Close sidebar"
-            className="lg:hidden p-1.5 rounded-lg text-[var(--muted)] hover:bg-[var(--surface-soft)]"
+            className="lg:hidden p-1 rounded-sm text-[#475569] hover:bg-[#F1F5F9]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -1180,11 +1173,11 @@ export function AdminDashboard() {
 
       <nav
         aria-label="Admin CMS navigation"
-        className="flex-1 overflow-y-auto px-3 py-4 space-y-5"
+        className="flex-1 overflow-y-auto px-2.5 py-3 space-y-4"
       >
         {navGroups.map((group) => (
-          <div key={group.group} className="space-y-1">
-            <p className="px-3 text-[10px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
+          <div key={group.group} className="space-y-0.5">
+            <p className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[#94A3B8]">
               {group.group}
             </p>
             <div className="space-y-0.5">
@@ -1199,15 +1192,15 @@ export function AdminDashboard() {
                       setTab(item.id);
                       onSelect?.();
                     }}
-                    className={`w-full flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold transition-colors text-left ${
+                    className={`w-full flex items-center gap-2.5 rounded-sm px-2.5 py-1.5 text-[13px] transition-colors text-left ${
                       active
-                        ? "bg-[#0284C7] text-white shadow-xs border-l-4 border-[#0EA5E9]"
-                        : "text-[var(--ink)] hover:bg-[var(--surface-soft)] hover:text-[#0284C7]"
+                        ? "border-l-2 border-[#0284C7] bg-[#F1F5F9] text-[#0F172A] font-semibold"
+                        : "border-l-2 border-transparent text-[#475569] font-medium hover:bg-[#F8FAFC] hover:text-[#0F172A]"
                     }`}
                   >
                     <Icon
-                      className={`h-4 w-4 shrink-0 ${
-                        active ? "text-white" : "text-[var(--muted)]"
+                      className={`h-4 w-4 shrink-0 stroke-[1.75] ${
+                        active ? "text-[#0284C7]" : "text-[#64748B]"
                       }`}
                     />
                     <span className="truncate">{item.label}</span>
@@ -1219,22 +1212,22 @@ export function AdminDashboard() {
         ))}
       </nav>
 
-      <div className="p-3 border-t border-[var(--border)] shrink-0">
+      <div className="p-3 border-t border-[#E2E8F0] shrink-0">
         <Link
           href="/"
-          className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] hover:border-[#0EA5E9] px-3 py-2 text-xs font-bold text-[var(--ink)] transition-colors"
+          className="w-full inline-flex items-center justify-between rounded-md border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] px-3 py-1.5 text-[12px] font-medium text-[#0F172A] transition-colors"
         >
-          <span>View Live Site</span>
-          <ExternalLink className="h-3.5 w-3.5 text-[#0284C7]" />
+          <span>View Site</span>
+          <ExternalLink className="h-3.5 w-3.5 text-[#64748B]" />
         </Link>
       </div>
     </div>
   );
 
   return (
-    <div className="min-h-screen bg-[#F1F5F9] dark:bg-[var(--bg)] text-[var(--ink)] flex">
-      {/* Desktop Fixed Left Sidebar (240px) */}
-      <aside className="hidden lg:flex lg:w-[240px] lg:flex-col lg:fixed lg:inset-y-0 lg:left-0 bg-[var(--surface)] border-r border-[var(--border)] z-30">
+    <div className="min-h-screen bg-[#F7F8FA] text-[#0F172A] flex">
+      {/* Desktop Fixed Left Sidebar (228px) */}
+      <aside className="hidden lg:flex lg:w-[228px] lg:flex-col lg:fixed lg:inset-y-0 lg:left-0 bg-white border-r border-[#E2E8F0] z-30">
         {renderSidebarNav()}
       </aside>
 
@@ -1242,276 +1235,231 @@ export function AdminDashboard() {
       {sidebarOpen && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <div
-            className="fixed inset-0 bg-[#0F2940]/45"
+            className="fixed inset-0 bg-[#0F172A]/35"
             onClick={() => setSidebarOpen(false)}
             aria-hidden="true"
           />
-          <aside className="fixed inset-y-0 left-0 w-[260px] max-w-[85vw] bg-[var(--surface)] border-r border-[var(--border)] shadow-2xl z-10">
+          <aside className="fixed inset-y-0 left-0 w-[248px] max-w-[85vw] bg-white border-r border-[#E2E8F0] z-10">
             {renderSidebarNav(() => setSidebarOpen(false))}
           </aside>
         </div>
       )}
 
       {/* Main Content Area */}
-      <div className="flex-1 lg:pl-[240px] flex flex-col min-w-0">
-        {/* Compact Top Header Bar */}
-        <header className="sticky top-0 z-20 bg-[var(--surface)] border-b border-[var(--border)] px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div className="flex-1 lg:pl-[228px] flex flex-col min-w-0">
+        {/* Minimal Top Header */}
+        <header className="sticky top-0 z-20 bg-white border-b border-[#E2E8F0] px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
               aria-label="Open admin menu"
-              className="lg:hidden inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg)] text-[var(--ink)]"
+              className="lg:hidden inline-flex h-8 w-8 items-center justify-center rounded-md border border-[#E2E8F0] bg-white text-[#0F172A]"
             >
               <Menu className="h-4 w-4" />
             </button>
-            <div className="min-w-0">
-              <h1 className="text-sm sm:text-base font-extrabold text-[var(--ink)] truncate">
-                {activeNavMeta.label}
-              </h1>
-              <p className="hidden sm:block text-[11px] text-[var(--muted)] truncate">
-                {activeNavMeta.subtitle}
-              </p>
-            </div>
+            <h1 className="text-xl font-semibold tracking-tight text-[#0F172A] truncate">
+              {activeNavMeta.label}
+            </h1>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
-            <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-[var(--success-bg)] px-3 py-1 text-[11px] font-extrabold text-[var(--success)]">
-              <ShieldCheck className="h-3.5 w-3.5" />
-              Admin Active
-            </span>
-            <Link
-              href="/"
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#0284C7] hover:bg-[#0369A1] px-3.5 py-1.5 text-xs font-bold text-white transition-colors"
-            >
-              <span>View Site</span>
-              <ExternalLink className="h-3.5 w-3.5" />
-            </Link>
-          </div>
+          {tab === "overview" && (
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setTab("articles")}
+                className="rounded-md bg-[#0284C7] hover:bg-[#0369A1] px-3 py-1.5 text-xs font-medium text-white transition-colors"
+              >
+                + New Article
+              </button>
+              <button
+                type="button"
+                onClick={() => setTab("exams")}
+                className="hidden sm:inline-flex rounded-md border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] px-3 py-1.5 text-xs font-medium text-[#0F172A] transition-colors"
+              >
+                + Job Alert
+              </button>
+              <button
+                type="button"
+                onClick={() => setTab("ebooks")}
+                className="hidden sm:inline-flex rounded-md border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] px-3 py-1.5 text-xs font-medium text-[#0F172A] transition-colors"
+              >
+                + Upload PDF
+              </button>
+            </div>
+          )}
         </header>
 
-        <main className="flex-1 mx-auto w-full max-w-7xl px-4 sm:px-6 py-6">
+        <main className="flex-1 mx-auto w-full max-w-[1360px] px-4 sm:px-6 py-5">
           {statusMsg && (
-            <div className="mb-4 rounded-xl bg-[var(--success-bg)] px-4 py-2.5 text-xs font-bold text-[var(--success)]">
+            <div className="mb-4 rounded-md border border-[#BBF7D0] bg-[#F0FDF4] px-3.5 py-2 text-xs font-medium text-[#15803D]">
               {statusMsg}
             </div>
           )}
           {errMsg && (
-            <div className="mb-4 rounded-xl bg-[var(--danger-bg)] px-4 py-2.5 text-xs font-bold text-[var(--danger)]">
+            <div className="mb-4 rounded-md border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2 text-xs font-medium text-[#B91C1C]">
               {errMsg}
             </div>
           )}
 
           {loading || !data ? (
-            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-8 text-center text-sm text-[var(--muted)]">
+            <div className="rounded-md border border-[#E2E8F0] bg-white p-8 text-center text-sm text-[#475569]">
               Loading CMS data...
             </div>
           ) : (
-            <div className="space-y-6">
+            <div className="space-y-5">
               {tab === "overview" && (
-                <div className="space-y-6">
-                  {/* Top Row: 6 Clickable Stat Cards */}
-                  <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4">
+                <div className="space-y-5">
+                  {/* Unified KPI Strip */}
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 divide-y sm:divide-y-0 sm:divide-x divide-[#E2E8F0] border border-[#E2E8F0] bg-white rounded-md">
                     {[
                       {
                         label: "Articles",
                         val: data.stats.articles,
                         target: "articles" as AdminTab,
-                        icon: Newspaper,
-                        badgeCls: "bg-sky-100 text-[#0284C7] dark:bg-sky-900/40",
                       },
                       {
                         label: "Community",
                         val: data.stats.communityPosts,
                         target: "community" as AdminTab,
-                        icon: Radio,
-                        badgeCls: "bg-indigo-100 text-indigo-600 dark:bg-indigo-900/40",
                       },
                       {
-                        label: "E-Books/PDFs",
+                        label: "E-Books / PDFs",
                         val: data.stats.ebooks,
                         target: "ebooks" as AdminTab,
-                        icon: BookOpen,
-                        badgeCls: "bg-emerald-100 text-emerald-600 dark:bg-emerald-900/40",
                       },
                       {
                         label: "Users",
                         val: data.stats.users,
                         target: "users" as AdminTab,
-                        icon: Users,
-                        badgeCls: "bg-amber-100 text-amber-600 dark:bg-amber-900/40",
                       },
                       {
                         label: "Paid Orders",
                         val: data.stats.paidOrders,
                         target: "orders" as AdminTab,
-                        icon: CreditCard,
-                        badgeCls: "bg-cyan-100 text-cyan-700 dark:bg-cyan-900/40",
                       },
                       {
                         label: "Subscribers",
                         val: data.stats.subscribers,
                         target: "users" as AdminTab,
-                        icon: Users,
-                        badgeCls: "bg-rose-100 text-rose-600 dark:bg-rose-900/40",
                       },
-                    ].map((stat) => {
-                      const Icon = stat.icon;
-                      return (
-                        <button
-                          key={stat.label}
-                          type="button"
-                          onClick={() => setTab(stat.target)}
-                          className="group text-left rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-xs hover:-translate-y-0.5 hover:border-[#0EA5E9] transition-all"
-                        >
-                          <div className="flex items-center justify-between">
-                            <span
-                              className={`inline-flex h-8 w-8 items-center justify-center rounded-xl ${stat.badgeCls}`}
-                            >
-                              <Icon className="h-4 w-4" />
-                            </span>
-                            <ChevronRight className="h-3.5 w-3.5 text-[var(--muted)] opacity-0 group-hover:opacity-100 transition-opacity" />
-                          </div>
-                          <p className="mt-3 text-2xl font-extrabold tabular-nums text-[var(--ink)]">
-                            {stat.val}
-                          </p>
-                          <p className="text-xs font-bold text-[var(--muted)]">
-                            {stat.label}
-                          </p>
-                        </button>
-                      );
-                    })}
+                    ].map((stat) => (
+                      <button
+                        key={stat.label}
+                        type="button"
+                        onClick={() => setTab(stat.target)}
+                        className="text-left px-4 py-3.5 hover:bg-[#F8FAFC] transition-colors"
+                      >
+                        <p className="text-[11px] font-medium uppercase tracking-wider text-[#64748B]">
+                          {stat.label}
+                        </p>
+                        <p className="mt-1 text-2xl font-semibold tabular-nums text-[#0F172A]">
+                          {stat.val}
+                        </p>
+                      </button>
+                    ))}
                   </div>
 
-                  {/* Quick Actions Strip */}
-                  <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-xs">
-                    <p className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--muted)] mb-3">
-                      Quick Actions
-                    </p>
-                    <div className="flex flex-wrap items-center gap-2">
-                      {[
-                        { label: "+ Add Article", target: "articles" as AdminTab, primary: true },
-                        { label: "+ Add Job Alert", target: "exams" as AdminTab, primary: false },
-                        { label: "+ Upload E-Book/PDF", target: "ebooks" as AdminTab, primary: false },
-                        { label: "+ Add Video", target: "videos" as AdminTab, primary: false },
-                        { label: "+ Add Quiz", target: "quiz" as AdminTab, primary: false },
-                        { label: "Manage Coupons", target: "typing" as AdminTab, primary: false },
-                      ].map((act) => (
-                        <button
-                          key={act.label}
-                          type="button"
-                          onClick={() => setTab(act.target)}
-                          className={`rounded-full px-4 py-2 text-xs font-bold transition-colors ${
-                            act.primary
-                              ? "bg-[#0284C7] hover:bg-[#0369A1] text-white"
-                              : "border border-[var(--border)] bg-[var(--bg)] hover:border-[#0EA5E9] text-[var(--ink)]"
-                          }`}
-                        >
-                          {act.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Two-Column Dashboard Body */}
-                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                    {/* Left Card: Content Snapshot */}
-                    <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4 shadow-xs">
-                      <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
-                        <h2 className="text-sm font-extrabold">Content Snapshot</h2>
-                        <span className="text-[11px] font-bold text-[#0284C7]">
-                          Live MongoDB Metrics
+                  {/* Main Body: 60 / 40 Asymmetric Split */}
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                    {/* Left (60%): Recent Content & Activity Table */}
+                    <div className="lg:col-span-7 border border-[#E2E8F0] bg-white rounded-md overflow-hidden">
+                      <div className="px-4 py-3 border-b border-[#E2E8F0] flex items-center justify-between">
+                        <h2 className="text-[13px] font-semibold text-[#0F172A]">
+                          Recent Content &amp; Activity
+                        </h2>
+                        <span className="text-[11px] font-medium text-[#64748B] tabular-nums">
+                          {recentItems.length} rows
                         </span>
                       </div>
-                      <div className="divide-y divide-[var(--border)] text-xs">
-                        <div className="py-2.5 flex items-center justify-between">
-                          <span className="font-semibold text-[var(--muted)]">
-                            E-Books &amp; PDFs (Free / Paid)
-                          </span>
-                          <span className="font-extrabold tabular-nums">
-                            {freeEbooksCount} Free · {paidEbooksCount} Paid
+                      {recentItems.length === 0 ? (
+                        <div className="p-8 text-center text-xs text-[#64748B]">
+                          No content items found.
+                        </div>
+                      ) : (
+                        <div className="overflow-x-auto">
+                          <table className="w-full text-left border-collapse text-xs">
+                            <thead>
+                              <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-medium uppercase tracking-wider text-[#64748B]">
+                                <th className="px-4 py-2">Type</th>
+                                <th className="px-4 py-2">Title</th>
+                                <th className="px-4 py-2 hidden sm:table-cell">Meta</th>
+                                <th className="px-4 py-2 text-right">Action</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {recentItems.map((item) => (
+                                <tr
+                                  key={item.id}
+                                  className="border-b border-[#F1F5F9] last:border-b-0 hover:bg-[#F8FAFC] transition-colors"
+                                >
+                                  <td className="px-4 py-2.5 whitespace-nowrap">
+                                    <span className="font-mono text-[11px] text-[#475569] bg-[#F1F5F9] px-1.5 py-0.5 rounded-sm">
+                                      {item.type}
+                                    </span>
+                                  </td>
+                                  <td className="px-4 py-2.5 font-medium text-[#0F172A] max-w-[260px] truncate">
+                                    {item.title}
+                                  </td>
+                                  <td className="px-4 py-2.5 text-[#64748B] hidden sm:table-cell whitespace-nowrap">
+                                    {item.meta}
+                                  </td>
+                                  <td className="px-4 py-2.5 text-right whitespace-nowrap">
+                                    <button
+                                      type="button"
+                                      onClick={() => setTab(item.targetTab)}
+                                      className="font-medium text-[#0284C7] hover:underline"
+                                    >
+                                      Open →
+                                    </button>
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Right (40%): Inventory Breakdown List */}
+                    <div className="lg:col-span-5 border border-[#E2E8F0] bg-white rounded-md overflow-hidden">
+                      <div className="px-4 py-3 border-b border-[#E2E8F0]">
+                        <h2 className="text-[13px] font-semibold text-[#0F172A]">
+                          Inventory Breakdown
+                        </h2>
+                      </div>
+                      <div className="divide-y divide-[#F1F5F9] text-xs">
+                        <div className="px-4 py-2.5 flex items-center justify-between">
+                          <span className="text-[#475569]">Free / Paid PDFs</span>
+                          <span className="font-semibold tabular-nums text-[#0F172A]">
+                            {freeEbooksCount} / {paidEbooksCount}
                           </span>
                         </div>
-                        <div className="py-2.5 flex items-center justify-between">
-                          <span className="font-semibold text-[var(--muted)]">
-                            Job Alerts &amp; Exams (Open / Total)
-                          </span>
-                          <span className="font-extrabold tabular-nums">
-                            {openExamsCount} Open · {data.exams.length} Total
+                        <div className="px-4 py-2.5 flex items-center justify-between">
+                          <span className="text-[#475569]">Open / Total Job Alerts</span>
+                          <span className="font-semibold tabular-nums text-[#0F172A]">
+                            {openExamsCount} / {data.exams.length}
                           </span>
                         </div>
-                        <div className="py-2.5 flex items-center justify-between">
-                          <span className="font-semibold text-[var(--muted)]">
-                            Video Classes Published
-                          </span>
-                          <span className="font-extrabold tabular-nums">
+                        <div className="px-4 py-2.5 flex items-center justify-between">
+                          <span className="text-[#475569]">Videos Published</span>
+                          <span className="font-semibold tabular-nums text-[#0F172A]">
                             {data.videos?.length ?? 0}
                           </span>
                         </div>
-                        <div className="py-2.5 flex items-center justify-between">
-                          <span className="font-semibold text-[var(--muted)]">
-                            Active Discount Coupons
-                          </span>
-                          <span className="font-extrabold tabular-nums">
+                        <div className="px-4 py-2.5 flex items-center justify-between">
+                          <span className="text-[#475569]">Active Coupons</span>
+                          <span className="font-semibold tabular-nums text-[#0F172A]">
                             {activeCouponsCount} / {coupons.length}
                           </span>
                         </div>
-                        <div className="py-2.5 flex items-center justify-between">
-                          <span className="font-semibold text-[var(--muted)]">
-                            Daily Quiz MCQs (Active / Total)
-                          </span>
-                          <span className="font-extrabold tabular-nums">
+                        <div className="px-4 py-2.5 flex items-center justify-between">
+                          <span className="text-[#475569]">Quiz MCQs</span>
+                          <span className="font-semibold tabular-nums text-[#0F172A]">
                             {activeQuizCount} / {quizzes.length}
                           </span>
                         </div>
                       </div>
-                    </div>
-
-                    {/* Right Card: Recent Activity / Quick Jump */}
-                    <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4 shadow-xs">
-                      <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
-                        <h2 className="text-sm font-extrabold">
-                          Recent Activity &amp; Quick Jump
-                        </h2>
-                        <span className="text-[11px] font-bold text-[var(--muted)]">
-                          Latest Items
-                        </span>
-                      </div>
-                      {recentItems.length === 0 ? (
-                        <div className="py-8 text-center text-xs text-[var(--muted)]">
-                          No content items found yet. Use Quick Actions above to publish your first item.
-                        </div>
-                      ) : (
-                        <div className="divide-y divide-[var(--border)]">
-                          {recentItems.map((item) => (
-                            <div
-                              key={item.id}
-                              className="py-2.5 flex items-center justify-between gap-3"
-                            >
-                              <div className="min-w-0">
-                                <div className="flex items-center gap-2">
-                                  <span className="rounded-full bg-[var(--surface-soft)] px-2 py-0.5 text-[10px] font-extrabold text-[#0284C7] shrink-0">
-                                    {item.type}
-                                  </span>
-                                  <p className="text-xs font-bold truncate">
-                                    {item.title}
-                                  </p>
-                                </div>
-                                <p className="mt-0.5 text-[11px] text-[var(--muted)] truncate">
-                                  {item.meta}
-                                </p>
-                              </div>
-                              <button
-                                type="button"
-                                onClick={() => setTab(item.targetTab)}
-                                className="rounded-lg bg-[var(--surface-soft)] px-2.5 py-1 text-[11px] font-bold text-[#0284C7] hover:underline shrink-0"
-                              >
-                                Open
-                              </button>
-                            </div>
-                          ))}
-                        </div>
-                      )}
                     </div>
                   </div>
                 </div>
