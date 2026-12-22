@@ -19,7 +19,7 @@ export const MOBILE_NAV_TABS = [
   { href: "/ebooks", id: "library", label: "Library", icon: BookOpen },
   { href: "/typing-test", id: "typing", label: "Typing", icon: Keyboard },
   { href: "/quiz", id: "quiz", label: "Quiz", icon: CheckCircle2 },
-  { href: "/#exams", id: "exams", label: "Exams", icon: CalendarDays },
+  { href: "/exams", id: "exams", label: "Exams", icon: CalendarDays },
 ];
 
 export function getMobileTabIndex(pathname: string): number {
@@ -50,6 +50,9 @@ export function MobileBottomNav() {
             <Link
               key={tab.id}
               href={tab.href}
+              onClick={() => {
+                window.scrollTo({ top: 0, behavior: "instant" });
+              }}
               className={`relative flex flex-col items-center justify-center gap-1 text-[10px] font-bold transition-colors ${
                 isActive ? "text-[var(--primary)]" : "text-[var(--muted)]"
               }`}

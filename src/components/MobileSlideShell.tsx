@@ -34,6 +34,9 @@ export function MobileSlideShell({
       setSlideDir("none");
     }
     prevTabIndexRef.current = currentTabIndex;
+    if (window.innerWidth < 768) {
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
   }, [pathname]);
 
   const animClass =
