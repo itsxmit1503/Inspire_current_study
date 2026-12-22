@@ -244,7 +244,7 @@ export function CommunityFeed({ lang, posts, onNotify }: CommunityFeedProps) {
                         <span className="rounded-full bg-[var(--surface-soft)] px-2.5 py-0.5 text-[11px] font-extrabold text-[var(--primary)]">
                           {post.category}
                         </span>
-                        <span className="text-[11px] font-semibold text-[var(--muted)] tabular-nums">
+                        <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
                           {dateLabel}
                         </span>
                       </div>
@@ -255,7 +255,7 @@ export function CommunityFeed({ lang, posts, onNotify }: CommunityFeedProps) {
                         >
                           &ldquo;
                         </span>
-                        <p className="font-hindi text-lg leading-relaxed font-medium text-[var(--ink)]">
+                        <p className="font-hindi text-lg leading-relaxed font-medium text-slate-900 dark:text-slate-100">
                           {lang === "hi" ? post.captionHi : post.captionEn}
                         </p>
                       </div>
