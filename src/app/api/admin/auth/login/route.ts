@@ -55,14 +55,32 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Bootstrap seeded admin from env vars if that specific admin email does not exist yet
+    // Sync or bootstrap seeded admin from env vars (trimmed & lowercased)
     const seedEmail = cleanEnvValue(process.env.ADMIN_SEED_EMAIL).toLowerCase();
     const seedPassword = cleanEnvValue(process.env.ADMIN_SEED_PASSWORD);
-    if (seedEmail && seedPassword && parsed.data.email === seedEmail) {
-      const existingSeedUser = await UserModel.exists({ email: seedEmail });
-      if (!existingSeedUser) {
+
+    let user = await UserModel.findOne({ email: parsed.data.email }).select(
+      "+passwordHash +totpSecret"
+    );
+
+    if (!user && seedEmail && parsed.data.email === seedEmail) {
+      const existingAdmin = await UserModel.findOne({ role: "admin" }).select(
+        "+passwordHash +totpSecret"
+      );
+      if (existingAdmin && existingAdmin.passwordHash) {
+        const matchesExisting = await verifyPassword(
+          parsed.data.password,
+          existingAdmin.passwordHash
+        );
+        if (matchesExisting) {
+          existingAdmin.email = seedEmail;
+          existingAdmin.isVerified = true;
+          await existingAdmin.save();
+          user = existingAdmin;
+        }
+      } else if (!existingAdmin && seedPassword) {
         const passwordHash = await hashPassword(seedPassword);
-        await UserModel.create({
+        user = await UserModel.create({
           name: "ICS Admin",
           email: seedEmail,
           passwordHash,
@@ -71,10 +89,6 @@ export async function POST(req: NextRequest) {
         });
       }
     }
-
-    const user = await UserModel.findOne({ email: parsed.data.email }).select(
-      "+passwordHash +totpSecret"
-    );
 
     if (!user || user.role !== "admin" || !user.passwordHash) {
       return NextResponse.json(

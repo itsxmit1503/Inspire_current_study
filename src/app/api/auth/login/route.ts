@@ -52,8 +52,15 @@ export async function POST(req: NextRequest) {
     }
 
     // Bootstrap seeded admin from env vars if no admin exists yet
-    const seedEmail = process.env.ADMIN_SEED_EMAIL?.trim().toLowerCase();
-    const seedPassword = process.env.ADMIN_SEED_PASSWORD;
+    const seedEmail = (process.env.ADMIN_SEED_EMAIL || "")
+      .trim()
+      .replace(/^["']|["']$/g, "")
+      .trim()
+      .toLowerCase();
+    const seedPassword = (process.env.ADMIN_SEED_PASSWORD || "")
+      .trim()
+      .replace(/^["']|["']$/g, "")
+      .trim();
     if (
       seedEmail &&
       seedPassword &&

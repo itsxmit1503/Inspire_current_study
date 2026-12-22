@@ -24,11 +24,12 @@ async function main() {
   await mongoose.connect(uri);
 
   const shouldSync = process.argv.includes("--sync");
+  const shouldSyncEmailOnly = process.argv.includes("--sync-email");
   const admins = await UserModel.find({ role: "admin" })
     .select("email role isVerified isTotpEnabled tokenVersion +passwordHash")
     .lean();
 
-  const target = await UserModel.findOne({ email: seedEmail }).select(
+  let target = await UserModel.findOne({ email: seedEmail }).select(
     "email role isVerified isTotpEnabled tokenVersion +passwordHash"
   );
 
@@ -38,17 +39,43 @@ async function main() {
   }
 
   let action = "inspected_only";
-  if (shouldSync) {
+  if (shouldSyncEmailOnly && !target) {
+    const existingAdmin = await UserModel.findOne({ role: "admin" }).select(
+      "email role isVerified isTotpEnabled tokenVersion +passwordHash"
+    );
+    if (existingAdmin) {
+      existingAdmin.email = seedEmail;
+      existingAdmin.isVerified = true;
+      await existingAdmin.save();
+      target = existingAdmin;
+      matchesSeed = existingAdmin.passwordHash
+        ? await bcrypt.compare(seedPassword, existingAdmin.passwordHash)
+        : false;
+      action = "synced_existing_admin_email_only";
+    }
+  } else if (shouldSync) {
     const newHash = await bcrypt.hash(seedPassword, 12);
     if (!target) {
-      await UserModel.create({
-        name: "ICS Admin",
-        email: seedEmail,
-        passwordHash: newHash,
-        role: "admin",
-        isVerified: true,
-      });
-      action = "created_admin";
+      const existingAdmin = await UserModel.findOne({ role: "admin" }).select(
+        "email role isVerified isTotpEnabled tokenVersion +passwordHash"
+      );
+      if (existingAdmin) {
+        existingAdmin.email = seedEmail;
+        existingAdmin.passwordHash = newHash;
+        existingAdmin.isVerified = true;
+        await existingAdmin.save();
+        target = existingAdmin;
+        action = "updated_existing_admin_email_and_password";
+      } else {
+        target = await UserModel.create({
+          name: "ICS Admin",
+          email: seedEmail,
+          passwordHash: newHash,
+          role: "admin",
+          isVerified: true,
+        });
+        action = "created_admin";
+      }
     } else {
       target.passwordHash = newHash;
       target.role = "admin";
