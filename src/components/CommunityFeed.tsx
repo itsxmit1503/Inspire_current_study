@@ -148,7 +148,7 @@ export function CommunityFeed({ lang, posts, onNotify }: CommunityFeedProps) {
           </div>
         </div>
 
-        <div className="mt-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 items-start gap-5">
+        <div className="mt-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {visiblePosts.map((post) => {
             const validImgs = (post.images || []).filter(
               (url) =>
@@ -175,11 +175,15 @@ export function CommunityFeed({ lang, posts, onNotify }: CommunityFeedProps) {
                 key={post.id}
                 whileHover={{ y: -2 }}
                 transition={{ duration: 0.2 }}
-                className="group rounded-2xl border border-slate-200/80 dark:border-[var(--border)] bg-[var(--surface)] overflow-hidden sky-shadow sky-shadow-hover hover:border-[var(--sky)] transition-all flex flex-col justify-between"
+                className={`group h-full rounded-2xl border overflow-hidden sky-shadow sky-shadow-hover hover:border-[var(--sky)] transition-all flex flex-col ${
+                  activeImg
+                    ? "border-slate-200/80 dark:border-[var(--border)] bg-[var(--surface)]"
+                    : "border-[#D9ECF8] dark:border-[#232b38] border-t-[3px] border-t-[#0f6ea8] dark:border-t-[#1d84c4] bg-[#f8fafc] dark:bg-[#18202c]"
+                }`}
               >
                 {/* Original 16:9 Image Slot (hidden cleanly if no image; NO logo or duplicate text banner) */}
                 {activeImg && (
-                  <div className="relative aspect-video w-full bg-slate-100 dark:bg-[#0B1B2B] overflow-hidden">
+                  <div className="relative aspect-video w-full bg-slate-100 dark:bg-[#0b0e13] overflow-hidden shrink-0">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={activeImg}
@@ -219,38 +223,46 @@ export function CommunityFeed({ lang, posts, onNotify }: CommunityFeedProps) {
                   </div>
                 )}
 
-                <div
-                  className={`p-5 flex flex-col ${
-                    activeImg
-                      ? "flex-1 justify-between"
-                      : "justify-center bg-[var(--surface-soft)]/35"
-                  }`}
-                >
-                  <div
-                    className={
-                      activeImg
-                        ? "border-l-[3px] border-l-[var(--primary)] pl-3"
-                        : "rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 text-center"
-                    }
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="rounded-full bg-[var(--surface-soft)] px-2.5 py-0.5 text-[11px] font-extrabold text-[var(--primary)]">
-                        {post.category}
-                      </span>
-                      <span className="text-[11px] font-semibold text-[var(--muted)] tabular-nums">
-                        {dateLabel}
-                      </span>
+                <div className="p-5 flex-1 flex flex-col">
+                  {activeImg ? (
+                    <div className="border-l-[3px] border-l-[var(--primary)] pl-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="rounded-full bg-[var(--surface-soft)] px-2.5 py-0.5 text-[11px] font-extrabold text-[var(--primary)]">
+                          {post.category}
+                        </span>
+                        <span className="text-[11px] font-semibold text-[var(--muted)] tabular-nums">
+                          {dateLabel}
+                        </span>
+                      </div>
+                      <p className="mt-2.5 font-hindi text-sm text-[var(--ink)] leading-relaxed">
+                        {lang === "hi" ? post.captionHi : post.captionEn}
+                      </p>
                     </div>
-                    <p
-                      className={`mt-3 font-hindi text-[var(--ink)] leading-relaxed ${
-                        activeImg ? "text-sm" : "text-base font-semibold py-2"
-                      }`}
-                    >
-                      {lang === "hi" ? post.captionHi : post.captionEn}
-                    </p>
-                  </div>
+                  ) : (
+                    <>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="rounded-full bg-[var(--surface-soft)] px-2.5 py-0.5 text-[11px] font-extrabold text-[var(--primary)]">
+                          {post.category}
+                        </span>
+                        <span className="text-[11px] font-semibold text-[var(--muted)] tabular-nums">
+                          {dateLabel}
+                        </span>
+                      </div>
+                      <div className="flex-1 flex flex-col justify-center items-center text-center px-4 py-8">
+                        <span
+                          aria-hidden="true"
+                          className="text-4xl leading-none font-serif text-[#0f6ea8] dark:text-[#1d84c4] mb-2 select-none"
+                        >
+                          &ldquo;
+                        </span>
+                        <p className="font-hindi text-lg leading-relaxed font-medium text-[var(--ink)]">
+                          {lang === "hi" ? post.captionHi : post.captionEn}
+                        </p>
+                      </div>
+                    </>
+                  )}
 
-                  <div className="mt-4 pt-3 border-t border-[var(--border)] flex items-center justify-between">
+                  <div className="mt-auto pt-3 border-t border-[var(--border)] flex items-center justify-between">
                     <motion.button
                       type="button"
                       whileTap={{ scale: 0.92 }}

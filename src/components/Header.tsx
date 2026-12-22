@@ -218,12 +218,12 @@ export function Header({
             </span>
           </div>
 
-          {/* Center: Official Logo + Red/Black/Green Brand Name in Crisp White Pill */}
+          {/* Center: Official Logo + Brand Name */}
           <a
             href="#"
-            className="md:justify-self-center inline-flex items-center gap-2 sm:gap-2.5 rounded-full bg-white border border-[#D9ECF8] px-2.5 sm:px-4 py-1 shadow-xs focus:outline-none shrink-0"
+            className="md:justify-self-center inline-flex items-center gap-2 sm:gap-2.5 rounded-full bg-white dark:bg-[#141922] border border-[#D9ECF8] dark:border-[#232b38] px-2.5 sm:px-4 py-1 shadow-xs focus:outline-none shrink-0"
           >
-            <span className="h-8 w-8 sm:h-9 sm:w-9 shrink-0 rounded-full overflow-hidden bg-white flex items-center justify-center">
+            <span className="h-8 w-8 sm:h-9 sm:w-9 shrink-0 rounded-full overflow-hidden bg-white border border-[#E2E8F0] dark:border-[#232b38] p-0.5 flex items-center justify-center">
               <Image
                 src="/images/logo.png"
                 alt="Inspire Current Study Logo"
@@ -237,11 +237,11 @@ export function Header({
 
             <div className="flex flex-col leading-none">
               <span className="text-[13px] sm:text-base font-extrabold tracking-tight whitespace-nowrap">
-                <span className="text-[#E53935]">Inspire</span>{" "}
-                <span className="text-[#111827]">Current</span>{" "}
-                <span className="text-[#1B7A2C]">Study</span>
+                <span className="text-[#E53935] dark:text-[#F87171]">Inspire</span>{" "}
+                <span className="text-[#111827] dark:text-[#f1f5f9]">Current</span>{" "}
+                <span className="text-[#1B7A2C] dark:text-[#34D399]">Study</span>
               </span>
-              <span className="hidden sm:block text-[9px] font-bold tracking-wide text-[#0B7FC7] mt-0.5">
+              <span className="hidden sm:block text-[9px] font-bold tracking-wide text-[#0B7FC7] dark:text-[#38B6F2] mt-0.5">
                 One Step to Success...
               </span>
             </div>

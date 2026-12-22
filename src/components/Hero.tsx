@@ -142,13 +142,13 @@ export function Hero({
           <div className="relative mt-7 sm:mt-8 mx-auto max-w-xl">
             <form
               onSubmit={handleSearchSubmit}
-              className="flex items-center rounded-full bg-white p-1.5 shadow-[0_12px_32px_-8px_rgba(11,127,199,0.35)] border border-white/80"
+              className="flex items-center rounded-full bg-white dark:bg-[#141922] p-1.5 shadow-[0_12px_32px_-8px_rgba(11,127,199,0.35)] dark:shadow-[0_12px_32px_-8px_rgba(0,0,0,0.5)] border border-white/80 dark:border-[#232b38]"
             >
               <label htmlFor="hero-search-input" className="sr-only">
                 Search current affairs, e-books, or exams
               </label>
               <Search
-                className="ml-3.5 h-4 w-4 shrink-0 text-[#527089]"
+                className="ml-3.5 h-4 w-4 shrink-0 text-[#527089] dark:text-[#94a3b8]"
                 strokeWidth={1.75}
               />
               <input
@@ -167,7 +167,7 @@ export function Hero({
                     ? "Current affairs, PDF, या exam खोजें..."
                     : "Search current affairs, PDFs, or exams..."
                 }
-                className="w-full bg-transparent px-3 py-2 text-sm text-[#0F2940] placeholder:text-[#6A869E] focus:outline-none"
+                className="w-full bg-transparent px-3 py-2 text-sm text-[#0F2940] dark:text-[#f1f5f9] placeholder:text-[#6A869E] dark:placeholder:text-[#94a3b8] focus:outline-none"
               />
               {query && (
                 <button
@@ -177,7 +177,7 @@ export function Hero({
                     setShowResults(false);
                   }}
                   aria-label="Clear search"
-                  className="mr-1.5 p-1 text-[#527089] hover:text-[#0F2940]"
+                  className="mr-1.5 p-1 text-[#527089] dark:text-[#94a3b8] hover:text-[#0F2940] dark:hover:text-[#f1f5f9]"
                 >
                   <X className="h-4 w-4" strokeWidth={1.75} />
                 </button>
@@ -186,7 +186,7 @@ export function Hero({
                 type="submit"
                 whileTap={{ scale: 0.96 }}
                 transition={{ type: "spring", stiffness: 450, damping: 28 }}
-                className="group shrink-0 inline-flex items-center gap-1.5 rounded-full bg-[#0B7FC7] hover:bg-[#096AA6] px-5 sm:px-6 py-2.5 text-xs sm:text-sm font-bold text-white btn-primary-tactile transition-colors"
+                className="group shrink-0 inline-flex items-center gap-1.5 rounded-full bg-[#0B7FC7] hover:bg-[#096AA6] dark:bg-[#0f6ea8] dark:hover:bg-[#1d84c4] px-5 sm:px-6 py-2.5 text-xs sm:text-sm font-bold text-white btn-primary-tactile transition-colors"
               >
                 <span>Search</span>
                 <ArrowUpRight
