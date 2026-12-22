@@ -6,6 +6,7 @@ export interface ICommunityPost {
   captionHi: string;
   captionEn: string;
   images: string[];
+  imagePublicIds?: string[];
   status: "Published" | "Scheduled" | "Archived";
   scheduledAt?: Date;
   reactions: number;
@@ -24,6 +25,7 @@ const CommunityPostSchema = new Schema<ICommunityPost>(
     captionHi: { type: String, required: true, trim: true, maxlength: 1200 },
     captionEn: { type: String, required: true, trim: true, maxlength: 1200 },
     images: [{ type: String, trim: true }],
+    imagePublicIds: [{ type: String, trim: true }],
     status: {
       type: String,
       enum: ["Published", "Scheduled", "Archived"],

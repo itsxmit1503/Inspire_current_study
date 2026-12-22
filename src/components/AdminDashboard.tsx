@@ -150,17 +150,26 @@ interface AdminOverviewData {
   } | null;
 }
 
+interface CloudinaryUploadResult {
+  secureUrl: string;
+  publicId: string;
+  resourceType: "image" | "raw";
+  deliveryType: "upload" | "authenticated";
+}
+
 async function uploadDirectToCloudinary(
   file: File,
   folder: "articles" | "community" | "ebooks" | "covers",
-  resourceType: "image" | "raw"
-): Promise<string> {
+  resourceType: "image" | "raw",
+  isPaid = false
+): Promise<CloudinaryUploadResult> {
   const sigRes = await fetch("/api/admin/upload-signature", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       folder,
       resourceType,
+      isPaid,
       mimeType: file.type,
       fileSizeBytes: file.size,
     }),
@@ -172,18 +181,21 @@ async function uploadDirectToCloudinary(
     signature?: string;
     folder?: string;
     resourceType?: string;
+    deliveryType?: "upload" | "authenticated";
     error?: string;
   };
   if (!sigRes.ok || !sigData.signature || !sigData.cloudName) {
     throw new Error(sigData.error || "Upload signature failed.");
   }
 
+  const deliveryType = sigData.deliveryType || "upload";
   const form = new FormData();
   form.append("file", file);
   form.append("api_key", sigData.apiKey!);
   form.append("timestamp", String(sigData.timestamp!));
   form.append("signature", sigData.signature);
   form.append("folder", sigData.folder!);
+  form.append("type", deliveryType);
 
   const uploadRes = await fetch(
     `https://api.cloudinary.com/v1_1/${sigData.cloudName}/${resourceType}/upload`,
@@ -191,12 +203,18 @@ async function uploadDirectToCloudinary(
   );
   const uploadJson = (await uploadRes.json()) as {
     secure_url?: string;
+    public_id?: string;
     error?: { message?: string };
   };
   if (!uploadRes.ok || !uploadJson.secure_url) {
     throw new Error(uploadJson.error?.message || "Cloudinary upload failed.");
   }
-  return uploadJson.secure_url;
+  return {
+    secureUrl: uploadJson.secure_url,
+    publicId: uploadJson.public_id || "",
+    resourceType,
+    deliveryType,
+  };
 }
 
 export function AdminDashboard() {
@@ -215,6 +233,7 @@ export function AdminDashboard() {
   const [artDateEn, setArtDateEn] = useState("Today");
   const [artSource, setArtSource] = useState("");
   const [artImageUrl, setArtImageUrl] = useState("");
+  const [artCoverPublicId, setArtCoverPublicId] = useState("");
   const [artHeadHi, setArtHeadHi] = useState("");
   const [artHeadEn, setArtHeadEn] = useState("");
   const [artSumHi, setArtSumHi] = useState("");
@@ -236,6 +255,7 @@ export function AdminDashboard() {
     "Published" | "Scheduled" | "Archived"
   >("Published");
   const [postImages, setPostImages] = useState<string[]>([]);
+  const [postImagePublicIds, setPostImagePublicIds] = useState<string[]>([]);
   const [uploading, setUploading] = useState(false);
 
   // E-Book form
@@ -249,7 +269,12 @@ export function AdminDashboard() {
   const [ebPaid, setEbPaid] = useState(false);
   const [ebPrice, setEbPrice] = useState(49);
   const [ebPdfUrl, setEbPdfUrl] = useState("");
+  const [ebFilePublicId, setEbFilePublicId] = useState("");
+  const [ebFileDeliveryType, setEbFileDeliveryType] = useState<
+    "upload" | "authenticated" | "private"
+  >("upload");
   const [ebCoverUrl, setEbCoverUrl] = useState("");
+  const [ebCoverPublicId, setEbCoverPublicId] = useState("");
 
   // Exam / Job Alert form
   const [editingExamId, setEditingExamId] = useState<string | null>(null);
@@ -627,8 +652,9 @@ export function AdminDashboard() {
     if (!file) return;
     setUploading(true);
     try {
-      const url = await uploadDirectToCloudinary(file, "articles", "image");
-      setArtImageUrl(url);
+      const res = await uploadDirectToCloudinary(file, "articles", "image");
+      setArtImageUrl(res.secureUrl);
+      setArtCoverPublicId(res.publicId);
       flash("Article cover image uploaded to Cloudinary.");
     } catch (err) {
       flash(err instanceof Error ? err.message : "Upload failed.", true);
@@ -645,6 +671,7 @@ export function AdminDashboard() {
     setArtDateEn("Today");
     setArtSource("");
     setArtImageUrl("");
+    setArtCoverPublicId("");
     setArtHeadHi("");
     setArtHeadEn("");
     setArtSumHi("");
@@ -671,6 +698,7 @@ export function AdminDashboard() {
           examKeyPointHi: artKeyHi,
           examKeyPointEn: artKeyEn,
           imageUrl: artImageUrl,
+          ...(artCoverPublicId ? { coverPublicId: artCoverPublicId } : {}),
           source: artSource,
         }),
       });
@@ -704,6 +732,7 @@ export function AdminDashboard() {
         examKeyPointEn: artKeyEn,
         relevantExams: ["MPPSC Prelims", "SSC CGL"],
         imageUrl: artImageUrl,
+        ...(artCoverPublicId ? { coverPublicId: artCoverPublicId } : {}),
         source: artSource,
         published: true,
       }),
@@ -726,11 +755,14 @@ export function AdminDashboard() {
     setUploading(true);
     try {
       const urls: string[] = [];
+      const pids: string[] = [];
       for (const f of files.slice(0, 4)) {
-        const url = await uploadDirectToCloudinary(f, "community", "image");
-        urls.push(url);
+        const res = await uploadDirectToCloudinary(f, "community", "image");
+        urls.push(res.secureUrl);
+        if (res.publicId) pids.push(res.publicId);
       }
       setPostImages((prev) => [...prev, ...urls]);
+      setPostImagePublicIds((prev) => [...prev, ...pids]);
       flash(`Uploaded ${urls.length} image(s) to Cloudinary.`);
     } catch (err) {
       flash(err instanceof Error ? err.message : "Upload failed.", true);
@@ -746,6 +778,7 @@ export function AdminDashboard() {
     setPostCapEn("");
     setPostStatus("Published");
     setPostImages([]);
+    setPostImagePublicIds([]);
   };
 
   const handleCreatePost = async (e: React.FormEvent) => {
@@ -759,6 +792,9 @@ export function AdminDashboard() {
         captionHi: postCapHi,
         captionEn: postCapEn,
         images: postImages,
+        ...(postImagePublicIds.length > 0
+          ? { imagePublicIds: postImagePublicIds }
+          : {}),
         status: postStatus,
       }),
     });
@@ -777,9 +813,15 @@ export function AdminDashboard() {
     if (!file) return;
     setUploading(true);
     try {
-      const url = await uploadDirectToCloudinary(file, "ebooks", "raw");
-      setEbPdfUrl(url);
-      flash("PDF uploaded directly to Cloudinary.");
+      const res = await uploadDirectToCloudinary(file, "ebooks", "raw", ebPaid);
+      setEbPdfUrl(res.secureUrl);
+      setEbFilePublicId(res.publicId);
+      setEbFileDeliveryType(res.deliveryType);
+      flash(
+        ebPaid
+          ? "Paid PDF/PPT uploaded privately (authenticated) to Cloudinary."
+          : "Free PDF/PPT uploaded to Cloudinary."
+      );
     } catch (err) {
       flash(err instanceof Error ? err.message : "PDF upload failed.", true);
     } finally {
@@ -794,8 +836,9 @@ export function AdminDashboard() {
     if (!file) return;
     setUploading(true);
     try {
-      const url = await uploadDirectToCloudinary(file, "covers", "image");
-      setEbCoverUrl(url);
+      const res = await uploadDirectToCloudinary(file, "covers", "image");
+      setEbCoverUrl(res.secureUrl);
+      setEbCoverPublicId(res.publicId);
       flash("Cover thumbnail uploaded to Cloudinary.");
     } catch (err) {
       flash(err instanceof Error ? err.message : "Cover upload failed.", true);
@@ -815,7 +858,10 @@ export function AdminDashboard() {
     setEbPaid(false);
     setEbPrice(49);
     setEbPdfUrl("");
+    setEbFilePublicId("");
+    setEbFileDeliveryType("upload");
     setEbCoverUrl("");
+    setEbCoverPublicId("");
   };
 
   const handleCreateEbook = async (e: React.FormEvent) => {
@@ -834,7 +880,11 @@ export function AdminDashboard() {
         isPaid: ebPaid,
         priceInr: ebPaid ? ebPrice : 0,
         pdfUrl: ebPdfUrl,
+        ...(ebFilePublicId ? { filePublicId: ebFilePublicId } : {}),
+        fileResourceType: "raw",
+        fileDeliveryType: ebFileDeliveryType,
         coverImageUrl: ebCoverUrl,
+        ...(ebCoverPublicId ? { coverPublicId: ebCoverPublicId } : {}),
         published: true,
       }),
     });

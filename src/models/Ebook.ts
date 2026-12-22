@@ -18,7 +18,11 @@ export interface IEbook {
   isPaid: boolean;
   priceInr: number;
   coverImageUrl?: string;
+  coverPublicId?: string;
   pdfUrl: string;
+  filePublicId?: string;
+  fileResourceType?: "raw" | "image";
+  fileDeliveryType?: "upload" | "authenticated" | "private";
   topicsHi: string[];
   topics: string[];
   published: boolean;
@@ -49,7 +53,19 @@ const EbookSchema = new Schema<IEbook>(
     isPaid: { type: Boolean, default: false },
     priceInr: { type: Number, default: 0, min: 0 },
     coverImageUrl: { type: String, trim: true },
+    coverPublicId: { type: String, trim: true },
     pdfUrl: { type: String, required: true, trim: true },
+    filePublicId: { type: String, trim: true },
+    fileResourceType: {
+      type: String,
+      enum: ["raw", "image"],
+      default: "raw",
+    },
+    fileDeliveryType: {
+      type: String,
+      enum: ["upload", "authenticated", "private"],
+      default: "upload",
+    },
     topicsHi: [{ type: String, trim: true }],
     topics: [{ type: String, trim: true }],
     published: { type: Boolean, default: true, index: true },

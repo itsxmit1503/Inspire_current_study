@@ -8,6 +8,10 @@ import {
   isValidObjectId,
 } from "@/lib/validators";
 import { CommunityPostModel } from "@/models/CommunityPost";
+import {
+  deleteCloudinaryAsset,
+  extractCloudinaryPublicId,
+} from "@/lib/cloudinaryDelete";
 
 const PatchPostSchema = z
   .object({
@@ -45,6 +49,7 @@ export async function POST(req: NextRequest) {
       captionHi: parsed.data.captionHi,
       captionEn: parsed.data.captionEn,
       images: parsed.data.images,
+      imagePublicIds: parsed.data.imagePublicIds || [],
       status: parsed.data.status,
       scheduledAt: parsed.data.scheduledAt
         ? new Date(parsed.data.scheduledAt)
@@ -81,6 +86,21 @@ export async function PATCH(req: NextRequest) {
         );
       }
       const { id, ...updates } = parsedFull.data;
+      if (updates.images) {
+        const existing = await CommunityPostModel.findById(id).lean();
+        if (existing) {
+          const nextImages = new Set(updates.images);
+          for (let i = 0; i < (existing.images || []).length; i++) {
+            const oldUrl = existing.images[i];
+            if (oldUrl && !nextImages.has(oldUrl)) {
+              const oldPid =
+                existing.imagePublicIds?.[i] ||
+                extractCloudinaryPublicId(oldUrl);
+              await deleteCloudinaryAsset(oldPid, "image", "upload");
+            }
+          }
+        }
+      }
       await CommunityPostModel.updateOne({ _id: id }, { $set: updates });
       return NextResponse.json({ ok: true });
     }
@@ -129,6 +149,16 @@ export async function DELETE(req: NextRequest) {
         { error: "Database unavailable." },
         { status: 503 }
       );
+    }
+
+    const existing = await CommunityPostModel.findById(id).lean();
+    if (existing) {
+      for (let i = 0; i < (existing.images || []).length; i++) {
+        const pid =
+          existing.imagePublicIds?.[i] ||
+          extractCloudinaryPublicId(existing.images[i]);
+        await deleteCloudinaryAsset(pid, "image", "upload");
+      }
     }
 
     await CommunityPostModel.deleteOne({ _id: id });

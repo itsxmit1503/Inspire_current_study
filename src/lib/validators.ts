@@ -127,6 +127,7 @@ export const ArticleInputSchema = z
       .array(z.string().trim().min(2).max(60).transform(sanitizePlainText))
       .max(10),
     imageUrl: safeUrlSchema.optional().or(z.literal("")),
+    coverPublicId: z.string().trim().max(260).optional().or(z.literal("")),
     source: z.string().trim().max(80).transform(sanitizePlainText).optional(),
     published: z.boolean().default(true),
   })
@@ -202,6 +203,7 @@ export const ArticleUpdateSchema = z
       .transform(sanitizePlainText)
       .optional(),
     imageUrl: safeUrlSchema.optional().or(z.literal("")),
+    coverPublicId: z.string().trim().max(260).optional().or(z.literal("")),
     source: z.string().trim().max(80).transform(sanitizePlainText).optional(),
   })
   .strict();
@@ -214,6 +216,7 @@ export const CommunityPostInputSchema = z
     captionHi: z.string().trim().min(3).max(1200).transform(sanitizePlainText),
     captionEn: z.string().trim().min(3).max(1200).transform(sanitizePlainText),
     images: z.array(safeUrlOrPathSchema).max(6).default([]),
+    imagePublicIds: z.array(z.string().trim().max(260)).max(6).optional(),
     status: z.enum(["Published", "Scheduled", "Archived"]).default("Published"),
     scheduledAt: z.string().datetime().optional().or(z.literal("")),
   })
@@ -240,6 +243,7 @@ export const CommunityPostUpdateSchema = z
       .transform(sanitizePlainText)
       .optional(),
     images: z.array(safeUrlOrPathSchema).max(6).optional(),
+    imagePublicIds: z.array(z.string().trim().max(260)).max(6).optional(),
     status: z.enum(["Published", "Scheduled", "Archived"]).optional(),
   })
   .strict();
@@ -272,7 +276,11 @@ export const EbookInputSchema = z
     isPaid: z.boolean().default(false),
     priceInr: z.coerce.number().min(0).max(50000).default(0),
     coverImageUrl: safeUrlOrPathSchema.optional().or(z.literal("")),
+    coverPublicId: z.string().trim().max(260).optional().or(z.literal("")),
     pdfUrl: safeUrlOrPathSchema.refine((v) => v.length > 0, "PDF URL is required"),
+    filePublicId: z.string().trim().max(260).optional().or(z.literal("")),
+    fileResourceType: z.enum(["raw", "image"]).optional(),
+    fileDeliveryType: z.enum(["upload", "authenticated", "private"]).optional(),
     topicsHi: z
       .array(z.string().trim().max(160).transform(sanitizePlainText))
       .max(20)
@@ -297,7 +305,11 @@ export const EbookUpdateSchema = z
     isPaid: z.boolean().optional(),
     priceInr: z.coerce.number().min(0).max(50000).optional(),
     coverImageUrl: safeUrlOrPathSchema.optional().or(z.literal("")),
+    coverPublicId: z.string().trim().max(260).optional().or(z.literal("")),
     pdfUrl: safeUrlOrPathSchema.optional(),
+    filePublicId: z.string().trim().max(260).optional().or(z.literal("")),
+    fileResourceType: z.enum(["raw", "image"]).optional(),
+    fileDeliveryType: z.enum(["upload", "authenticated", "private"]).optional(),
     published: z.boolean().optional(),
   })
   .strict();
@@ -403,8 +415,11 @@ export const UploadSignatureSchema = z
   .object({
     folder: z.enum(["articles", "community", "ebooks", "covers"]),
     resourceType: z.enum(["image", "raw"]),
+    isPaid: z.boolean().optional().default(false),
     mimeType: z.enum([
       "application/pdf",
+      "application/vnd.ms-powerpoint",
+      "application/vnd.openxmlformats-officedocument.presentationml.presentation",
       "image/jpeg",
       "image/png",
       "image/webp",

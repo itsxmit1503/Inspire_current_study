@@ -5,6 +5,7 @@ import { isValidObjectId } from "@/lib/validators";
 import { EbookModel } from "@/models/Ebook";
 import { OrderModel } from "@/models/Order";
 import { EBOOKS, MONTHLY_PDFS } from "@/data/mockContent";
+import { getSignedPaidDownloadUrl } from "@/lib/cloudinaryDelete";
 
 export async function GET(
   _req: NextRequest,
@@ -56,6 +57,22 @@ export async function GET(
             { error: "Purchase required before downloading." },
             { status: 403 }
           );
+        }
+      }
+
+      if (
+        ebook.filePublicId &&
+        (ebook.fileDeliveryType === "authenticated" ||
+          ebook.fileDeliveryType === "private")
+      ) {
+        const signedUrl = getSignedPaidDownloadUrl(
+          ebook.filePublicId,
+          ebook.fileResourceType || "raw",
+          ebook.fileDeliveryType,
+          300
+        );
+        if (signedUrl) {
+          return NextResponse.json({ pdfUrl: signedUrl });
         }
       }
     }

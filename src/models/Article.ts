@@ -23,6 +23,7 @@ export interface IArticle {
   examKeyPointEn: string;
   relevantExams: string[];
   imageUrl?: string;
+  coverPublicId?: string;
   source?: string;
   published: boolean;
   createdAt: Date;
@@ -57,6 +58,7 @@ const ArticleSchema = new Schema<IArticle>(
     examKeyPointEn: { type: String, required: true, trim: true },
     relevantExams: [{ type: String, trim: true }],
     imageUrl: { type: String, default: "", trim: true },
+    coverPublicId: { type: String, default: "", trim: true },
     source: { type: String, default: "", trim: true },
     published: { type: Boolean, default: true, index: true },
   },

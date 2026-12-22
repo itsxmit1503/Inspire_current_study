@@ -7,6 +7,10 @@ import {
   isValidObjectId,
 } from "@/lib/validators";
 import { ArticleModel } from "@/models/Article";
+import {
+  deleteCloudinaryAsset,
+  extractCloudinaryPublicId,
+} from "@/lib/cloudinaryDelete";
 
 export async function POST(req: NextRequest) {
   try {
@@ -70,6 +74,19 @@ export async function PATCH(req: NextRequest) {
     }
 
     const { id, ...updates } = parsed.data;
+    if (updates.imageUrl !== undefined) {
+      const existing = await ArticleModel.findById(id).lean();
+      if (
+        existing &&
+        existing.imageUrl &&
+        updates.imageUrl !== existing.imageUrl
+      ) {
+        const oldCoverId =
+          existing.coverPublicId ||
+          extractCloudinaryPublicId(existing.imageUrl);
+        await deleteCloudinaryAsset(oldCoverId, "image", "upload");
+      }
+    }
     await ArticleModel.updateOne({ _id: id }, { $set: updates });
     return NextResponse.json({ ok: true });
   } catch {
@@ -98,6 +115,14 @@ export async function DELETE(req: NextRequest) {
         { error: "Database unavailable." },
         { status: 503 }
       );
+    }
+
+    const existing = await ArticleModel.findById(id).lean();
+    if (existing) {
+      const coverId =
+        existing.coverPublicId ||
+        extractCloudinaryPublicId(existing.imageUrl);
+      await deleteCloudinaryAsset(coverId, "image", "upload");
     }
 
     await ArticleModel.deleteOne({ _id: id });

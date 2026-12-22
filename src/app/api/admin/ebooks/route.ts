@@ -8,6 +8,10 @@ import {
   isValidObjectId,
 } from "@/lib/validators";
 import { EbookModel } from "@/models/Ebook";
+import {
+  deleteCloudinaryAsset,
+  extractCloudinaryPublicId,
+} from "@/lib/cloudinaryDelete";
 
 const PatchPricingSchema = z
   .object({
@@ -81,6 +85,34 @@ export async function PATCH(req: NextRequest) {
       if (updates.isPaid === false) {
         updates.priceInr = 0;
       }
+
+      const existing = await EbookModel.findById(id).lean();
+      if (existing) {
+        if (
+          updates.pdfUrl &&
+          existing.pdfUrl &&
+          updates.pdfUrl !== existing.pdfUrl
+        ) {
+          const oldFileId =
+            existing.filePublicId || extractCloudinaryPublicId(existing.pdfUrl);
+          await deleteCloudinaryAsset(
+            oldFileId,
+            existing.fileResourceType || "raw",
+            existing.fileDeliveryType || "upload"
+          );
+        }
+        if (
+          updates.coverImageUrl !== undefined &&
+          existing.coverImageUrl &&
+          updates.coverImageUrl !== existing.coverImageUrl
+        ) {
+          const oldCoverId =
+            existing.coverPublicId ||
+            extractCloudinaryPublicId(existing.coverImageUrl);
+          await deleteCloudinaryAsset(oldCoverId, "image", "upload");
+        }
+      }
+
       await EbookModel.updateOne({ _id: id }, { $set: updates });
       return NextResponse.json({ ok: true });
     }
@@ -129,6 +161,22 @@ export async function DELETE(req: NextRequest) {
         { error: "Database unavailable." },
         { status: 503 }
       );
+    }
+
+    const existing = await EbookModel.findById(id).lean();
+    if (existing) {
+      const fileId =
+        existing.filePublicId || extractCloudinaryPublicId(existing.pdfUrl);
+      await deleteCloudinaryAsset(
+        fileId,
+        existing.fileResourceType || "raw",
+        existing.fileDeliveryType || "upload"
+      );
+
+      const coverId =
+        existing.coverPublicId ||
+        extractCloudinaryPublicId(existing.coverImageUrl);
+      await deleteCloudinaryAsset(coverId, "image", "upload");
     }
 
     await EbookModel.deleteOne({ _id: id });

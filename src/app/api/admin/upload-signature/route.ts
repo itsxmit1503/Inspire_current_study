@@ -19,10 +19,15 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { mimeType, resourceType, folder } = parsed.data;
-    if (mimeType === "application/pdf" && resourceType !== "raw") {
+    const { mimeType, resourceType, folder, isPaid } = parsed.data;
+    const isRawDoc =
+      mimeType === "application/pdf" ||
+      mimeType === "application/vnd.ms-powerpoint" ||
+      mimeType ===
+        "application/vnd.openxmlformats-officedocument.presentationml.presentation";
+    if (isRawDoc && resourceType !== "raw") {
       return NextResponse.json(
-        { error: "PDF files must use raw resourceType." },
+        { error: "PDF/PPT files must use raw resourceType." },
         { status: 400 }
       );
     }
@@ -43,12 +48,23 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const folderMap: Record<string, string> = {
+      ebooks: isPaid ? "ics/ebooks/paid" : "ics/ebooks/free",
+      covers: "ics/thumbnails",
+      community: "ics/community",
+      articles: "ics/articles",
+    };
+
     const timestamp = Math.round(Date.now() / 1000);
-    const targetFolder = `inspire-current-study/${folder}`;
+    const targetFolder = folderMap[folder] || `ics/${folder}`;
+    const deliveryType: "upload" | "authenticated" =
+      folder === "ebooks" && isPaid ? "authenticated" : "upload";
+
     const signature = cloudinary.utils.api_sign_request(
       {
         timestamp,
         folder: targetFolder,
+        type: deliveryType,
       },
       apiSecret
     );
@@ -60,6 +76,7 @@ export async function POST(req: NextRequest) {
       signature,
       folder: targetFolder,
       resourceType,
+      deliveryType,
     });
   } catch {
     return NextResponse.json(

@@ -420,7 +420,7 @@ export async function getPublicBootstrapData(userId?: string) {
         isPaid: m.isPaid,
         priceInr: m.priceInr,
         coverImageUrl: unlocked ? m.coverImageUrl : undefined,
-        pdfUrl: unlocked ? m.pdfUrl : undefined,
+        pdfUrl: m.isPaid ? undefined : m.pdfUrl,
         unlocked,
       };
     });
