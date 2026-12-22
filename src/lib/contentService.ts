@@ -274,6 +274,7 @@ export async function ensureSeededIfConnected(): Promise<boolean> {
   if (videoCount === 0) {
     await VideoClassModel.insertMany(
       VIDEO_CLASSES.map((v) => ({
+        slug: v.slug || v.id,
         youtubeId: v.youtubeId,
         youtubeUrl: v.youtubeUrl,
         thumbnailUrl: v.thumbnailUrl,
@@ -290,22 +291,49 @@ export async function ensureSeededIfConnected(): Promise<boolean> {
       }))
     );
   } else {
-    // Deduplicate VideoClassModel by youtubeId (keep 1 unique row per YouTube ID)
+    // Deduplicate VideoClassModel by slug/titleEn (keep 1 unique row per class)
     const existingVideos = await VideoClassModel.find()
       .sort({ createdAt: 1 })
-      .select("_id youtubeId")
+      .select("_id slug titleEn")
       .lean();
-    const seenYtIds = new Set<string>();
+    const seenKeys = new Set<string>();
     const dupVideoIds: string[] = [];
     for (const v of existingVideos) {
-      if (seenYtIds.has(v.youtubeId)) {
+      const key = v.slug || v.titleEn;
+      if (seenKeys.has(key)) {
         dupVideoIds.push(String(v._id));
       } else {
-        seenYtIds.add(v.youtubeId);
+        seenKeys.add(key);
       }
     }
     if (dupVideoIds.length > 0) {
       await VideoClassModel.deleteMany({ _id: { $in: dupVideoIds } });
+    }
+
+    // Restore any missing seeded Video Classes without overwriting admin edits
+    for (const v of VIDEO_CLASSES) {
+      const slug = v.slug || v.id;
+      const exists = await VideoClassModel.exists({
+        $or: [{ slug }, { titleEn: v.titleEn }],
+      });
+      if (!exists) {
+        await VideoClassModel.create({
+          slug,
+          youtubeId: v.youtubeId,
+          youtubeUrl: v.youtubeUrl,
+          thumbnailUrl: v.thumbnailUrl,
+          titleHi: v.titleHi,
+          titleEn: v.titleEn,
+          tag: v.tag,
+          language: v.language,
+          duration: v.duration,
+          publishedLabel: v.publishedLabel,
+          instructor: v.instructor,
+          descriptionHi: v.descriptionHi,
+          descriptionEn: v.descriptionEn,
+          published: true,
+        });
+      }
     }
   }
 
@@ -484,9 +512,10 @@ export async function getPublicBootstrapData(userId?: string) {
     videos: Array.from(
       new Map(
         videos.map((v) => [
-          v.youtubeId,
+          v.slug || v.titleEn,
           {
             id: String(v._id),
+            slug: v.slug || undefined,
             youtubeId: v.youtubeId,
             youtubeUrl: v.youtubeUrl,
             thumbnailUrl: v.thumbnailUrl,

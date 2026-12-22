@@ -2,6 +2,7 @@ import mongoose, { Schema, Model } from "mongoose";
 
 export interface IVideoClass {
   _id: mongoose.Types.ObjectId;
+  slug?: string;
   youtubeId: string;
   youtubeUrl: string;
   thumbnailUrl: string;
@@ -21,6 +22,7 @@ export interface IVideoClass {
 
 const VideoClassSchema = new Schema<IVideoClass>(
   {
+    slug: { type: String, trim: true, unique: true, sparse: true },
     youtubeId: { type: String, required: true, trim: true },
     youtubeUrl: { type: String, required: true, trim: true },
     thumbnailUrl: { type: String, required: true, trim: true },

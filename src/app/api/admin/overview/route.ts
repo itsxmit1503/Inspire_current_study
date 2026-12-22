@@ -74,7 +74,7 @@ export async function GET() {
       exams: exams.map((e) => ({ ...e, id: String(e._id) })),
       videos: Array.from(
         new Map(
-          videos.map((v) => [v.youtubeId || String(v._id), { ...v, id: String(v._id) }])
+          videos.map((v) => [v.slug || v.titleEn || String(v._id), { ...v, id: String(v._id) }])
         ).values()
       ),
       settings,

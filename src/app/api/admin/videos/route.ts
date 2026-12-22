@@ -32,19 +32,15 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const created = await VideoClassModel.findOneAndUpdate(
-      { youtubeId: parsed.data.youtubeId },
-      {
-        $set: {
-          ...parsed.data,
-          thumbnailUrl:
-            parsed.data.thumbnailUrl ||
-            `https://img.youtube.com/vi/${parsed.data.youtubeId}/hqdefault.jpg`,
-          published: true,
-        },
-      },
-      { upsert: true, new: true }
-    );
+    const slug = `vid-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    const created = await VideoClassModel.create({
+      slug,
+      ...parsed.data,
+      thumbnailUrl:
+        parsed.data.thumbnailUrl ||
+        `https://img.youtube.com/vi/${parsed.data.youtubeId}/hqdefault.jpg`,
+      published: true,
+    });
 
     return NextResponse.json(
       { ok: true, id: String(created._id) },
