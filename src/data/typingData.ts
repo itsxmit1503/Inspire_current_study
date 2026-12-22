@@ -2,6 +2,7 @@ export type TypingExamCategory =
   | "SSC CGL/CHSL"
   | "Railway NTPC"
   | "MP Police / UP Police"
+  | "MP ASI (ESB)"
   | "CPCT"
   | "High Court"
   | "State Exams";
@@ -10,6 +11,7 @@ export const TYPING_EXAM_CATEGORIES: TypingExamCategory[] = [
   "SSC CGL/CHSL",
   "Railway NTPC",
   "MP Police / UP Police",
+  "MP ASI (ESB)",
   "CPCT",
   "High Court",
   "State Exams",
@@ -154,6 +156,24 @@ export const TYPING_PASSAGES: TypingPassage[] = [
     targetWpm: 30,
     isFreeDemo: false,
     text: "Indian Railways operates one of the largest rail networks in the world, connecting major cities, industrial corridors, and rural stations across the nation. Electrification of broad gauge routes, digital signaling, and modern Vande Bharat trains have significantly improved passenger safety and punctuality.",
+  },
+  {
+    id: "tp-mp-asi-esb-hi-1",
+    category: "MP ASI (ESB)",
+    language: "hi",
+    title: "MP ASI (ESB) — Paragraph 1: कार्यालयीन हिंदी दक्षता (Free Demo)",
+    targetWpm: 30,
+    isFreeDemo: true,
+    text: "मध्य प्रदेश कर्मचारी चयन मंडल द्वारा आयोजित सहायक उप निरीक्षक (MP ASI) एवं सूबेदार स्टेनोग्राफर भर्ती परीक्षा में हिंदी टाइपिंग दक्षता का विशेष महत्व है। इस परीक्षा में अभ्यर्थियों को दो अलग-अलग गद्यांशों की शुद्ध एवं सटीक टाइपिंग निर्धारित समय सीमा के भीतर पूर्ण करनी होती है। कार्यालयीन पत्र व्यवहार, शासन के परिपत्र, आदेश तथा जनसेवा से जुड़े अभिलेखों के संधारण में त्रुटिरहित हिंदी लेखन आवश्यक माना जाता है। टाइपिंग करते समय शब्दों के बीच उचित रिक्त स्थान, मात्राओं की शुद्धता और वाक्य क्रम का विशेष ध्यान रखना चाहिए।",
+  },
+  {
+    id: "tp-mp-asi-esb-hi-2",
+    category: "MP ASI (ESB)",
+    language: "hi",
+    title: "MP ASI (ESB) — Paragraph 2: पुलिस प्रशासन एवं डिजिटल अभिलेख",
+    targetWpm: 30,
+    isFreeDemo: true,
+    text: "पुलिस प्रशासन में डिजिटल अभिलेख प्रणाली और ई-गवर्नेंस के विस्तार से कार्यप्रणाली अधिक पारदर्शी और त्वरित हुई है। प्रत्येक जिले के कार्यालय में प्रतिदिन प्राप्त होने वाले आवेदनों, जांच प्रतिवेदनों और सूचनाओं को समय पर संकलित करना कर्मचारी की प्रमुख जिम्मेदारी होती है। निरंतर अभ्यास और एकाग्रता से अभ्यर्थी न केवल अपनी गति बढ़ा सकते हैं बल्कि पूर्ण और आधी त्रुटियों को न्यूनतम रखकर उत्तीर्ण अंक प्राप्त कर सकते हैं।",
   },
   {
     id: "tp-police-hi-1",

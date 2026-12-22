@@ -1,65 +1,56 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
 import {
+  BookOpen,
   CalendarDays,
   CheckCircle2,
-  FileText,
+  Home,
+  Keyboard,
   Newspaper,
-  PlayCircle,
 } from "lucide-react";
 
-const MOBILE_TABS = [
-  { href: "#today", id: "today", label: "Today", icon: Newspaper },
-  { href: "#monthly", id: "monthly", label: "PDFs", icon: FileText },
-  { href: "#videos", id: "videos", label: "Videos", icon: PlayCircle },
-  { href: "#quiz", id: "quiz", label: "Quiz", icon: CheckCircle2 },
-  { href: "#exams", id: "exams", label: "Exams", icon: CalendarDays },
+export const MOBILE_NAV_TABS = [
+  { href: "/", id: "home", label: "Home", icon: Home },
+  { href: "/current-affairs", id: "ca", label: "CA", icon: Newspaper },
+  { href: "/ebooks", id: "library", label: "Library", icon: BookOpen },
+  { href: "/typing-test", id: "typing", label: "Typing", icon: Keyboard },
+  { href: "/quiz", id: "quiz", label: "Quiz", icon: CheckCircle2 },
+  { href: "/#exams", id: "exams", label: "Exams", icon: CalendarDays },
 ];
 
+export function getMobileTabIndex(pathname: string): number {
+  if (pathname.startsWith("/current-affairs")) return 1;
+  if (pathname.startsWith("/ebooks")) return 2;
+  if (pathname.startsWith("/typing-test")) return 3;
+  if (pathname.startsWith("/quiz")) return 4;
+  if (pathname.startsWith("/exams")) return 5;
+  return 0;
+}
+
 export function MobileBottomNav() {
-  const [activeId, setActiveId] = useState("today");
+  const pathname = usePathname() || "/";
+  if (pathname.startsWith("/admin")) return null;
 
-  useEffect(() => {
-    const els = MOBILE_TABS.map((t) => document.getElementById(t.id)).filter(
-      (el): el is HTMLElement => el !== null
-    );
-    if (els.length === 0) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((e) => e.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
-        if (visible[0]?.target?.id) {
-          setActiveId(visible[0].target.id);
-        }
-      },
-      { rootMargin: "-25% 0px -55% 0px", threshold: [0.1, 0.4] }
-    );
-
-    els.forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
-  }, []);
+  const activeIndex = getMobileTabIndex(pathname);
 
   return (
     <nav
       aria-label="Mobile quick navigation"
-      className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur-sm shadow-[0_-6px_20px_-6px_rgba(11,127,199,0.16)]"
+      className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur-sm shadow-[0_-6px_20px_-6px_rgba(11,127,199,0.16)] pb-[env(safe-area-inset-bottom)]"
     >
-      <div className="grid grid-cols-5 h-16 px-1">
-        {MOBILE_TABS.map((tab) => {
+      <div className="grid grid-cols-6 h-16 px-1">
+        {MOBILE_NAV_TABS.map((tab, idx) => {
           const IconComp = tab.icon;
-          const isActive = activeId === tab.id;
+          const isActive = idx === activeIndex;
           return (
-            <motion.a
+            <Link
               key={tab.id}
               href={tab.href}
-              whileTap={{ scale: 0.94 }}
-              transition={{ type: "spring", stiffness: 450, damping: 28 }}
-              onClick={() => setActiveId(tab.id)}
-              className={`relative flex flex-col items-center justify-center gap-1 text-[11px] font-bold transition-colors ${
+              className={`relative flex flex-col items-center justify-center gap-1 text-[10px] font-bold transition-colors ${
                 isActive ? "text-[var(--primary)]" : "text-[var(--muted)]"
               }`}
             >
@@ -67,15 +58,15 @@ export function MobileBottomNav() {
                 <motion.span
                   layoutId="mobile-bottom-nav"
                   transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                  className="absolute top-0 h-[3px] w-8 rounded-b-full bg-[var(--sky)]"
+                  className="absolute top-0 h-[3px] w-7 rounded-b-full bg-[var(--sky)]"
                 />
               )}
               <IconComp
-                className="h-5 w-5"
+                className="h-4.5 w-4.5"
                 strokeWidth={isActive ? 2.1 : 1.75}
               />
               <span>{tab.label}</span>
-            </motion.a>
+            </Link>
           );
         })}
       </div>

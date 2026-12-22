@@ -21,9 +21,10 @@ import {
   TypingExamCategory,
   TypingPassage,
 } from "@/data/typingData";
+import { evaluateMpAsiTyping } from "@/lib/mpAsiTyping";
 
 type SubTab = "categories" | "results" | "arena";
-type TimerOption = 60 | 300 | 600 | 900 | 0;
+type TimerOption = 60 | 300 | 600 | 900 | 1800 | 0;
 type BackspaceMode = "allowed" | "disabled" | "current_word";
 
 interface SavedResult {
@@ -50,10 +51,11 @@ interface SubscriptionInfo {
 }
 
 const TIMER_OPTIONS: { label: string; seconds: TimerOption }[] = [
-  { label: "1 Min", seconds: 60 },
+  { label: "1 Min Warm-Up", seconds: 60 },
   { label: "5 Min", seconds: 300 },
   { label: "10 Min", seconds: 600 },
   { label: "15 Min", seconds: 900 },
+  { label: "30 Min (MP ASI)", seconds: 1800 },
   { label: "Practice Mode", seconds: 0 },
 ];
 
@@ -76,6 +78,7 @@ export default function TypingTestPage() {
     TYPING_PASSAGES[0]
   );
   const [durationSec, setDurationSec] = useState<TimerOption>(60);
+  const [mpAsiMode, setMpAsiMode] = useState(false);
   const [highlightWord, setHighlightWord] = useState(true);
   const [backspaceMode, setBackspaceMode] =
     useState<BackspaceMode>("allowed");
@@ -179,32 +182,42 @@ export default function TypingTestPage() {
       }
     }
 
+    const isMpAsi = mpAsiMode || activePassage.category === "MP ASI (ESB)";
+    const mpAsiEval = evaluateMpAsiTyping(activePassage.text, typed, finished);
+
     let fullMistakes = 0;
     let halfMistakes = 0;
-    const wordDiffs: {
+    let wordDiffs: {
       expected: string;
       actual: string;
       status: "correct" | "wrong" | "half";
+      reason?: string;
     }[] = [];
 
-    const compareLen = finished
-      ? Math.max(typedWords.filter(Boolean).length, 0)
-      : Math.max(typedWords.length - 1, 0);
+    if (isMpAsi) {
+      fullMistakes = mpAsiEval.fullMistakes;
+      halfMistakes = mpAsiEval.halfMistakes;
+      wordDiffs = mpAsiEval.wordDiffs;
+    } else {
+      const compareLen = finished
+        ? Math.max(typedWords.filter(Boolean).length, 0)
+        : Math.max(typedWords.length - 1, 0);
 
-    for (let i = 0; i < compareLen; i++) {
-      const exp = targetWords[i] ?? "";
-      const act = typedWords[i] ?? "";
-      if (act === exp) {
-        wordDiffs.push({ expected: exp, actual: act, status: "correct" });
-      } else if (
-        act.toLowerCase() === exp.toLowerCase() ||
-        Math.abs(act.length - exp.length) <= 1
-      ) {
-        halfMistakes++;
-        wordDiffs.push({ expected: exp, actual: act, status: "half" });
-      } else {
-        fullMistakes++;
-        wordDiffs.push({ expected: exp, actual: act, status: "wrong" });
+      for (let i = 0; i < compareLen; i++) {
+        const exp = targetWords[i] ?? "";
+        const act = typedWords[i] ?? "";
+        if (act === exp) {
+          wordDiffs.push({ expected: exp, actual: act, status: "correct" });
+        } else if (
+          act.toLowerCase() === exp.toLowerCase() ||
+          Math.abs(act.length - exp.length) <= 1
+        ) {
+          halfMistakes++;
+          wordDiffs.push({ expected: exp, actual: act, status: "half" });
+        } else {
+          fullMistakes++;
+          wordDiffs.push({ expected: exp, actual: act, status: "wrong" });
+        }
       }
     }
 
@@ -221,17 +234,23 @@ export default function TypingTestPage() {
         : Math.max(0, Math.round((correctKeys / totalKeys) * 100));
 
     return {
+      isMpAsi,
       totalKeystrokes: totalKeys,
       correctKeystrokes: correctKeys,
       wrongKeystrokes: wrongKeys,
       fullMistakes,
       halfMistakes,
+      totalWords: mpAsiEval.totalWordsInPassage,
+      officialErrorPercent: mpAsiEval.officialErrorPercent,
+      marksEstimatePerPara: mpAsiEval.marksEstimatePerPara,
+      marksEstimateTotal: mpAsiEval.marksEstimateTotal,
+      qualifiedEstimate: mpAsiEval.qualifiedEstimate,
       grossWpm,
       netWpm,
       accuracyPct,
       wordDiffs,
     };
-  }, [typedChars, targetChars, typedWords, targetWords, elapsedSec, finished]);
+  }, [typedChars, targetChars, typedWords, targetWords, elapsedSec, finished, mpAsiMode, activePassage.category, activePassage.text, typed]);
 
   // Save result when test completes if logged in
   const savedFlagRef = useRef(false);
@@ -279,6 +298,10 @@ export default function TypingTestPage() {
 
   const startPassage = (passage: TypingPassage) => {
     setActivePassage(passage);
+    if (passage.category === "MP ASI (ESB)") {
+      setMpAsiMode(true);
+      setDurationSec((prev) => (prev === 60 || prev === 1800 ? prev : 1800));
+    }
     setTyped("");
     setStartedAt(null);
     setElapsedSec(0);
@@ -690,6 +713,18 @@ export default function TypingTestPage() {
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
+                  onClick={() => setMpAsiMode((p) => !p)}
+                  className={`rounded-full border px-3 py-1.5 text-xs font-bold ${
+                    metrics.isMpAsi
+                      ? "border-[var(--primary)] bg-[var(--surface-soft)] text-[var(--primary)]"
+                      : "border-[var(--border)] text-[var(--muted)]"
+                  }`}
+                >
+                  MP ASI (ESB) Rules: {metrics.isMpAsi ? "ON" : "OFF"}
+                </button>
+
+                <button
+                  type="button"
                   onClick={() => setHighlightWord((p) => !p)}
                   className={`rounded-full border px-3 py-1.5 text-xs font-bold ${
                     highlightWord
@@ -716,6 +751,19 @@ export default function TypingTestPage() {
                 </select>
               </div>
             </div>
+
+            {metrics.isMpAsi && (
+              <div className="rounded-xl border border-[var(--sky)]/50 bg-[var(--surface-soft)] px-4 py-3 text-xs text-[var(--ink)] space-y-1">
+                <p className="font-extrabold text-[var(--primary)]">
+                  MP ASI (ESB) Official Formula Active
+                </p>
+                <p className="text-[11px] text-[var(--muted)]">
+                  2 Paragraphs (600 words each · 30 min/para · 100 marks total / 50 per para · Min qualifying 30 marks · Optional two 1-min warm-ups).
+                  Full Mistake (1.0): omitted, extra, wrong, transposed, or mangled word.
+                  Half Mistake (0.5): spacing errors &amp; matra swaps (में↔मैं, की↔कि, ओर↔और, है↔हैं) — capped at 1.0/word.
+                </p>
+              </div>
+            )}
 
             {activePassage.language === "hi" && (
               <p className="rounded-xl border border-[var(--border)] bg-[var(--surface-soft)] px-4 py-2 text-xs font-semibold text-[var(--primary)]">
@@ -920,6 +968,49 @@ export default function TypingTestPage() {
                     </p>
                   </div>
                 </div>
+
+                {metrics.isMpAsi && (
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center rounded-xl border border-[var(--sky)]/40 bg-[var(--surface-soft)]/60 p-4">
+                    <div>
+                      <p className="text-[10px] font-bold uppercase text-[var(--muted)]">
+                        Total Words
+                      </p>
+                      <p className="text-lg font-extrabold tabular-nums text-[var(--ink)]">
+                        {metrics.totalWords}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-bold uppercase text-[var(--muted)]">
+                        Official Error %
+                      </p>
+                      <p className="text-lg font-extrabold tabular-nums text-[var(--danger)]">
+                        {metrics.officialErrorPercent}%
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-bold uppercase text-[var(--muted)]">
+                        Marks Estimate (Para)
+                      </p>
+                      <p className="text-lg font-extrabold tabular-nums text-[var(--primary)]">
+                        {metrics.marksEstimatePerPara} / 50
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-bold uppercase text-[var(--muted)]">
+                        2-Para Total (Min 30)
+                      </p>
+                      <p
+                        className={`text-lg font-extrabold tabular-nums ${
+                          metrics.qualifiedEstimate
+                            ? "text-[var(--success)]"
+                            : "text-[var(--danger)]"
+                        }`}
+                      >
+                        {metrics.marksEstimateTotal} / 100
+                      </p>
+                    </div>
+                  </div>
+                )}
 
                 {/* Side-by-Side Mistake Diff View */}
                 {metrics.wordDiffs.some((d) => d.status !== "correct") && (

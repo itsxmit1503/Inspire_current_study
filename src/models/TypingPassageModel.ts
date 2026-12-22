@@ -6,6 +6,7 @@ export interface ITypingPassageDoc {
     | "SSC CGL/CHSL"
     | "Railway NTPC"
     | "MP Police / UP Police"
+    | "MP ASI (ESB)"
     | "CPCT"
     | "High Court"
     | "State Exams";
@@ -27,6 +28,7 @@ const TypingPassageSchema = new Schema<ITypingPassageDoc>(
         "SSC CGL/CHSL",
         "Railway NTPC",
         "MP Police / UP Police",
+        "MP ASI (ESB)",
         "CPCT",
         "High Court",
         "State Exams",

@@ -1,6 +1,8 @@
+import React, { Suspense } from "react";
 import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, Noto_Sans_Devanagari } from "next/font/google";
 import "./globals.css";
+import { MobileSlideShell } from "@/components/MobileSlideShell";
 
 const plusJakarta = Plus_Jakarta_Sans({
   variable: "--font-jakarta",
@@ -42,7 +44,9 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-screen flex flex-col antialiased selection:bg-[#BCE6FB] selection:text-[#0F2940]">
-        {children}
+        <Suspense fallback={null}>
+          <MobileSlideShell>{children}</MobileSlideShell>
+        </Suspense>
       </body>
     </html>
   );

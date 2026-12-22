@@ -94,6 +94,9 @@ export function Footer({ lang, settings }: FooterProps) {
                 <Link href="/terms" className="hover:underline">
                   Terms &amp; Conditions
                 </Link>
+                <Link href="/refund-policy" className="hover:underline">
+                  Refund Policy
+                </Link>
                 <Link href="/disclaimer" className="hover:underline">
                   Disclaimer
                 </Link>

@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowRight, Check } from "lucide-react";
 import {
@@ -18,6 +19,18 @@ interface ExamCalendarProps {
 export function ExamCalendar({ lang, exams }: ExamCalendarProps) {
   const [selectedQuals, setSelectedQuals] = useState<QualificationLevel[]>([]);
   const [appliedQuals, setAppliedQuals] = useState<QualificationLevel[]>([]);
+  const [activeCategoryTag, setActiveCategoryTag] = useState<string | null>(
+    null
+  );
+
+  useEffect(() => {
+    const onFilterExam = (e: Event) => {
+      const custom = e as CustomEvent<string | null>;
+      setActiveCategoryTag(custom.detail || null);
+    };
+    window.addEventListener("ics-filter-exam", onFilterExam);
+    return () => window.removeEventListener("ics-filter-exam", onFilterExam);
+  }, []);
 
   const toggleQual = (qual: QualificationLevel) => {
     setSelectedQuals((prev) =>
@@ -32,14 +45,22 @@ export function ExamCalendar({ lang, exams }: ExamCalendarProps) {
   const handleReset = () => {
     setSelectedQuals([]);
     setAppliedQuals([]);
+    setActiveCategoryTag(null);
   };
 
   const visibleExams = useMemo(() => {
-    if (appliedQuals.length === 0) return exams;
-    return exams.filter((exam) =>
-      exam.qualifications.some((q) => appliedQuals.includes(q))
-    );
-  }, [exams, appliedQuals]);
+    return exams.filter((exam) => {
+      const qualOk =
+        appliedQuals.length === 0 ||
+        exam.qualifications.some((q) => appliedQuals.includes(q));
+      const tagOk =
+        !activeCategoryTag ||
+        `${exam.categoryTag} ${exam.examName} ${exam.conductingBody}`
+          .toLowerCase()
+          .includes(activeCategoryTag.toLowerCase());
+      return qualOk && tagOk;
+    });
+  }, [exams, appliedQuals, activeCategoryTag]);
 
   return (
     <section
@@ -100,7 +121,7 @@ export function ExamCalendar({ lang, exams }: ExamCalendarProps) {
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
-              {appliedQuals.length > 0 && (
+              {(appliedQuals.length > 0 || activeCategoryTag) && (
                 <button
                   type="button"
                   onClick={handleReset}
@@ -150,10 +171,15 @@ export function ExamCalendar({ lang, exams }: ExamCalendarProps) {
                       scope="row"
                       className="px-5 py-3.5 font-bold text-[var(--ink)]"
                     >
-                      <div>{exam.examName}</div>
-                      <div className="text-[11px] font-medium text-[var(--muted)]">
-                        {exam.qualifications.join(" · ")}
-                      </div>
+                      <Link
+                        href={`/exams/${exam.slug || exam.id}`}
+                        className="hover:text-[var(--primary)] hover:underline block"
+                      >
+                        <div>{exam.examName}</div>
+                        <div className="text-[11px] font-medium text-[var(--muted)]">
+                          {exam.qualifications.join(" · ")}
+                        </div>
+                      </Link>
                     </th>
                     <td className="px-5 py-3.5">
                       <span

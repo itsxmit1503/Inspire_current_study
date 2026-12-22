@@ -519,6 +519,7 @@ export const TypingPassageInputSchema = z
       "SSC CGL/CHSL",
       "Railway NTPC",
       "MP Police / UP Police",
+      "MP ASI (ESB)",
       "CPCT",
       "High Court",
       "State Exams",

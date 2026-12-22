@@ -24,7 +24,6 @@ import {
 import { TopLiveTicker } from "@/components/DualMarquee";
 import { Header } from "@/components/Header";
 import { ScrollSystem } from "@/components/ScrollSystem";
-import { MobileBottomNav } from "@/components/MobileBottomNav";
 import { Hero } from "@/components/Hero";
 import { NewsSection } from "@/components/NewsSection";
 import { CommunityFeed } from "@/components/CommunityFeed";
@@ -353,7 +352,6 @@ export default function HomePage() {
         </main>
 
         <Footer lang={lang} settings={settings} />
-        <MobileBottomNav />
 
         <ReaderDrawer
           lang={lang}

@@ -20,6 +20,7 @@ import {
   X,
 } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Language } from "@/data/mockContent";
 import type { AuthUser } from "@/components/LoginModal";
 
@@ -48,16 +49,13 @@ const NAV_LINKS = [
   { href: "#join", id: "join", labelEn: "Join", labelHi: "जुड़ें" },
 ];
 
-const QUICK_CATEGORIES = [
-  { label: "E-Books", href: "#ebooks" },
-  { label: "Typing Test", href: "/typing-test" },
-  { label: "MP Police", href: "#exams" },
-  { label: "Railways", href: "#exams" },
-  { label: "UP Police", href: "#exams" },
-  { label: "UPSC", href: "#today" },
-  { label: "SSC", href: "#exams" },
-  { label: "MPPSC", href: "#exams" },
-  { label: "Daily CA", href: "#today" },
+const EXAM_QUICK_FILTERS = [
+  { label: "MP Police", tag: "MP Police" },
+  { label: "Railways", tag: "Railways" },
+  { label: "UP Police", tag: "UP Police" },
+  { label: "UPSC", tag: "UPSC" },
+  { label: "SSC", tag: "SSC" },
+  { label: "MPPSC", tag: "MPPSC" },
 ];
 
 function subscribeTheme(callback: () => void) {
@@ -100,9 +98,11 @@ export function Header({
   onOpenLogin,
   onLogout,
 }: HeaderProps) {
+  const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const [activeSection, setActiveSection] = useState<string>("today");
+  const [activeExamTag, setActiveExamTag] = useState<string | null>(null);
   const [liveTimeStr, setLiveTimeStr] = useState<string>("");
 
   const { scrollYProgress } = useScroll();
@@ -334,7 +334,7 @@ export function Header({
               onClick={() => setMobileOpen(true)}
               aria-label="Open navigation menu"
               aria-expanded={mobileOpen}
-              className="inline-flex lg:hidden h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full bg-[var(--sky)] text-white"
+              className="inline-flex md:hidden h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full bg-[var(--sky)] text-white"
             >
               <Menu className="h-4 w-4 sm:h-5 sm:w-5" strokeWidth={1.75} />
             </motion.button>
@@ -342,13 +342,13 @@ export function Header({
         </div>
       </div>
 
-      {/* Row 2: Sky-Blue Primary Navigation (Desktop) + Horizontal Quick Category Strip */}
+      {/* Row 2: Desktop (Scroll-Spy Left + 6 Exam Filter Pills Right) | Mobile (Scrollable Exam Pill Strip Only) */}
       <div className="bg-[var(--sky)] text-white">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-3 sm:px-6 h-10 sm:h-11 gap-4">
-          {/* Desktop Main Links */}
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-3 sm:px-6 h-10 sm:h-11 gap-3">
+          {/* Desktop Main Scroll-Spy Links (hidden on mobile < md) */}
           <nav
             aria-label="Primary navigation"
-            className="hidden lg:flex items-center gap-1"
+            className="hidden md:flex items-center gap-0.5 lg:gap-1 min-w-0"
           >
             {NAV_LINKS.map((link) => {
               const isActive = activeSection === link.id;
@@ -357,7 +357,7 @@ export function Header({
                   key={link.href}
                   href={link.href}
                   onClick={() => setActiveSection(link.id)}
-                  className={`relative px-2.5 py-1 text-xs font-bold transition-colors whitespace-nowrap rounded-full ${
+                  className={`relative px-2 lg:px-2.5 py-1 text-[11px] lg:text-xs font-bold transition-colors whitespace-nowrap rounded-full ${
                     isActive ? "text-white" : "text-white/90 hover:text-white"
                   }`}
                 >
@@ -376,20 +376,78 @@ export function Header({
             })}
           </nav>
 
-          {/* Horizontal Quick Category Strip (GKToday-inspired, visible on all screens) */}
+          {/* Desktop Right: 6 Exam Filter Pills ONLY (hidden on mobile < md) */}
           <div
-            aria-label="Quick categories"
-            className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1 w-full lg:w-auto lg:justify-end"
+            aria-label="Exam quick filters"
+            className="hidden md:flex items-center gap-1 lg:gap-1.5 shrink-0"
           >
-            {QUICK_CATEGORIES.map((cat) => (
-              <a
-                key={cat.label}
-                href={cat.href}
-                className="shrink-0 rounded-full bg-white/15 hover:bg-white/25 px-2.5 py-0.5 text-[11px] font-bold text-white whitespace-nowrap transition-colors"
-              >
-                {cat.label}
-              </a>
-            ))}
+            {EXAM_QUICK_FILTERS.map((exam) => {
+              const selected = activeExamTag === exam.tag;
+              return (
+                <a
+                  key={exam.tag}
+                  href={`/#exams?tag=${encodeURIComponent(exam.tag)}`}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    const nextTag = selected ? null : exam.tag;
+                    setActiveExamTag(nextTag);
+                    window.dispatchEvent(
+                      new CustomEvent("ics-filter-exam", { detail: nextTag })
+                    );
+                    const target = document.getElementById("exams");
+                    if (target) {
+                      target.scrollIntoView({ behavior: "smooth" });
+                    } else {
+                      router.push(`/#exams?tag=${encodeURIComponent(exam.tag)}`);
+                    }
+                  }}
+                  className={`shrink-0 rounded-full px-2 lg:px-2.5 py-0.5 text-[11px] font-bold whitespace-nowrap transition-colors ${
+                    selected
+                      ? "bg-white text-[var(--primary)] shadow-xs"
+                      : "bg-white/15 hover:bg-white/25 text-white"
+                  }`}
+                >
+                  {exam.label}
+                </a>
+              );
+            })}
+          </div>
+
+          {/* Mobile (< md): Single-Row Horizontally Scrollable Exam Pill Strip ONLY */}
+          <div
+            aria-label="Mobile exam quick filters"
+            className="flex md:hidden flex-nowrap items-center gap-2 overflow-x-auto whitespace-nowrap snap-x snap-proximity [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] px-3 py-2 w-full"
+          >
+            {EXAM_QUICK_FILTERS.map((exam) => {
+              const selected = activeExamTag === exam.tag;
+              return (
+                <a
+                  key={exam.tag}
+                  href={`/#exams?tag=${encodeURIComponent(exam.tag)}`}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    const nextTag = selected ? null : exam.tag;
+                    setActiveExamTag(nextTag);
+                    window.dispatchEvent(
+                      new CustomEvent("ics-filter-exam", { detail: nextTag })
+                    );
+                    const target = document.getElementById("exams");
+                    if (target) {
+                      target.scrollIntoView({ behavior: "smooth" });
+                    } else {
+                      router.push(`/#exams?tag=${encodeURIComponent(exam.tag)}`);
+                    }
+                  }}
+                  className={`snap-start shrink-0 rounded-full px-3 py-1 text-[11px] font-bold whitespace-nowrap transition-colors ${
+                    selected
+                      ? "bg-white text-[var(--primary)] shadow-xs"
+                      : "bg-white/15 hover:bg-white/25 text-white"
+                  }`}
+                >
+                  {exam.label}
+                </a>
+              );
+            })}
           </div>
         </div>
       </div>
@@ -408,7 +466,7 @@ export function Header({
       {/* Mobile Slide-Over Drawer (All Links + Login + Language + Dark Mode) */}
       <AnimatePresence>
         {mobileOpen && (
-          <div className="fixed inset-0 z-50 lg:hidden">
+          <div className="fixed inset-0 z-50 md:hidden">
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}

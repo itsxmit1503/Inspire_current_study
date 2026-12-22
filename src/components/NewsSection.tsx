@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { Bookmark, ChevronRight } from "lucide-react";
 import {
@@ -231,17 +232,25 @@ export function NewsSection({
                         {article.readingTimeMin} min read
                         {article.source ? ` · ${article.source}` : ""}
                       </span>
-                      <button
-                        type="button"
-                        onClick={() => onSelectArticle(article)}
-                        className="inline-flex items-center gap-1 text-xs font-bold text-[var(--primary)] hover:underline"
-                      >
-                        <span>{lang === "hi" ? "पूरा पढ़ें" : "Read Notes"}</span>
-                        <ChevronRight
-                          className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
-                          strokeWidth={2}
-                        />
-                      </button>
+                      <div className="flex items-center gap-3">
+                        <Link
+                          href={`/current-affairs/${article.slug || article.id}`}
+                          className="text-xs font-bold text-[var(--muted)] hover:text-[var(--primary)] hover:underline"
+                        >
+                          {lang === "hi" ? "फुल पेज" : "Full Page"}
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => onSelectArticle(article)}
+                          className="inline-flex items-center gap-1 text-xs font-bold text-[var(--primary)] hover:underline"
+                        >
+                          <span>{lang === "hi" ? "पूरा पढ़ें" : "Read Notes"}</span>
+                          <ChevronRight
+                            className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
+                            strokeWidth={2}
+                          />
+                        </button>
+                      </div>
                     </div>
                   </motion.article>
                 );
