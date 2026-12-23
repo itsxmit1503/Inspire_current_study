@@ -64,6 +64,29 @@ export async function ensureTypingSeeded(): Promise<boolean> {
         active: true,
       }))
     );
+  } else {
+    const newCategories = ["CAPF / BSF HCM", "CRPF HCM", "SSB HCM"] as const;
+    const existingNewCount = await TypingPassageModel.countDocuments({
+      category: { $in: newCategories },
+    });
+    if (existingNewCount === 0) {
+      const missingPassages = TYPING_PASSAGES.filter((p) =>
+        (newCategories as readonly string[]).includes(p.category)
+      );
+      if (missingPassages.length > 0) {
+        await TypingPassageModel.insertMany(
+          missingPassages.map((p) => ({
+            category: p.category,
+            language: p.language,
+            title: p.title,
+            targetWpm: p.targetWpm,
+            isFreeDemo: p.isFreeDemo,
+            text: p.text,
+            active: true,
+          }))
+        );
+      }
+    }
   }
 
   return true;

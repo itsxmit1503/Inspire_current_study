@@ -8,6 +8,23 @@ export function sanitizePlainText(input: string): string {
     .trim();
 }
 
+/** Clean up pasted Word (.docx) / Google Docs text while preserving Hindi/English paragraphs */
+export function normalizeDocxText(input: string): string {
+  return input
+    .replace(/\r\n?/g, "\n")
+    .replace(/\u00A0/g, " ")
+    .replace(/[\u200B-\u200D\uFEFF\u00AD]/g, "")
+    .replace(/[\u201C\u201D]/g, '"')
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/\u2026/g, "...")
+    .replace(/[ \t]+/g, " ")
+    .replace(/\n{3,}/g, "\n\n")
+    .split("\n")
+    .map((line) => line.trim())
+    .join("\n")
+    .trim();
+}
+
 export function isValidObjectId(id: string): boolean {
   return /^[a-f\d]{24}$/i.test(id);
 }
@@ -586,6 +603,9 @@ export const TypingPassageInputSchema = z
     category: z.enum([
       "SSC CGL/CHSL",
       "Railway NTPC",
+      "CAPF / BSF HCM",
+      "CRPF HCM",
+      "SSB HCM",
       "MP Police / UP Police",
       "MP ASI (ESB)",
       "CPCT",
@@ -596,7 +616,7 @@ export const TypingPassageInputSchema = z
     title: z.string().trim().min(3).max(160).transform(sanitizePlainText),
     targetWpm: z.coerce.number().int().min(10).max(120).default(30),
     isFreeDemo: z.boolean().default(false),
-    text: z.string().trim().min(20).max(5000).transform(sanitizePlainText),
+    text: z.string().trim().min(20).max(15000).transform((v) => sanitizePlainText(normalizeDocxText(v))),
   })
   .strict();
 

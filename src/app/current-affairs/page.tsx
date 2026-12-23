@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
+import { CalendarDays, ChevronRight } from "lucide-react";
 import {
   CURRENT_AFFAIRS,
   CurrentAffairArticle,
@@ -12,9 +12,56 @@ import {
 import { InnerPageShell } from "@/components/InnerPageShell";
 import { useGlobalLang } from "@/lib/useGlobalLang";
 
+type DatePreset = "all" | "today" | "yesterday" | "7days" | "custom";
+
+function toLocalDateKey(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+function resolveArticleDate(article: CurrentAffairArticle): Date | null {
+  if (article.createdAt) {
+    const parsed = new Date(article.createdAt);
+    if (!Number.isNaN(parsed.getTime())) {
+      return new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
+    }
+  }
+  const label = (article.dateLabelEn || "").trim();
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+  if (/^today/i.test(label)) return today;
+  if (/^yesterday/i.test(label)) {
+    const d = new Date(today);
+    d.setDate(d.getDate() - 1);
+    return d;
+  }
+  const daysAgoMatch = label.match(/(\d+)\s*days?\s*ago/i);
+  if (daysAgoMatch) {
+    const d = new Date(today);
+    d.setDate(d.getDate() - Number(daysAgoMatch[1]));
+    return d;
+  }
+  const monthDayMatch = label.match(
+    /\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+(\d{1,2})(?:,?\s*(\d{4}))?/i
+  );
+  if (monthDayMatch) {
+    const year = monthDayMatch[3] ? Number(monthDayMatch[3]) : now.getFullYear();
+    const parsed = new Date(`${monthDayMatch[1]} ${monthDayMatch[2]}, ${year}`);
+    if (!Number.isNaN(parsed.getTime())) {
+      return new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
+    }
+  }
+  return null;
+}
+
 export default function CurrentAffairsPage() {
   const [articles, setArticles] = useState<CurrentAffairArticle[]>(CURRENT_AFFAIRS);
   const [category, setCategory] = useState<NewsCategory>("All");
+  const [datePreset, setDatePreset] = useState<DatePreset>("all");
+  const [customDate, setCustomDate] = useState("");
   const [lang] = useGlobalLang();
 
   useEffect(() => {
@@ -35,9 +82,32 @@ export default function CurrentAffairsPage() {
   }, []);
 
   const filtered = useMemo(() => {
-    if (category === "All") return articles;
-    return articles.filter((a) => a.category === category);
-  }, [articles, category]);
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const yesterday = new Date(today);
+    yesterday.setDate(yesterday.getDate() - 1);
+    const sevenDaysAgo = new Date(today);
+    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 6);
+
+    const todayKey = toLocalDateKey(today);
+    const yesterdayKey = toLocalDateKey(yesterday);
+
+    return articles.filter((a) => {
+      const catOk = category === "All" || a.category === category;
+      if (!catOk) return false;
+
+      if (datePreset === "all") return true;
+      const artDate = resolveArticleDate(a);
+      if (!artDate) return false;
+
+      const artKey = toLocalDateKey(artDate);
+      if (datePreset === "today") return artKey === todayKey;
+      if (datePreset === "yesterday") return artKey === yesterdayKey;
+      if (datePreset === "7days") return artDate >= sevenDaysAgo && artDate <= today;
+      if (datePreset === "custom" && customDate) return artKey === customDate;
+      return true;
+    });
+  }, [articles, category, datePreset, customDate]);
 
   return (
     <InnerPageShell title="Current Affairs" backHref="/" backLabel="Home">
@@ -70,6 +140,87 @@ export default function CurrentAffairsPage() {
           ))}
         </div>
 
+        {/* Date-Wise Filter Bar */}
+        <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 flex flex-wrap items-center justify-between gap-3 sky-shadow">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[var(--muted)] mr-1">
+              <CalendarDays className="h-3.5 w-3.5 text-[var(--primary)]" />
+              {lang === "hi" ? "दिनांक:" : "Date:"}
+            </span>
+            {(
+              [
+                { id: "all", labelEn: "All Dates", labelHi: "सभी तिथियाँ" },
+                { id: "today", labelEn: "Today", labelHi: "आज" },
+                { id: "yesterday", labelEn: "Yesterday", labelHi: "कल" },
+                { id: "7days", labelEn: "Last 7 Days", labelHi: "पिछले 7 दिन" },
+              ] as const
+            ).map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => {
+                  setDatePreset(p.id);
+                  if (p.id !== "all") setCustomDate("");
+                }}
+                className={`rounded-full px-3 py-1 text-xs font-bold transition-colors ${
+                  datePreset === p.id
+                    ? "bg-[var(--primary)] text-white"
+                    : "border border-[var(--border)] bg-[var(--bg)] text-[var(--ink)] hover:border-[var(--sky)]"
+                }`}
+              >
+                {lang === "hi" ? p.labelHi : p.labelEn}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex items-center gap-2">
+            <input
+              type="date"
+              aria-label={lang === "hi" ? "तिथि चुनें" : "Filter by specific date"}
+              value={customDate}
+              onChange={(e) => {
+                const val = e.target.value;
+                setCustomDate(val);
+                setDatePreset(val ? "custom" : "all");
+              }}
+              className="rounded-full border border-[var(--border)] bg-[var(--bg)] px-3 py-1 text-xs font-bold text-[var(--ink)] focus:border-[var(--sky)] focus:outline-none"
+            />
+            {(datePreset !== "all" || category !== "All") && (
+              <button
+                type="button"
+                onClick={() => {
+                  setCategory("All");
+                  setDatePreset("all");
+                  setCustomDate("");
+                }}
+                className="rounded-full border border-[var(--border)] px-3 py-1 text-xs font-bold text-[var(--primary)] hover:border-[var(--sky)]"
+              >
+                {lang === "hi" ? "रीसेट" : "Reset"}
+              </button>
+            )}
+          </div>
+        </div>
+
+        {filtered.length === 0 ? (
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-8 text-center sky-shadow">
+            <p className="text-sm font-bold text-[var(--ink)]">
+              {lang === "hi"
+                ? "चयनित श्रेणी या तिथि के लिए कोई लेख उपलब्ध नहीं है।"
+                : "No current affairs articles found for the selected category or date."}
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setCategory("All");
+                setDatePreset("all");
+                setCustomDate("");
+              }}
+              className="mt-3 rounded-full bg-[var(--primary)] px-4 py-1.5 text-xs font-bold text-white"
+            >
+              {lang === "hi" ? "सभी लेख देखें" : "Show All Articles"}
+            </button>
+          </div>
+        ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {filtered.map((a) => (
             <Link
@@ -113,6 +264,7 @@ export default function CurrentAffairsPage() {
             </Link>
           ))}
         </div>
+        )}
       </div>
     </InnerPageShell>
   );

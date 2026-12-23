@@ -496,6 +496,7 @@ export async function getPublicBootstrapData(userId?: string) {
       relevantExams: a.relevantExams,
       imageUrl: a.imageUrl || undefined,
       source: a.source || undefined,
+      createdAt: a.createdAt ? a.createdAt.toISOString() : undefined,
     })),
     communityPosts: uniquePosts.map((p) => {
       const rawCat = String(p.category || "Current Affairs");

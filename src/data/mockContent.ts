@@ -44,6 +44,7 @@ export interface CurrentAffairArticle {
   source?: string;
   isTopBriefing?: boolean;
   briefingOrder?: number;
+  createdAt?: string;
 }
 
 export type CommunityPostCategory =

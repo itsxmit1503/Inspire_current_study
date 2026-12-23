@@ -5,6 +5,9 @@ export interface ITypingPassageDoc {
   category:
     | "SSC CGL/CHSL"
     | "Railway NTPC"
+    | "CAPF / BSF HCM"
+    | "CRPF HCM"
+    | "SSB HCM"
     | "MP Police / UP Police"
     | "MP ASI (ESB)"
     | "CPCT"
@@ -27,6 +30,9 @@ const TypingPassageSchema = new Schema<ITypingPassageDoc>(
       enum: [
         "SSC CGL/CHSL",
         "Railway NTPC",
+        "CAPF / BSF HCM",
+        "CRPF HCM",
+        "SSB HCM",
         "MP Police / UP Police",
         "MP ASI (ESB)",
         "CPCT",

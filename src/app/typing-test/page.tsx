@@ -1,27 +1,36 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
   Award,
   BarChart3,
+  Check,
+  CheckCircle2,
   Crown,
   Download,
   FileText,
   Keyboard,
   Lock,
+  Printer,
   RotateCcw,
   Search,
+  Share2,
   Timer,
+  Upload,
+  X,
 } from "lucide-react";
 import {
+  TYPING_CATEGORY_RULES,
   TYPING_EXAM_CATEGORIES,
   TYPING_PASSAGES,
   TypingExamCategory,
   TypingPassage,
 } from "@/data/typingData";
 import { evaluateMpAsiTyping } from "@/lib/mpAsiTyping";
+import { normalizeDocxText } from "@/lib/validators";
 
 type SubTab = "categories" | "results" | "arena";
 type TimerOption = 60 | 300 | 600 | 900 | 1800 | 0;
@@ -59,12 +68,19 @@ const TIMER_OPTIONS: { label: string; seconds: TimerOption }[] = [
   { label: "Practice Mode", seconds: 0 },
 ];
 
-export default function TypingTestPage() {
+function TypingTestContent() {
+  const searchParams = useSearchParams();
+  const catParam = searchParams.get("category");
+  const initialCategory: "All" | TypingExamCategory =
+    catParam && (TYPING_EXAM_CATEGORIES as readonly string[]).includes(catParam)
+      ? (catParam as TypingExamCategory)
+      : "All";
+
   const [subTab, setSubTab] = useState<SubTab>("categories");
   const [searchExam, setSearchExam] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<
     "All" | TypingExamCategory
-  >("All");
+  >(initialCategory);
   const [langFilter, setLangFilter] = useState<"all" | "en" | "hi">("all");
 
   const [subscription, setSubscription] = useState<SubscriptionInfo | null>(
@@ -72,6 +88,8 @@ export default function TypingTestPage() {
   );
   const [pastResults, setPastResults] = useState<SavedResult[]>([]);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [candidateName, setCandidateName] = useState("Guest Candidate");
+  const [passages, setPassages] = useState<TypingPassage[]>(TYPING_PASSAGES);
 
   // Active Arena State
   const [activePassage, setActivePassage] = useState<TypingPassage>(
@@ -87,9 +105,20 @@ export default function TypingTestPage() {
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [elapsedSec, setElapsedSec] = useState(0);
   const [finished, setFinished] = useState(false);
+  const [completedAt, setCompletedAt] = useState<Date | null>(null);
+
+  // Upload Custom Text Modal State
+  const [customTitle, setCustomTitle] = useState("");
+  const [customLang, setCustomLang] = useState<"en" | "hi">("en");
+  const [customText, setCustomText] = useState("");
+  const [uploadError, setUploadError] = useState("");
+  const [shareCopied, setShareCopied] = useState(false);
 
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const activeWordRef = useRef<HTMLSpanElement>(null);
+  const submitDialogRef = useRef<HTMLDialogElement>(null);
+  const uploadDialogRef = useRef<HTMLDialogElement>(null);
+  const customIdRef = useRef(0);
 
   useEffect(() => {
     let active = true;
@@ -101,16 +130,25 @@ export default function TypingTestPage() {
         ]);
         if (!active) return;
         if (meRes.ok) {
-          const me = (await meRes.json()) as { user: unknown };
+          const me = (await meRes.json()) as {
+            user: { name?: string; email?: string } | null;
+          };
           setIsLoggedIn(Boolean(me.user));
+          if (me.user) {
+            setCandidateName(me.user.name || me.user.email || "Candidate");
+          }
         }
         if (bootRes.ok) {
           const boot = (await bootRes.json()) as {
             subscription?: SubscriptionInfo | null;
             results?: SavedResult[];
+            passages?: TypingPassage[];
           };
           if (boot.subscription) setSubscription(boot.subscription);
           if (boot.results) setPastResults(boot.results);
+          if (boot.passages && boot.passages.length > 0) {
+            setPassages(boot.passages);
+          }
         }
       } catch {
         // Keep defaults
@@ -125,7 +163,7 @@ export default function TypingTestPage() {
 
   const filteredPassages = useMemo(() => {
     const q = searchExam.trim().toLowerCase();
-    return TYPING_PASSAGES.filter((p) => {
+    return passages.filter((p) => {
       const catOk =
         selectedCategory === "All" || p.category === selectedCategory;
       const langOk = langFilter === "all" || p.language === langFilter;
@@ -135,13 +173,16 @@ export default function TypingTestPage() {
         p.category.toLowerCase().includes(q);
       return catOk && langOk && searchOk;
     });
-  }, [searchExam, selectedCategory, langFilter]);
+  }, [passages, searchExam, selectedCategory, langFilter]);
 
   const targetWords = useMemo(
-    () => activePassage.text.split(" "),
+    () => activePassage.text.trim().split(/\s+/).filter(Boolean),
     [activePassage.text]
   );
-  const typedWords = useMemo(() => typed.split(" "), [typed]);
+  const typedWords = useMemo(
+    () => typed.replace(/\r?\n/g, " ").split(" "),
+    [typed]
+  );
   const currentWordIndex = Math.max(0, typedWords.length - 1);
 
   const targetChars = useMemo(
@@ -156,6 +197,7 @@ export default function TypingTestPage() {
       const nextElapsed = Math.floor((Date.now() - startedAt) / 1000);
       setElapsedSec(nextElapsed);
       if (durationSec > 0 && nextElapsed >= durationSec) {
+        setCompletedAt(new Date());
         setFinished(true);
       }
     }, 250);
@@ -222,16 +264,52 @@ export default function TypingTestPage() {
     }
 
     const mins = Math.max(elapsedSec / 60, 1 / 60);
+    const hours = Math.max(elapsedSec / 3600, 1 / 3600);
     const totalKeys = typedChars.length;
+    const effectiveErrors = fullMistakes + halfMistakes * 0.5;
+    const errorHits = Math.round(effectiveErrors * 5);
+    const netStrokes = Math.max(0, totalKeys - errorHits);
     const grossWpm = totalKeys === 0 ? 0 : Math.round(totalKeys / 5 / mins);
     const netWpm =
+      totalKeys === 0 ? 0 : Math.max(0, Math.round(netStrokes / 5 / mins));
+    const netDph = totalKeys === 0 ? 0 : Math.round(netStrokes / hours);
+    const method1AccuracyPct =
       totalKeys === 0
-        ? 0
-        : Math.max(0, Math.round((totalKeys / 5 - (fullMistakes + halfMistakes * 0.5)) / mins));
+        ? 100
+        : Math.max(0, Math.round((netStrokes / totalKeys) * 1000) / 10);
     const accuracyPct =
       totalKeys === 0
         ? 100
         : Math.max(0, Math.round((correctKeys / totalKeys) * 100));
+
+    // Method 2: Space-Separated Words (State Govt / RPSC Rule)
+    const typedWordList = typed.trim() ? typed.trim().split(/\s+/).filter(Boolean) : [];
+    const totalTypedWords = typedWordList.length;
+    const rightTypedWords = wordDiffs.filter((d) => d.status === "correct").length;
+    const wordGrossWpm =
+      totalTypedWords === 0 ? 0 : Math.round(totalTypedWords / mins);
+    const wordNetWpm =
+      totalTypedWords === 0
+        ? 0
+        : Math.max(0, Math.round((totalTypedWords - effectiveErrors) / mins));
+    const wordAccuracyPct =
+      totalTypedWords === 0
+        ? 100
+        : Math.max(0, Math.round((rightTypedWords / totalTypedWords) * 1000) / 10);
+
+    const rule = TYPING_CATEGORY_RULES[activePassage.category];
+    const passWpm = activePassage.targetWpm || rule.passWpm;
+    const maxErrorPct = rule.maxErrorPct;
+    const wordErrorPct =
+      totalTypedWords === 0
+        ? 100
+        : Math.round((effectiveErrors / Math.max(totalTypedWords, 1)) * 1000) / 10;
+    const isCustomPassage = activePassage.id.startsWith("custom-");
+    const passedExam =
+      !isCustomPassage &&
+      totalTypedWords > 0 &&
+      netWpm >= passWpm &&
+      wordErrorPct <= maxErrorPct;
 
     return {
       isMpAsi,
@@ -240,6 +318,21 @@ export default function TypingTestPage() {
       wrongKeystrokes: wrongKeys,
       fullMistakes,
       halfMistakes,
+      effectiveErrors,
+      errorHits,
+      netStrokes,
+      netDph,
+      method1AccuracyPct,
+      totalTypedWords,
+      rightTypedWords,
+      wordGrossWpm,
+      wordNetWpm,
+      wordAccuracyPct,
+      passWpm,
+      maxErrorPct,
+      wordErrorPct,
+      isCustomPassage,
+      passedExam,
       totalWords: mpAsiEval.totalWordsInPassage,
       officialErrorPercent: mpAsiEval.officialErrorPercent,
       marksEstimatePerPara: mpAsiEval.marksEstimatePerPara,
@@ -250,7 +343,7 @@ export default function TypingTestPage() {
       accuracyPct,
       wordDiffs,
     };
-  }, [typedChars, targetChars, typedWords, targetWords, elapsedSec, finished, mpAsiMode, activePassage.category, activePassage.text, typed]);
+  }, [typedChars, targetChars, typedWords, targetWords, elapsedSec, finished, mpAsiMode, activePassage.category, activePassage.text, activePassage.targetWpm, activePassage.id, typed]);
 
   // Save result when test completes if logged in
   const savedFlagRef = useRef(false);
@@ -301,13 +394,127 @@ export default function TypingTestPage() {
     if (passage.category === "MP ASI (ESB)") {
       setMpAsiMode(true);
       setDurationSec((prev) => (prev === 60 || prev === 1800 ? prev : 1800));
+    } else {
+      setMpAsiMode(false);
     }
     setTyped("");
     setStartedAt(null);
     setElapsedSec(0);
     setFinished(false);
+    setCompletedAt(null);
     setSubTab("arena");
     setTimeout(() => inputRef.current?.focus(), 40);
+  };
+
+  const handleConfirmEarlySubmit = () => {
+    const exactElapsed = startedAt
+      ? Math.max(1, Math.floor((Date.now() - startedAt) / 1000))
+      : elapsedSec;
+    setElapsedSec(exactElapsed);
+    setCompletedAt(new Date());
+    setFinished(true);
+    submitDialogRef.current?.close();
+  };
+
+  const handleCustomFileChange = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    setUploadError("");
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const isTxt =
+      file.name.toLowerCase().endsWith(".txt") || file.type === "text/plain";
+    if (!isTxt) {
+      setUploadError("Please select a valid .txt plain text file.");
+      e.target.value = "";
+      return;
+    }
+
+    if (file.size > 102400) {
+      setUploadError("File is too large. Maximum allowed size is 100 KB.");
+      e.target.value = "";
+      return;
+    }
+
+    try {
+      const raw = await file.text();
+      const cleaned = normalizeDocxText(raw);
+      if (!cleaned) {
+        setUploadError("The selected .txt file is empty.");
+        return;
+      }
+      const trimmed = cleaned.slice(0, 15000);
+      setCustomText(trimmed);
+      if (!customTitle.trim()) {
+        setCustomTitle(file.name.replace(/\.txt$/i, ""));
+      }
+      if (/[\u0900-\u097F]/.test(trimmed)) {
+        setCustomLang("hi");
+      } else {
+        setCustomLang("en");
+      }
+    } catch {
+      setUploadError("Unable to read the selected file. Please try pasting text.");
+    }
+  };
+
+  const handleStartCustomPractice = (e: React.FormEvent) => {
+    e.preventDefault();
+    setUploadError("");
+    const normalized = normalizeDocxText(customText);
+    if (normalized.length < 15) {
+      setUploadError("Please enter or upload at least 15 characters to practice.");
+      return;
+    }
+    customIdRef.current += 1;
+    const customPassage: TypingPassage = {
+      id: `custom-${customIdRef.current}`,
+      category: selectedCategory === "All" ? "State Exams" : selectedCategory,
+      language: customLang,
+      title: customTitle.trim() || "Custom Practice Passage",
+      targetWpm: customLang === "hi" ? 30 : 35,
+      isFreeDemo: true,
+      text: normalized.slice(0, 15000),
+    };
+    uploadDialogRef.current?.close();
+    startPassage(customPassage);
+  };
+
+  const handleShareReport = async () => {
+    const minsStr = String(Math.floor(elapsedSec / 60)).padStart(2, "0");
+    const secsStr = String(elapsedSec % 60).padStart(2, "0");
+    const shareUrl = `${window.location.origin}/typing-test`;
+    const summaryText = [
+      `Inspire Current Study — Typing Test Report`,
+      `Candidate: ${candidateName}`,
+      `Test: ${activePassage.title}`,
+      `Net Speed: ${metrics.netWpm} WPM (Gross: ${metrics.grossWpm} WPM)`,
+      `Accuracy: ${metrics.method1AccuracyPct}% | Errors: ${metrics.effectiveErrors}`,
+      `Time Taken: ${minsStr}:${secsStr}`,
+      `Practice here: ${shareUrl}`,
+    ].join("\n");
+
+    if (typeof navigator !== "undefined" && navigator.share) {
+      try {
+        await navigator.share({
+          title: "Typing Test Report — Inspire Current Study",
+          text: summaryText,
+          url: shareUrl,
+        });
+        return;
+      } catch (err) {
+        if ((err as Error)?.name === "AbortError") return;
+      }
+    }
+
+    try {
+      await navigator.clipboard.writeText(summaryText);
+      setShareCopied(true);
+      setTimeout(() => setShareCopied(false), 2500);
+    } catch {
+      // Clipboard unavailable
+    }
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
@@ -318,6 +525,10 @@ export default function TypingTestPage() {
     }
     setTyped(val);
     if (Array.from(val).length >= targetChars.length) {
+      if (startedAt) {
+        setElapsedSec(Math.max(1, Math.floor((Date.now() - startedAt) / 1000)));
+      }
+      setCompletedAt(new Date());
       setFinished(true);
     }
   };
@@ -355,7 +566,7 @@ export default function TypingTestPage() {
   return (
     <div className="min-h-screen flex flex-col bg-[var(--bg)] text-[var(--ink)]">
       {/* Main Header */}
-      <header className="bg-[var(--sky)] text-white shadow-xs">
+      <header className="bg-[var(--sky)] text-white shadow-xs print:hidden">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           <Link
             href="/"
@@ -497,73 +708,236 @@ export default function TypingTestPage() {
               </div>
             </div>
 
-            {/* Passages Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-              {filteredPassages.map((p) => {
-                const locked = !p.isFreeDemo && !hasActivePro;
-                return (
-                  <article
-                    key={p.id}
-                    className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sky-shadow hover:border-[var(--sky)] transition-all flex flex-col justify-between"
-                  >
-                    <div>
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="rounded-full bg-[var(--surface-soft)] px-2.5 py-0.5 text-[11px] font-extrabold text-[var(--primary)]">
-                          {p.category}
+            {/* Passages: Clean Test List when Category Selected, or Grid for All */}
+            {selectedCategory !== "All" ? (
+              <div className="space-y-4">
+                {/* Compact Rules Bar */}
+                {(() => {
+                  const rule = TYPING_CATEGORY_RULES[selectedCategory];
+                  return (
+                    <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface-soft)] px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 font-bold text-[var(--ink)]">
+                        <span className="inline-flex items-center gap-1.5 text-[var(--primary)]">
+                          <Keyboard className="h-3.5 w-3.5" />
+                          {selectedCategory}
                         </span>
-                        <span
-                          className={`rounded-full px-2.5 py-0.5 text-[10px] font-extrabold ${
-                            p.isFreeDemo
-                              ? "bg-[var(--success-bg)] text-[var(--success)]"
-                              : hasActivePro
-                                ? "bg-[var(--surface-soft)] text-[var(--primary)]"
-                                : "bg-[var(--amber-bg)] text-[var(--amber)]"
-                          }`}
-                        >
-                          {p.isFreeDemo
-                            ? "FREE DEMO"
-                            : hasActivePro
-                              ? "PRO UNLOCKED"
-                              : "PRO PLAN"}
+                        <span className="rounded-md bg-[var(--surface)] border border-[var(--border)] px-2 py-0.5 tabular-nums">
+                          1 Word = 5 Key Strokes
+                        </span>
+                        <span className="tabular-nums">
+                          Pass Speed:{" "}
+                          <strong className="text-[var(--primary)]">
+                            {rule.passWpm} WPM
+                          </strong>
+                        </span>
+                        <span className="tabular-nums">
+                          Max Error:{" "}
+                          <strong className="text-[var(--danger)]">
+                            {rule.maxErrorPct}%
+                          </strong>
+                        </span>
+                        <span className="tabular-nums">
+                          Duration:{" "}
+                          <strong className="text-[var(--ink)]">
+                            {rule.durationMin} Min
+                          </strong>
                         </span>
                       </div>
-
-                      <h2 className="mt-3 font-hindi text-base font-extrabold text-[var(--ink)] leading-snug">
-                        {p.title}
-                      </h2>
-                      <p className="mt-2 font-hindi text-xs text-[var(--muted)] line-clamp-2 leading-relaxed">
-                        {p.text}
-                      </p>
-                    </div>
-
-                    <div className="mt-4 pt-3 border-t border-[var(--border)] flex items-center justify-between gap-2">
-                      <span className="text-[11px] font-bold text-[var(--muted)] tabular-nums">
-                        {p.language === "hi" ? "Hindi" : "English"} · Target{" "}
-                        {p.targetWpm} WPM
-                      </span>
-
-                      {locked ? (
+                      {rule.pdfUrl && (
                         <Link
-                          href="/typing-test/plans"
-                          className="inline-flex items-center gap-1.5 rounded-full bg-[var(--amber)] px-3.5 py-1.5 text-xs font-bold text-white"
+                          href={rule.pdfUrl}
+                          className="inline-flex items-center gap-1 rounded-full bg-[var(--surface)] border border-[var(--border)] px-3 py-1 text-[11px] font-bold text-[var(--primary)] hover:border-[var(--sky)]"
                         >
-                          <Lock className="h-3 w-3" />
-                          Unlock Pro
+                          <Download className="h-3 w-3" />
+                          Practice PDF
                         </Link>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => startPassage(p)}
-                          className="inline-flex items-center gap-1.5 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] px-4 py-1.5 text-xs font-bold text-white btn-primary-tactile"
-                        >
-                          Start Test →
-                        </button>
                       )}
                     </div>
-                  </article>
-                );
-              })}
-            </div>
+                  );
+                })()}
+
+                {/* Numbered Test List Table */}
+                {filteredPassages.length === 0 ? (
+                  <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-8 text-center text-sm font-semibold text-[var(--muted)]">
+                    No tests match the selected language or search filter.
+                  </div>
+                ) : (
+                  <div
+                    tabIndex={0}
+                    role="region"
+                    aria-label={`${selectedCategory} typing tests`}
+                    className="overflow-x-auto rounded-2xl border border-[var(--border)] bg-[var(--surface)] sky-shadow"
+                  >
+                    <table className="w-full border-collapse text-left text-xs sm:text-sm">
+                      <thead>
+                        <tr className="bg-[var(--sky)] text-white text-xs uppercase tracking-wider">
+                          <th className="px-4 py-3 font-extrabold whitespace-nowrap">
+                            Test No.
+                          </th>
+                          <th className="px-4 py-3 font-extrabold">
+                            Exercise / Passage Title
+                          </th>
+                          <th className="px-4 py-3 font-extrabold whitespace-nowrap">
+                            Access
+                          </th>
+                          <th className="px-4 py-3 font-extrabold whitespace-nowrap">
+                            PDF
+                          </th>
+                          <th className="px-4 py-3 font-extrabold text-right whitespace-nowrap">
+                            Action
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[var(--border)]">
+                        {filteredPassages.map((p, idx) => {
+                          const locked = !p.isFreeDemo && !hasActivePro;
+                          const testNum = `Test-${String(idx + 1).padStart(2, "0")}`;
+                          const pdfUrl =
+                            TYPING_CATEGORY_RULES[p.category]?.pdfUrl;
+                          return (
+                            <tr
+                              key={p.id}
+                              className="hover:bg-[var(--surface-soft)]/50 transition-colors"
+                            >
+                              <td className="px-4 py-3.5 font-extrabold tabular-nums text-[var(--primary)] whitespace-nowrap">
+                                {testNum}
+                              </td>
+                              <td className="px-4 py-3.5">
+                                <div className="font-hindi font-bold text-[var(--ink)]">
+                                  {p.title}
+                                </div>
+                                <div className="mt-0.5 text-[11px] font-semibold text-[var(--muted)] tabular-nums">
+                                  {p.language === "hi"
+                                    ? "Hindi (हिंदी)"
+                                    : "English"}{" "}
+                                  · Target {p.targetWpm} WPM
+                                </div>
+                              </td>
+                              <td className="px-4 py-3.5 whitespace-nowrap">
+                                <span
+                                  className={`inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-extrabold ${
+                                    p.isFreeDemo
+                                      ? "bg-[var(--success-bg)] text-[var(--success)]"
+                                      : hasActivePro
+                                        ? "bg-[var(--surface-soft)] text-[var(--primary)]"
+                                        : "bg-[var(--amber-bg)] text-[var(--amber)]"
+                                  }`}
+                                >
+                                  {p.isFreeDemo
+                                    ? "FREE DEMO"
+                                    : hasActivePro
+                                      ? "PRO UNLOCKED"
+                                      : "PRO PLAN"}
+                                </span>
+                              </td>
+                              <td className="px-4 py-3.5 whitespace-nowrap">
+                                {pdfUrl ? (
+                                  <Link
+                                    href={pdfUrl}
+                                    className="inline-flex items-center gap-1 text-xs font-bold text-[var(--primary)] hover:underline"
+                                  >
+                                    <FileText className="h-3.5 w-3.5" />
+                                    PDF
+                                  </Link>
+                                ) : (
+                                  <span className="text-[var(--muted)]">—</span>
+                                )}
+                              </td>
+                              <td className="px-4 py-3.5 text-right whitespace-nowrap">
+                                {locked ? (
+                                  <Link
+                                    href="/typing-test/plans"
+                                    className="inline-flex items-center gap-1.5 rounded-full bg-[var(--amber)] px-3.5 py-1.5 text-xs font-bold text-white"
+                                  >
+                                    <Lock className="h-3 w-3" />
+                                    Unlock Pro
+                                  </Link>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    onClick={() => startPassage(p)}
+                                    className="inline-flex items-center gap-1.5 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] px-4 py-1.5 text-xs font-bold text-white btn-primary-tactile"
+                                  >
+                                    Take Test →
+                                  </button>
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                {filteredPassages.map((p) => {
+                  const locked = !p.isFreeDemo && !hasActivePro;
+                  return (
+                    <article
+                      key={p.id}
+                      className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sky-shadow hover:border-[var(--sky)] transition-all flex flex-col justify-between"
+                    >
+                      <div>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="rounded-full bg-[var(--surface-soft)] px-2.5 py-0.5 text-[11px] font-extrabold text-[var(--primary)]">
+                            {p.category}
+                          </span>
+                          <span
+                            className={`rounded-full px-2.5 py-0.5 text-[10px] font-extrabold ${
+                              p.isFreeDemo
+                                ? "bg-[var(--success-bg)] text-[var(--success)]"
+                                : hasActivePro
+                                  ? "bg-[var(--surface-soft)] text-[var(--primary)]"
+                                  : "bg-[var(--amber-bg)] text-[var(--amber)]"
+                            }`}
+                          >
+                            {p.isFreeDemo
+                              ? "FREE DEMO"
+                              : hasActivePro
+                                ? "PRO UNLOCKED"
+                                : "PRO PLAN"}
+                          </span>
+                        </div>
+
+                        <h2 className="mt-3 font-hindi text-base font-extrabold text-[var(--ink)] leading-snug">
+                          {p.title}
+                        </h2>
+                        <p className="mt-2 font-hindi text-xs text-[var(--muted)] line-clamp-2 leading-relaxed">
+                          {p.text}
+                        </p>
+                      </div>
+
+                      <div className="mt-4 pt-3 border-t border-[var(--border)] flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-bold text-[var(--muted)] tabular-nums">
+                          {p.language === "hi" ? "Hindi" : "English"} · Target{" "}
+                          {p.targetWpm} WPM
+                        </span>
+
+                        {locked ? (
+                          <Link
+                            href="/typing-test/plans"
+                            className="inline-flex items-center gap-1.5 rounded-full bg-[var(--amber)] px-3.5 py-1.5 text-xs font-bold text-white"
+                          >
+                            <Lock className="h-3 w-3" />
+                            Unlock Pro
+                          </Link>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => startPassage(p)}
+                            className="inline-flex items-center gap-1.5 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] px-4 py-1.5 text-xs font-bold text-white btn-primary-tactile"
+                          >
+                            Start Test →
+                          </button>
+                        )}
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
           </div>
         )}
 
@@ -688,7 +1062,7 @@ export default function TypingTestPage() {
         {subTab === "arena" && (
           <div className="space-y-5">
             {/* Presets & Rules Bar */}
-            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sky-shadow flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sky-shadow flex flex-col lg:flex-row lg:items-center justify-between gap-3 print:hidden">
               <div className="flex flex-wrap items-center gap-1.5">
                 {TIMER_OPTIONS.map((opt) => (
                   <button
@@ -752,7 +1126,7 @@ export default function TypingTestPage() {
             </div>
 
             {metrics.isMpAsi && (
-              <div className="rounded-xl border border-[var(--sky)]/50 bg-[var(--surface-soft)] px-4 py-3 text-xs text-[var(--ink)] space-y-1">
+              <div className="rounded-xl border border-[var(--sky)]/50 bg-[var(--surface-soft)] px-4 py-3 text-xs text-[var(--ink)] space-y-1 print:hidden">
                 <p className="font-extrabold text-[var(--primary)]">
                   MP ASI (ESB) Official Formula Active
                 </p>
@@ -765,7 +1139,7 @@ export default function TypingTestPage() {
             )}
 
             {activePassage.language === "hi" && (
-              <p className="rounded-xl border border-[var(--border)] bg-[var(--surface-soft)] px-4 py-2 text-xs font-semibold text-[var(--primary)]">
+              <p className="rounded-xl border border-[var(--border)] bg-[var(--surface-soft)] px-4 py-2 text-xs font-semibold text-[var(--primary)] print:hidden">
                 Hindi Keyboard Tip: Use your system&apos;s Hindi keyboard
                 (Mangal / Inscript or Remington / Kruti Dev / Google Input) for
                 Hindi mode.
@@ -773,7 +1147,7 @@ export default function TypingTestPage() {
             )}
 
             {/* Live Metrics */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 print:hidden">
               <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sky-shadow">
                 <p className="text-[11px] font-bold uppercase text-[var(--muted)] flex items-center gap-1">
                   <Timer className="h-3.5 w-3.5 text-[var(--primary)]" />
@@ -816,12 +1190,23 @@ export default function TypingTestPage() {
             </div>
 
             {/* Auto-Scrolling Passage Box */}
-            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sky-shadow space-y-4">
+            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sky-shadow space-y-4 print:hidden">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
                 <span className="text-xs font-extrabold text-[var(--primary)]">
                   {activePassage.title}
                 </span>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setUploadError("");
+                      uploadDialogRef.current?.showModal();
+                    }}
+                    className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] px-3 py-1 text-xs font-bold text-[var(--ink)] hover:border-[var(--sky)]"
+                  >
+                    <Upload className="h-3 w-3" />
+                    Upload Text
+                  </button>
                   <button
                     type="button"
                     onClick={handleDownloadCurrentPassage}
@@ -887,23 +1272,72 @@ export default function TypingTestPage() {
                 }
                 className="w-full font-hindi rounded-xl border border-[var(--border)] bg-[var(--bg)] p-4 text-base text-[var(--ink)] focus:border-[var(--sky)] focus:outline-none"
               />
+
+              {!finished && (
+                <div className="flex items-center justify-end pt-1">
+                  <button
+                    type="button"
+                    onClick={() => submitDialogRef.current?.showModal()}
+                    className="inline-flex items-center gap-2 rounded-xl bg-[var(--success)] hover:bg-[#047857] px-5 py-2.5 text-sm font-extrabold text-white shadow-xs transition-colors"
+                  >
+                    <CheckCircle2 className="h-4 w-4" />
+                    Submit Exam
+                  </button>
+                </div>
+              )}
             </div>
 
-            {/* Exam Result Report + Side-by-Side Mistake Diff */}
+            {/* Official-Style Typing Test Evaluation Report (JR Typing Style) */}
             {finished && (
-              <div className="rounded-2xl border-2 border-[var(--sky)] bg-[var(--surface)] p-6 space-y-5 sky-shadow">
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-4">
-                  <div className="flex items-center gap-2.5">
-                    <Award className="h-6 w-6 text-[var(--primary)]" />
-                    <h2 className="text-xl font-extrabold text-[var(--ink)]">
-                      Exam Result Report
-                    </h2>
+              <section
+                aria-label="Typing Test Result Evaluation Sheet"
+                className="print-report-sheet rounded-2xl border-2 border-[var(--sky)] bg-[var(--surface)] p-5 sm:p-7 space-y-6 sky-shadow"
+              >
+                {/* Report Header */}
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-[var(--border)] pb-4">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--surface-soft)] text-[var(--primary)] print:border print:border-slate-300">
+                      <Award className="h-6 w-6" />
+                    </div>
+                    <div>
+                      <p className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--primary)]">
+                        Inspire Current Study · Official Evaluation
+                      </p>
+                      <h2 className="text-lg sm:text-xl font-extrabold text-[var(--ink)]">
+                        Typing Test Result Evaluation Sheet
+                      </h2>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2 print:hidden">
+                    <button
+                      type="button"
+                      onClick={handleShareReport}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--bg)] hover:border-[var(--sky)] px-4 py-2 text-xs font-bold text-[var(--ink)]"
+                    >
+                      {shareCopied ? (
+                        <>
+                          <Check className="h-3.5 w-3.5 text-[var(--success)]" />
+                          Copied for WhatsApp!
+                        </>
+                      ) : (
+                        <>
+                          <Share2 className="h-3.5 w-3.5" />
+                          Share Report
+                        </>
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => window.print()}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--bg)] hover:border-[var(--sky)] px-4 py-2 text-xs font-bold text-[var(--ink)]"
+                    >
+                      <Printer className="h-3.5 w-3.5" />
+                      Print / Save PDF
+                    </button>
                     <button
                       type="button"
                       onClick={() => startPassage(activePassage)}
-                      className="rounded-full bg-[var(--primary)] px-4 py-2 text-xs font-bold text-white btn-primary-tactile"
+                      className="rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] px-4 py-2 text-xs font-bold text-white btn-primary-tactile"
                     >
                       Retake Test
                     </button>
@@ -917,54 +1351,238 @@ export default function TypingTestPage() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-6 gap-3 text-center">
-                  <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3">
-                    <p className="text-[10px] font-bold uppercase text-[var(--muted)]">
-                      Gross WPM
-                    </p>
-                    <p className="text-xl font-extrabold tabular-nums">
-                      {metrics.grossWpm}
-                    </p>
+                {/* Candidate & Test Metadata Table */}
+                <div className="overflow-x-auto">
+                  <table className="w-full border-collapse border border-[var(--border)] text-xs sm:text-sm">
+                    <tbody>
+                      <tr className="border-b border-[var(--border)]">
+                        <th className="w-1/4 bg-[var(--surface-soft)] px-3 py-2 text-left font-bold text-[var(--muted)] border-r border-[var(--border)]">
+                          Candidate Name
+                        </th>
+                        <td className="w-1/4 px-3 py-2 font-extrabold text-[var(--ink)] border-r border-[var(--border)]">
+                          {candidateName}
+                        </td>
+                        <th className="w-1/4 bg-[var(--surface-soft)] px-3 py-2 text-left font-bold text-[var(--muted)] border-r border-[var(--border)]">
+                          Date &amp; Time
+                        </th>
+                        <td className="w-1/4 px-3 py-2 font-semibold tabular-nums text-[var(--ink)]">
+                          {(completedAt ?? new Date()).toLocaleString()}
+                        </td>
+                      </tr>
+                      <tr className="border-b border-[var(--border)]">
+                        <th className="bg-[var(--surface-soft)] px-3 py-2 text-left font-bold text-[var(--muted)] border-r border-[var(--border)]">
+                          Test / Exercise
+                        </th>
+                        <td className="px-3 py-2 font-hindi font-bold text-[var(--ink)] border-r border-[var(--border)]">
+                          {activePassage.title}
+                        </td>
+                        <th className="bg-[var(--surface-soft)] px-3 py-2 text-left font-bold text-[var(--muted)] border-r border-[var(--border)]">
+                          Language
+                        </th>
+                        <td className="px-3 py-2 font-semibold text-[var(--ink)]">
+                          {activePassage.language === "hi"
+                            ? "Hindi (हिंदी)"
+                            : "English"}
+                        </td>
+                      </tr>
+                      <tr>
+                        <th className="bg-[var(--surface-soft)] px-3 py-2 text-left font-bold text-[var(--muted)] border-r border-[var(--border)]">
+                          Test Duration
+                        </th>
+                        <td className="px-3 py-2 font-semibold tabular-nums text-[var(--ink)] border-r border-[var(--border)]">
+                          {durationSec === 0
+                            ? "Practice Mode"
+                            : `${Math.round(durationSec / 60)} Min`}
+                        </td>
+                        <th className="bg-[var(--surface-soft)] px-3 py-2 text-left font-bold text-[var(--muted)] border-r border-[var(--border)]">
+                          Actual Time Taken
+                        </th>
+                        <td className="px-3 py-2 font-extrabold tabular-nums text-[var(--primary)]">
+                          {String(Math.floor(elapsedSec / 60)).padStart(2, "0")}:
+                          {String(elapsedSec % 60).padStart(2, "0")} ({elapsedSec}s)
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Method 1 & Method 2 Tables */}
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                  {/* Method #1: 1 Word = 5 Key Strokes */}
+                  <div className="rounded-xl border border-[var(--border)] overflow-hidden">
+                    <div className="bg-[var(--sky)] px-4 py-2.5 text-white">
+                      <h3 className="text-xs sm:text-sm font-extrabold">
+                        Method #1: 1 Word = 5 Key Strokes
+                      </h3>
+                      <p className="text-[11px] text-white/90">
+                        SSC / CRPF / BSF / SSB / Central Govt Rule
+                      </p>
+                    </div>
+                    <table className="w-full border-collapse text-xs sm:text-sm">
+                      <tbody className="divide-y divide-[var(--border)]">
+                        <tr>
+                          <th className="px-3.5 py-2 text-left font-semibold text-[var(--muted)] bg-[var(--bg)]">
+                            Gross Strokes
+                          </th>
+                          <td className="px-3.5 py-2 text-right font-extrabold tabular-nums">
+                            {metrics.totalKeystrokes}
+                          </td>
+                        </tr>
+                        <tr>
+                          <th className="px-3.5 py-2 text-left font-semibold text-[var(--muted)] bg-[var(--bg)]">
+                            Net Strokes
+                          </th>
+                          <td className="px-3.5 py-2 text-right font-extrabold tabular-nums text-[var(--primary)]">
+                            {metrics.netStrokes}
+                          </td>
+                        </tr>
+                        <tr>
+                          <th className="px-3.5 py-2 text-left font-semibold text-[var(--muted)] bg-[var(--bg)]">
+                            Gross Speed (WPM)
+                          </th>
+                          <td className="px-3.5 py-2 text-right font-extrabold tabular-nums">
+                            {metrics.grossWpm} WPM
+                          </td>
+                        </tr>
+                        <tr>
+                          <th className="px-3.5 py-2 text-left font-semibold text-[var(--muted)] bg-[var(--bg)]">
+                            Net Speed (WPM)
+                          </th>
+                          <td className="px-3.5 py-2 text-right font-extrabold tabular-nums text-[var(--primary)]">
+                            {metrics.netWpm} WPM
+                          </td>
+                        </tr>
+                        <tr>
+                          <th className="px-3.5 py-2 text-left font-semibold text-[var(--muted)] bg-[var(--bg)]">
+                            Net Speed (DPH)
+                          </th>
+                          <td className="px-3.5 py-2 text-right font-bold tabular-nums">
+                            {metrics.netDph} DPH
+                          </td>
+                        </tr>
+                        <tr>
+                          <th className="px-3.5 py-2 text-left font-semibold text-[var(--muted)] bg-[var(--bg)]">
+                            Errors (Full / Half)
+                          </th>
+                          <td className="px-3.5 py-2 text-right font-bold tabular-nums text-[var(--danger)]">
+                            {metrics.effectiveErrors} ({metrics.fullMistakes}F,{" "}
+                            {metrics.halfMistakes}H)
+                          </td>
+                        </tr>
+                        <tr>
+                          <th className="px-3.5 py-2 text-left font-semibold text-[var(--muted)] bg-[var(--bg)]">
+                            Error Hits (Penalty Strokes)
+                          </th>
+                          <td className="px-3.5 py-2 text-right font-bold tabular-nums text-[var(--amber)]">
+                            {metrics.errorHits}
+                          </td>
+                        </tr>
+                        <tr>
+                          <th className="px-3.5 py-2 text-left font-semibold text-[var(--muted)] bg-[var(--bg)]">
+                            Accuracy (%)
+                          </th>
+                          <td className="px-3.5 py-2 text-right font-extrabold tabular-nums text-[var(--success)]">
+                            {metrics.method1AccuracyPct}%
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
                   </div>
-                  <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3">
-                    <p className="text-[10px] font-bold uppercase text-[var(--muted)]">
-                      Net WPM
-                    </p>
-                    <p className="text-xl font-extrabold tabular-nums text-[var(--primary)]">
-                      {metrics.netWpm}
-                    </p>
-                  </div>
-                  <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3">
-                    <p className="text-[10px] font-bold uppercase text-[var(--muted)]">
-                      Accuracy
-                    </p>
-                    <p className="text-xl font-extrabold tabular-nums text-[var(--success)]">
-                      {metrics.accuracyPct}%
-                    </p>
-                  </div>
-                  <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3">
-                    <p className="text-[10px] font-bold uppercase text-[var(--muted)]">
-                      Keystrokes
-                    </p>
-                    <p className="text-xl font-extrabold tabular-nums">
-                      {metrics.totalKeystrokes}
-                    </p>
-                  </div>
-                  <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3">
-                    <p className="text-[10px] font-bold uppercase text-[var(--muted)]">
-                      Full Mistakes
-                    </p>
-                    <p className="text-xl font-extrabold tabular-nums text-[var(--danger)]">
-                      {metrics.fullMistakes}
-                    </p>
-                  </div>
-                  <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3">
-                    <p className="text-[10px] font-bold uppercase text-[var(--muted)]">
-                      Half Mistakes
-                    </p>
-                    <p className="text-xl font-extrabold tabular-nums text-[var(--amber)]">
-                      {metrics.halfMistakes}
-                    </p>
+
+                  {/* Method #2: Space-Separated Words */}
+                  <div className="rounded-xl border border-[var(--border)] overflow-hidden">
+                    <div className="bg-[#0A69A6] px-4 py-2.5 text-white">
+                      <h3 className="text-xs sm:text-sm font-extrabold">
+                        Method #2: Space-Separated Words
+                      </h3>
+                      <p className="text-[11px] text-white/90">
+                        State Govt / RPSC / Clerical Rule
+                      </p>
+                    </div>
+                    <table className="w-full border-collapse text-xs sm:text-sm">
+                      <tbody className="divide-y divide-[var(--border)]">
+                        <tr>
+                          <th className="px-3.5 py-2 text-left font-semibold text-[var(--muted)] bg-[var(--bg)]">
+                            Gross Speed (WPM)
+                          </th>
+                          <td className="px-3.5 py-2 text-right font-extrabold tabular-nums">
+                            {metrics.wordGrossWpm} WPM
+                          </td>
+                        </tr>
+                        <tr>
+                          <th className="px-3.5 py-2 text-left font-semibold text-[var(--muted)] bg-[var(--bg)]">
+                            Net Speed (WPM)
+                          </th>
+                          <td className="px-3.5 py-2 text-right font-extrabold tabular-nums text-[var(--primary)]">
+                            {metrics.wordNetWpm} WPM
+                          </td>
+                        </tr>
+                        <tr>
+                          <th className="px-3.5 py-2 text-left font-semibold text-[var(--muted)] bg-[var(--bg)]">
+                            Total Typed Words
+                          </th>
+                          <td className="px-3.5 py-2 text-right font-extrabold tabular-nums">
+                            {metrics.totalTypedWords}
+                          </td>
+                        </tr>
+                        <tr>
+                          <th className="px-3.5 py-2 text-left font-semibold text-[var(--muted)] bg-[var(--bg)]">
+                            Right Typed Words
+                          </th>
+                          <td className="px-3.5 py-2 text-right font-extrabold tabular-nums text-[var(--success)]">
+                            {metrics.rightTypedWords}
+                          </td>
+                        </tr>
+                        <tr>
+                          <th className="px-3.5 py-2 text-left font-semibold text-[var(--muted)] bg-[var(--bg)]">
+                            Mistakes
+                          </th>
+                          <td className="px-3.5 py-2 text-right font-bold tabular-nums text-[var(--danger)]">
+                            {metrics.effectiveErrors} ({metrics.wordErrorPct}%)
+                          </td>
+                        </tr>
+                        <tr>
+                          <th className="px-3.5 py-2 text-left font-semibold text-[var(--muted)] bg-[var(--bg)]">
+                            Accuracy (%)
+                          </th>
+                          <td className="px-3.5 py-2 text-right font-extrabold tabular-nums text-[var(--success)]">
+                            {metrics.wordAccuracyPct}%
+                          </td>
+                        </tr>
+                        <tr>
+                          <th className="px-3.5 py-2 text-left font-semibold text-[var(--muted)] bg-[var(--bg)]">
+                            Result Status
+                          </th>
+                          <td className="px-3.5 py-2 text-right font-extrabold">
+                            {metrics.isCustomPassage ? (
+                              <span className="inline-flex rounded-full bg-[var(--surface-soft)] px-2.5 py-0.5 text-xs text-[var(--primary)]">
+                                PRACTICE
+                              </span>
+                            ) : metrics.passedExam ? (
+                              <span className="inline-flex rounded-full bg-[var(--success-bg)] px-2.5 py-0.5 text-xs text-[var(--success)]">
+                                PASS
+                              </span>
+                            ) : (
+                              <span className="inline-flex rounded-full bg-[var(--danger-bg)] px-2.5 py-0.5 text-xs text-[var(--danger)]">
+                                FAIL
+                              </span>
+                            )}
+                          </td>
+                        </tr>
+                        <tr>
+                          <th className="px-3.5 py-2 text-left font-semibold text-[var(--muted)] bg-[var(--bg)]">
+                            Remarks
+                          </th>
+                          <td className="px-3.5 py-2 text-right text-xs font-semibold text-[var(--ink)]">
+                            {metrics.isCustomPassage
+                              ? "Custom passage practice completed."
+                              : metrics.passedExam
+                                ? `Qualified (Target ${metrics.passWpm} WPM, Max ${metrics.maxErrorPct}% error).`
+                                : `Target ${metrics.passWpm} WPM & ≤${metrics.maxErrorPct}% error required.`}
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
                   </div>
                 </div>
 
@@ -1011,37 +1629,284 @@ export default function TypingTestPage() {
                   </div>
                 )}
 
-                {/* Side-by-Side Mistake Diff View */}
-                {metrics.wordDiffs.some((d) => d.status !== "correct") && (
-                  <div>
-                    <h3 className="text-xs font-extrabold uppercase tracking-wider text-[var(--muted)] mb-2">
-                      Mistake Comparison (Expected vs. Typed)
+                {/* Typed Passage Error Analysis */}
+                <div className="space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-xs font-extrabold uppercase tracking-wider text-[var(--muted)]">
+                      Typed Passage Error Analysis
                     </h3>
-                    <div className="max-h-48 overflow-y-auto rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3 flex flex-wrap gap-2 text-xs font-hindi">
-                      {metrics.wordDiffs
-                        .filter((d) => d.status !== "correct")
-                        .map((d, i) => (
-                          <span
-                            key={i}
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--danger)]/40 bg-[var(--danger-bg)] px-2.5 py-1"
-                          >
-                            <span className="font-bold text-[var(--success)]">
-                              {d.expected}
-                            </span>
-                            <span className="text-[var(--muted)]">→</span>
-                            <span className="font-bold text-[var(--danger)] line-through">
-                              {d.actual || "(skipped)"}
-                            </span>
-                          </span>
-                        ))}
+                    <div className="flex flex-wrap items-center gap-3 text-[11px] font-semibold text-[var(--muted)]">
+                      <span>Normal = Correct</span>
+                      <span>
+                        <span className="font-bold text-[var(--danger)]">
+                          WrongWord
+                        </span>{" "}
+                        <span className="font-bold text-[var(--success)]">
+                          {"{RightWord}"}
+                        </span>{" "}
+                        = Full Mistake
+                      </span>
+                      <span>
+                        <span className="font-bold text-[var(--amber)]">
+                          HalfWord
+                        </span>{" "}
+                        <span className="font-bold text-[var(--success)]">
+                          {"{RightWord}"}
+                        </span>{" "}
+                        = Half Mistake
+                      </span>
                     </div>
                   </div>
-                )}
-              </div>
+
+                  <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)] p-4 font-hindi text-sm sm:text-base leading-[2]">
+                    {metrics.wordDiffs.length === 0 ? (
+                      <span className="text-[var(--muted)] text-xs">
+                        No words were typed during this session.
+                      </span>
+                    ) : (
+                      metrics.wordDiffs.map((d, i) => {
+                        if (d.status === "correct") {
+                          return (
+                            <React.Fragment key={i}>{d.actual} </React.Fragment>
+                          );
+                        }
+                        return (
+                          <React.Fragment key={i}>
+                            <span
+                              className={`inline-flex items-baseline gap-1 rounded px-1 ${
+                                d.status === "half"
+                                  ? "bg-[var(--amber-bg)]"
+                                  : "bg-[var(--danger-bg)]"
+                              }`}
+                            >
+                              <span
+                                className={`font-bold ${
+                                  d.status === "half"
+                                    ? "text-[var(--amber)]"
+                                    : "text-[var(--danger)]"
+                                }`}
+                              >
+                                {d.actual || "[skipped]"}
+                              </span>
+                              <span className="font-bold text-[var(--success)]">
+                                {`{${d.expected}}`}
+                              </span>
+                            </span>{" "}
+                          </React.Fragment>
+                        );
+                      })
+                    )}
+                  </div>
+                </div>
+              </section>
             )}
           </div>
         )}
       </main>
+
+      {/* Early Submit Confirmation Modal */}
+      <dialog
+        ref={submitDialogRef}
+        closedby="any"
+        aria-labelledby="submit-exam-title"
+        className="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 text-[var(--ink)] sky-shadow"
+      >
+        <div className="flex items-start justify-between gap-3">
+          <h2
+            id="submit-exam-title"
+            className="text-lg font-extrabold text-[var(--ink)]"
+          >
+            Submit Exam Early?
+          </h2>
+          <button
+            type="button"
+            onClick={() => submitDialogRef.current?.close()}
+            aria-label="Close confirmation"
+            className="rounded-full p-1 text-[var(--muted)] hover:bg-[var(--surface-soft)]"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+        <p className="mt-2 text-xs sm:text-sm text-[var(--muted)] leading-relaxed">
+          {typed.trim().length === 0
+            ? "You have not typed any text yet. Submitting now will end the test immediately."
+            : `You have typed ${metrics.totalTypedWords} words in ${String(
+                Math.floor(elapsedSec / 60)
+              ).padStart(2, "0")}:${String(elapsedSec % 60).padStart(
+                2,
+                "0"
+              )}. Submitting will stop the timer and generate your Evaluation Sheet.`}
+        </p>
+        <div className="mt-5 flex items-center justify-end gap-2.5">
+          <button
+            type="button"
+            autoFocus
+            onClick={() => submitDialogRef.current?.close()}
+            className="rounded-full border border-[var(--border)] px-4 py-2 text-xs font-bold text-[var(--ink)] hover:border-[var(--sky)]"
+          >
+            Continue Typing
+          </button>
+          <button
+            type="button"
+            onClick={handleConfirmEarlySubmit}
+            className="rounded-full bg-[var(--success)] hover:bg-[#047857] px-5 py-2 text-xs font-extrabold text-white"
+          >
+            Yes, Submit Exam
+          </button>
+        </div>
+      </dialog>
+
+      {/* Custom Paragraph / Upload Text Modal */}
+      <dialog
+        ref={uploadDialogRef}
+        closedby="any"
+        aria-labelledby="upload-text-title"
+        className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 text-[var(--ink)] sky-shadow"
+      >
+        <div className="flex items-start justify-between gap-3 border-b border-[var(--border)] pb-3">
+          <div>
+            <h2
+              id="upload-text-title"
+              className="text-lg font-extrabold text-[var(--ink)]"
+            >
+              Upload or Paste Custom Text
+            </h2>
+            <p className="text-xs text-[var(--muted)]">
+              Load your own Hindi or English paragraph for typing practice.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => uploadDialogRef.current?.close()}
+            aria-label="Close upload dialog"
+            className="rounded-full p-1 text-[var(--muted)] hover:bg-[var(--surface-soft)]"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <form onSubmit={handleStartCustomPractice} className="mt-4 space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label
+                htmlFor="custom-title"
+                className="block text-xs font-bold text-[var(--muted)] mb-1"
+              >
+                Passage Title (Optional)
+              </label>
+              <input
+                id="custom-title"
+                type="text"
+                value={customTitle}
+                onChange={(e) => setCustomTitle(e.target.value)}
+                placeholder="e.g. CRPF Practice Set"
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs sm:text-sm text-[var(--ink)] focus:border-[var(--sky)] focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="custom-lang"
+                className="block text-xs font-bold text-[var(--muted)] mb-1"
+              >
+                Language
+              </label>
+              <select
+                id="custom-lang"
+                value={customLang}
+                onChange={(e) => setCustomLang(e.target.value as "en" | "hi")}
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs sm:text-sm font-semibold text-[var(--ink)] focus:border-[var(--sky)] focus:outline-none"
+              >
+                <option value="en">English</option>
+                <option value="hi">Hindi (हिंदी)</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label
+              htmlFor="custom-txt-file"
+              className="block text-xs font-bold text-[var(--muted)] mb-1"
+            >
+              Upload .txt File (Max 100 KB)
+            </label>
+            <input
+              id="custom-txt-file"
+              type="file"
+              accept=".txt,text/plain"
+              onChange={handleCustomFileChange}
+              className="block w-full text-xs text-[var(--muted)] file:mr-3 file:rounded-full file:border file:border-[var(--border)] file:bg-[var(--surface-soft)] file:px-3.5 file:py-1.5 file:text-xs file:font-bold file:text-[var(--primary)] hover:file:border-[var(--sky)]"
+            />
+          </div>
+
+          <div>
+            <div className="flex items-center justify-between mb-1">
+              <label
+                htmlFor="custom-textarea"
+                className="text-xs font-bold text-[var(--muted)]"
+              >
+                Or Paste Custom Paragraph
+              </label>
+              <span className="text-[11px] font-semibold tabular-nums text-[var(--muted)]">
+                {customText.trim()
+                  ? customText.trim().split(/\s+/).length
+                  : 0}{" "}
+                words
+              </span>
+            </div>
+            <textarea
+              id="custom-textarea"
+              rows={5}
+              autoFocus
+              value={customText}
+              onChange={(e) => {
+                const v = e.target.value;
+                setCustomText(v);
+                if (/[\u0900-\u097F]/.test(v)) {
+                  setCustomLang("hi");
+                }
+              }}
+              onBlur={() => {
+                if (customText.trim()) {
+                  setCustomText((prev) => normalizeDocxText(prev));
+                }
+              }}
+              placeholder="Paste Hindi or English paragraph here (supports copy-paste from Word .docx)..."
+              className="w-full font-hindi rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3 text-sm text-[var(--ink)] focus:border-[var(--sky)] focus:outline-none"
+            />
+          </div>
+
+          {uploadError && (
+            <p className="rounded-lg bg-[var(--danger-bg)] px-3 py-2 text-xs font-bold text-[var(--danger)]">
+              {uploadError}
+            </p>
+          )}
+
+          <div className="flex items-center justify-end gap-2.5 pt-2">
+            <button
+              type="button"
+              onClick={() => uploadDialogRef.current?.close()}
+              className="rounded-full border border-[var(--border)] px-4 py-2 text-xs font-bold text-[var(--ink)]"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] px-5 py-2 text-xs font-extrabold text-white btn-primary-tactile"
+            >
+              Start Practice →
+            </button>
+          </div>
+        </form>
+      </dialog>
     </div>
+  );
+}
+
+export default function TypingTestPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-[var(--bg)]" />}>
+      <TypingTestContent />
+    </Suspense>
   );
 }

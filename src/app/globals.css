@@ -251,3 +251,26 @@ body::-webkit-scrollbar {
     animation: none;
   }
 }
+
+/* Clean Print / Save PDF styling for Official Typing Evaluation Sheet */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #111827 !important;
+    padding-bottom: 0 !important;
+  }
+
+  .print-report-sheet {
+    border: 1.5px solid #1e293b !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+    color: #111827 !important;
+    break-inside: avoid-page;
+  }
+}

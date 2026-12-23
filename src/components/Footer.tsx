@@ -17,7 +17,7 @@ interface FooterProps {
 
 export function Footer({ lang, settings }: FooterProps) {
   return (
-    <footer className="mt-auto">
+    <footer className="mt-auto print:hidden">
       <div
         className="h-1 w-full bg-gradient-to-r from-[#8FD3F8] via-[#0B7FC7] to-[#8FD3F8]"
         aria-hidden="true"
@@ -52,8 +52,8 @@ export function Footer({ lang, settings }: FooterProps) {
               </a>
             </div>
 
-            {/* Quick & Policy Links */}
-            <div className="grid grid-cols-2 gap-8 text-xs font-semibold text-white/95">
+            {/* Quick, Exam & Policy Links */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-8 text-xs font-semibold text-white/95">
               <nav aria-label="Study sections" className="flex flex-col gap-2">
                 <span className="text-[11px] font-extrabold uppercase tracking-wider text-white/75">
                   Study
@@ -78,7 +78,7 @@ export function Footer({ lang, settings }: FooterProps) {
                 </Link>
               </nav>
 
-              <nav aria-label="Legal & info" className="flex flex-col gap-2">
+              <nav aria-label="Platform & policies" className="flex flex-col gap-2">
                 <span className="text-[11px] font-extrabold uppercase tracking-wider text-white/75">
                   Platform
                 </span>
@@ -99,6 +99,57 @@ export function Footer({ lang, settings }: FooterProps) {
                 </Link>
                 <Link href="/disclaimer" className="hover:underline">
                   Disclaimer
+                </Link>
+              </nav>
+
+              <nav aria-label="Exams preparation" className="flex flex-col gap-2">
+                <span className="text-[11px] font-extrabold uppercase tracking-wider text-white/75">
+                  Exams Preparation
+                </span>
+                <Link href="/exams?tag=Bank" className="hover:underline">
+                  Banking &amp; Insurance
+                </Link>
+                <Link href="/exams?tag=SSC" className="hover:underline">
+                  SSC
+                </Link>
+                <Link href="/exams?tag=Railways" className="hover:underline">
+                  Railways
+                </Link>
+                <Link href="/exams?tag=Teaching" className="hover:underline">
+                  Teaching
+                </Link>
+                <Link
+                  href="/typing-test?category=CAPF%20%2F%20BSF%20HCM"
+                  className="hover:underline"
+                >
+                  Defence
+                </Link>
+                <Link href="/exams?tag=Engineering" className="hover:underline">
+                  Engineering
+                </Link>
+                <Link href="/current-affairs" className="hover:underline">
+                  UPSC
+                </Link>
+              </nav>
+
+              <nav aria-label="Government exams" className="flex flex-col gap-2">
+                <span className="text-[11px] font-extrabold uppercase tracking-wider text-white/75">
+                  Govt Exams
+                </span>
+                <Link href="/exams?tag=Bank" className="hover:underline">
+                  Bank Exams
+                </Link>
+                <Link
+                  href="/typing-test?category=SSC%20CGL%2FCHSL"
+                  className="hover:underline"
+                >
+                  SSC Exams
+                </Link>
+                <Link
+                  href="/typing-test?category=Railway%20NTPC"
+                  className="hover:underline"
+                >
+                  Railway Exams
                 </Link>
               </nav>
             </div>

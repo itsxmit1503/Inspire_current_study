@@ -34,6 +34,7 @@ import {
   TickerItemData,
 } from "@/data/mockContent";
 import { TYPING_EXAM_CATEGORIES, TypingExamCategory } from "@/data/typingData";
+import { normalizeDocxText } from "@/lib/validators";
 
 type AdminTab =
   | "overview"
@@ -3173,12 +3174,20 @@ export function AdminDashboard() {
                     />
                     <textarea
                       required
-                      rows={3}
-                      placeholder="Paste full typing passage text..."
+                      rows={5}
+                      placeholder="Paste full typing passage text (supports multi-paragraph Hindi/English copy-paste from Word .docx)..."
                       value={pasText}
                       onChange={(e) => setPasText(e.target.value)}
-                      className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs"
+                      onBlur={() => {
+                        if (pasText.trim()) {
+                          setPasText((prev) => normalizeDocxText(prev));
+                        }
+                      }}
+                      className="w-full font-hindi rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs leading-relaxed"
                     />
+                    <p className="text-[11px] text-[var(--muted)]">
+                      Supports direct copy-paste from Word (.docx) in Hindi &amp; English; smart quotes and extra formatting are cleaned automatically.
+                    </p>
                     <label className="flex items-center gap-2 text-xs font-bold">
                       <input
                         type="checkbox"

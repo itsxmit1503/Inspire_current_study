@@ -1,6 +1,9 @@
 export type TypingExamCategory =
   | "SSC CGL/CHSL"
   | "Railway NTPC"
+  | "CAPF / BSF HCM"
+  | "CRPF HCM"
+  | "SSB HCM"
   | "MP Police / UP Police"
   | "MP ASI (ESB)"
   | "CPCT"
@@ -10,12 +13,96 @@ export type TypingExamCategory =
 export const TYPING_EXAM_CATEGORIES: TypingExamCategory[] = [
   "SSC CGL/CHSL",
   "Railway NTPC",
+  "CAPF / BSF HCM",
+  "CRPF HCM",
+  "SSB HCM",
   "MP Police / UP Police",
   "MP ASI (ESB)",
   "CPCT",
   "High Court",
   "State Exams",
 ];
+
+export interface TypingCategoryRule {
+  passWpm: number;
+  maxErrorPct: number;
+  durationMin: number;
+  pdfUrl?: string;
+  ruleNote: string;
+}
+
+export const TYPING_CATEGORY_RULES: Record<TypingExamCategory, TypingCategoryRule> = {
+  "SSC CGL/CHSL": {
+    passWpm: 35,
+    maxErrorPct: 7,
+    durationMin: 15,
+    pdfUrl: "/ebooks/eb-hindi-english-typing",
+    ruleNote: "1 Word = 5 Key Strokes · 2000 Key Depressions in 15 Min",
+  },
+  "Railway NTPC": {
+    passWpm: 30,
+    maxErrorPct: 5,
+    durationMin: 10,
+    pdfUrl: "/ebooks/eb-hindi-english-typing",
+    ruleNote: "1 Word = 5 Key Strokes · 30 WPM (En) / 25 WPM (Hi) · No Backspace",
+  },
+  "CAPF / BSF HCM": {
+    passWpm: 35,
+    maxErrorPct: 5,
+    durationMin: 10,
+    pdfUrl: "/ebooks/eb-hindi-english-typing",
+    ruleNote: "1 Word = 5 Key Strokes · 35 WPM (En) / 30 WPM (Hi) · Max 5% Mistakes",
+  },
+  "CRPF HCM": {
+    passWpm: 35,
+    maxErrorPct: 5,
+    durationMin: 10,
+    pdfUrl: "/ebooks/eb-hindi-english-typing",
+    ruleNote: "1 Word = 5 Key Strokes · 35 WPM (En) / 30 WPM (Hi) · 5% Error Exemption",
+  },
+  "SSB HCM": {
+    passWpm: 35,
+    maxErrorPct: 5,
+    durationMin: 10,
+    pdfUrl: "/ebooks/eb-hindi-english-typing",
+    ruleNote: "1 Word = 5 Key Strokes · 35 WPM (En) / 30 WPM (Hi) · 10 Min Skill Test",
+  },
+  "MP Police / UP Police": {
+    passWpm: 30,
+    maxErrorPct: 5,
+    durationMin: 15,
+    pdfUrl: "/ebooks/eb-hindi-english-typing",
+    ruleNote: "1 Word = 5 Key Strokes · 30 WPM (En) / 25 WPM (Hi)",
+  },
+  "MP ASI (ESB)": {
+    passWpm: 30,
+    maxErrorPct: 10,
+    durationMin: 30,
+    pdfUrl: "/ebooks/eb-hindi-english-typing",
+    ruleNote: "2 Paragraphs · 30 Min Each · Min 30/100 Qualifying Marks",
+  },
+  CPCT: {
+    passWpm: 30,
+    maxErrorPct: 5,
+    durationMin: 15,
+    pdfUrl: "/ebooks/eb-hindi-english-typing",
+    ruleNote: "1 Word = 5 Key Strokes · 30 WPM (En) / 20 WPM (Hi)",
+  },
+  "High Court": {
+    passWpm: 40,
+    maxErrorPct: 5,
+    durationMin: 10,
+    pdfUrl: "/ebooks/eb-hindi-english-typing",
+    ruleNote: "1 Word = 5 Key Strokes · 40 WPM Judicial Drafting Standard",
+  },
+  "State Exams": {
+    passWpm: 30,
+    maxErrorPct: 5,
+    durationMin: 10,
+    pdfUrl: "/ebooks/eb-hindi-english-typing",
+    ruleNote: "1 Word = 5 Key Strokes · State Clerical / RPSC Pattern",
+  },
+};
 
 export interface TypingPassage {
   id: string;
@@ -201,5 +288,59 @@ export const TYPING_PASSAGES: TypingPassage[] = [
     targetWpm: 30,
     isFreeDemo: false,
     text: "डिजिटल इंडिया अभियान के अंतर्गत ग्रामीण और शहरी क्षेत्रों में ऑनलाइन सेवाएं तेजी से उपलब्ध कराई जा रही हैं। ई-गवर्नेंस प्रणाली से पारदर्शिता बढ़ी है और नागरिकों को प्रमाण पत्र तथा छात्रवृत्ति जैसी सुविधाएं सरलता से प्राप्त हो रही हैं।",
+  },
+  {
+    id: "tp-capf-bsf-en-1",
+    category: "CAPF / BSF HCM",
+    language: "en",
+    title: "BSF / CAPF HCM — Border Security & Service Discipline (Free Demo)",
+    targetWpm: 35,
+    isFreeDemo: true,
+    text: "The Border Security Force serves as the first line of defence along India's international borders, maintaining round-the-clock vigilance across deserts, mountains, and riverine terrains. Head Constable Ministerial personnel handle official correspondence, personnel records, pay bills, and operational returns with strict accuracy and confidentiality. Timely dispatch of administrative orders and error-free documentation are essential pillars of efficient unit management.",
+  },
+  {
+    id: "tp-capf-bsf-hi-1",
+    category: "CAPF / BSF HCM",
+    language: "hi",
+    title: "BSF / CAPF HCM — सीमा सुरक्षा एवं कार्यालयीन प्रशासन",
+    targetWpm: 30,
+    isFreeDemo: false,
+    text: "केंद्रीय सशस्त्र पुलिस बल और सीमा सुरक्षा बल में हेड कांस्टेबल मिनिस्ट्रियल का पद प्रशासनिक कार्यों की रीढ़ माना जाता है। बटालियन मुख्यालयों में सेवा पुस्तिका संधारण, अवकाश स्वीकृति, वेतन पत्रक तथा गोपनीय पत्राचार का कार्य निर्धारित समय सीमा में पूर्ण करना होता है। शुद्ध गति और न्यूनतम त्रुटि इस कौशल परीक्षा में सफलता की कुंजी है।",
+  },
+  {
+    id: "tp-crpf-hcm-en-1",
+    category: "CRPF HCM",
+    language: "en",
+    title: "CRPF HCM — Internal Security & Ministerial Duties (Free Demo)",
+    targetWpm: 35,
+    isFreeDemo: true,
+    text: "The Central Reserve Police Force plays a vital role in maintaining internal security, assisting state administrations during elections, and conducting disaster relief operations across the country. Ministerial staff in CRPF units ensure seamless coordination of logistics, service records, and official circulars between field battalions and sector headquarters. Consistent practice with high accuracy ensures qualification in the ten-minute skill test.",
+  },
+  {
+    id: "tp-crpf-hcm-hi-1",
+    category: "CRPF HCM",
+    language: "hi",
+    title: "CRPF HCM — आंतरिक सुरक्षा एवं लिपिकीय दक्षता",
+    targetWpm: 30,
+    isFreeDemo: false,
+    text: "केंद्रीय रिजर्व पुलिस बल देश का सबसे बड़ा केंद्रीय सशस्त्र पुलिस बल है, जो आंतरिक सुरक्षा और कानून व्यवस्था बनाए रखने में महत्वपूर्ण भूमिका निभाता है। लिपिकीय संवर्ग के कार्मिकों को परिपत्रों का अनुवाद, दैनिक रिपोर्ट तैयार करना तथा डिजिटल अभिलेख अद्यतन रखने जैसे उत्तरदायित्व निभाने होते हैं। परीक्षा में पांच प्रतिशत तक त्रुटि की छूट के साथ निर्धारित गति प्राप्त करना अनिवार्य है।",
+  },
+  {
+    id: "tp-ssb-hcm-en-1",
+    category: "SSB HCM",
+    language: "en",
+    title: "SSB HCM — Border Guarding & Civic Action Administration (Free Demo)",
+    targetWpm: 35,
+    isFreeDemo: true,
+    text: "Sashastra Seema Bal guards the open international borders with Nepal and Bhutan while fostering goodwill through civic action programmes in remote border villages. Head Constable Ministerial officials manage establishment registers, recruitment documentation, and financial ledgers at frontier headquarters. Precision in punctuation, spacing, and capitalization is critical during the official typing evaluation.",
+  },
+  {
+    id: "tp-ssb-hcm-hi-1",
+    category: "SSB HCM",
+    language: "hi",
+    title: "SSB HCM — सशस्त्र सीमा बल एवं प्रशासनिक अभिलेख",
+    targetWpm: 30,
+    isFreeDemo: false,
+    text: "सशस्त्र सीमा बल भारत की मित्रवत सीमाओं की रक्षा के साथ सीमावर्ती क्षेत्रों में जनकल्याण और जागरूकता अभियान भी संचालित करता है। बल के कार्यालयों में पत्र व्यवहार, यात्रा भत्ता विवरण और कार्मिक पंजिकाओं का संधारण अत्यंत सावधानी से किया जाता है। नियमित अभ्यास से अभ्यर्थी दस मिनट की कौशल परीक्षा में उच्च शुद्धता के साथ उत्तीर्ण हो सकते हैं।",
   },
 ];
