@@ -14,11 +14,14 @@ import {
   FileText,
   Keyboard,
   Lock,
+  Plus,
   Printer,
   RotateCcw,
   Search,
   Share2,
+  SlidersHorizontal,
   Timer,
+  Trash2,
   Upload,
   X,
 } from "lucide-react";
@@ -29,12 +32,82 @@ import {
   TypingExamCategory,
   TypingPassage,
 } from "@/data/typingData";
-import { evaluateMpAsiTyping } from "@/lib/mpAsiTyping";
+import {
+  evaluateMpAsiTyping,
+  normalizeTypingWord,
+} from "@/lib/mpAsiTyping";
 import { normalizeDocxText } from "@/lib/validators";
 
-type SubTab = "categories" | "results" | "arena";
-type TimerOption = 60 | 300 | 600 | 900 | 1800 | 0;
+type SubTab = "categories" | "setup" | "results" | "arena";
+type TimerOption = 60 | 120 | 180 | 300 | 600 | 900 | 1800 | 0;
 type BackspaceMode = "allowed" | "disabled" | "current_word";
+type SetupLangMode = "en" | "hi-unicode" | "hi-krutidev";
+type ExamRulePresetId = "most" | "ssc" | "raj_hc" | "rpsc" | "cpct_mpasi";
+
+const SETUP_DURATIONS: { label: string; seconds: TimerOption }[] = [
+  { label: "2 Min", seconds: 120 },
+  { label: "3 Min", seconds: 180 },
+  { label: "5 Min", seconds: 300 },
+  { label: "10 Min", seconds: 600 },
+  { label: "15 Min", seconds: 900 },
+  { label: "30 Min", seconds: 1800 },
+];
+
+const EXAM_RULE_PRESETS: {
+  id: ExamRulePresetId;
+  label: string;
+  backspace: BackspaceMode;
+  mpAsi: boolean;
+  backspaceText: string;
+  errorMethod: string;
+  skippedRule: string;
+}[] = [
+  {
+    id: "most",
+    label: "Most Exams",
+    backspace: "allowed",
+    mpAsi: false,
+    backspaceText: "Allowed (Full editing permitted)",
+    errorMethod: "1 Word = 5 Key Strokes + Space-separated word accuracy",
+    skippedRule: "Skipped or omitted words are counted as Full Mistakes (1.0)",
+  },
+  {
+    id: "ssc",
+    label: "SSC / Steno",
+    backspace: "allowed",
+    mpAsi: false,
+    backspaceText: "Allowed (Standard TCS / SSC interface)",
+    errorMethod: "Full + Half Mistakes (5%–7% error relaxation by category)",
+    skippedRule: "Omitted/extra words count as Full Mistakes; spacing/case as Half",
+  },
+  {
+    id: "raj_hc",
+    label: "Raj. High Court LDC",
+    backspace: "disabled",
+    mpAsi: false,
+    backspaceText: "Disabled (No Backspace / Delete during test)",
+    errorMethod: "Strict keystroke & word accuracy evaluation",
+    skippedRule: "Skipped words cannot be revisited and count as Full Mistakes",
+  },
+  {
+    id: "rpsc",
+    label: "RPSC / IA",
+    backspace: "current_word",
+    mpAsi: false,
+    backspaceText: "Current Word Only (Locked once Space is pressed)",
+    errorMethod: "Space-separated word speed & accuracy",
+    skippedRule: "Words skipped after pressing space are locked as mistakes",
+  },
+  {
+    id: "cpct_mpasi",
+    label: "CPCT / MP ASI",
+    backspace: "allowed",
+    mpAsi: true,
+    backspaceText: "Allowed (Official ESB / CPCT skill test mode)",
+    errorMethod: "Official Formula: Full (1.0) + Half (0.5 matra/spacing) mistakes",
+    skippedRule: "Omitted, transposed, or mangled words count as Full Mistakes (1.0)",
+  },
+];
 
 interface SavedResult {
   id: string;
@@ -114,12 +187,51 @@ function TypingTestContent() {
   const [uploadError, setUploadError] = useState("");
   const [shareCopied, setShareCopied] = useState(false);
 
+  // Font Size Preference (14px - 28px, default 18px)
+  const [typingFontSize, setTypingFontSize] = useState<number>(18);
+
+  // Pre-Test Setup & Preview State
+  const [setupLang, setSetupLang] = useState<SetupLangMode>("en");
+  const [setupDuration, setSetupDuration] = useState<TimerOption>(600);
+  const [setupSelectedId, setSetupSelectedId] = useState<string>(
+    TYPING_PASSAGES[0].id
+  );
+  const [setupRulePreset, setSetupRulePreset] =
+    useState<ExamRulePresetId>("most");
+
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const passageContainerRef = useRef<HTMLDivElement>(null);
   const activeWordRef = useRef<HTMLSpanElement>(null);
   const submitDialogRef = useRef<HTMLDialogElement>(null);
   const uploadDialogRef = useRef<HTMLDialogElement>(null);
   const customIdRef = useRef(0);
+
+  useEffect(() => {
+    const raf = requestAnimationFrame(() => {
+      try {
+        const saved = localStorage.getItem("ics_typing_font_size");
+        if (saved) {
+          const parsed = Number(saved);
+          if (!Number.isNaN(parsed) && parsed >= 14 && parsed <= 28) {
+            setTypingFontSize(parsed);
+          }
+        }
+      } catch {
+        // Ignore storage errors
+      }
+    });
+    return () => cancelAnimationFrame(raf);
+  }, []);
+
+  const updateTypingFontSize = (next: number) => {
+    const clamped = Math.min(28, Math.max(14, next));
+    setTypingFontSize(clamped);
+    try {
+      localStorage.setItem("ics_typing_font_size", String(clamped));
+    } catch {
+      // Ignore storage errors
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -162,6 +274,38 @@ function TypingTestContent() {
 
   const hasActivePro = subscription?.status === "active";
 
+  const setupTargetLang = setupLang === "en" ? "en" : "hi";
+  const setupPassages = useMemo(
+    () => passages.filter((p) => p.language === setupTargetLang),
+    [passages, setupTargetLang]
+  );
+  const setupSelectedPassage = useMemo(
+    () =>
+      setupPassages.find((p) => p.id === setupSelectedId) ||
+      setupPassages[0] ||
+      passages[0],
+    [setupPassages, setupSelectedId, passages]
+  );
+  const setupPreviewStats = useMemo(() => {
+    const text = setupSelectedPassage?.text || "";
+    const words = text.trim() ? text.trim().split(/\s+/).filter(Boolean) : [];
+    const totalChars = Array.from(text).length;
+    const charsNoSpaces = Array.from(text.replace(/\s+/g, "")).length;
+    const avgWordLen =
+      words.length === 0 ? "0.0" : (charsNoSpaces / words.length).toFixed(1);
+    return {
+      totalChars,
+      totalWords: words.length,
+      avgWordLen,
+    };
+  }, [setupSelectedPassage]);
+  const activeRulePreset = useMemo(
+    () =>
+      EXAM_RULE_PRESETS.find((r) => r.id === setupRulePreset) ||
+      EXAM_RULE_PRESETS[0],
+    [setupRulePreset]
+  );
+
   const filteredPassages = useMemo(() => {
     const q = searchExam.trim().toLowerCase();
     return passages.filter((p) => {
@@ -177,20 +321,34 @@ function TypingTestContent() {
   }, [passages, searchExam, selectedCategory, langFilter]);
 
   const targetWords = useMemo(
-    () => activePassage.text.trim().split(/\s+/).filter(Boolean),
+    () =>
+      activePassage.text
+        .trim()
+        .split(/\s+/)
+        .map(normalizeTypingWord)
+        .filter(Boolean),
     [activePassage.text]
   );
-  const typedWords = useMemo(
-    () => typed.replace(/\r?\n/g, " ").split(" "),
-    [typed]
-  );
-  const currentWordIndex = Math.max(0, typedWords.length - 1);
+  const typedWords = useMemo(() => {
+    const trimmed = typed.trim();
+    return trimmed
+      ? trimmed.split(/\s+/).map(normalizeTypingWord).filter(Boolean)
+      : [];
+  }, [typed]);
+  const hasTrailingSpace = /\s$/.test(typed);
+  const completedWordCount = hasTrailingSpace
+    ? typedWords.length
+    : Math.max(0, typedWords.length - 1);
+  const currentWordIndex = completedWordCount;
 
   const targetChars = useMemo(
-    () => Array.from(activePassage.text),
+    () => Array.from(normalizeTypingWord(activePassage.text)),
     [activePassage.text]
   );
-  const typedChars = useMemo(() => Array.from(typed), [typed]);
+  const typedChars = useMemo(
+    () => Array.from(normalizeTypingWord(typed)),
+    [typed]
+  );
 
   useEffect(() => {
     if (!startedAt || finished) return;
@@ -219,13 +377,35 @@ function TypingTestContent() {
   }, [currentWordIndex, subTab]);
 
   const metrics = useMemo(() => {
+    // Word-aligned keystroke accuracy so an extra space or 1-char offset never shifts the rest of the passage
     let correctKeys = 0;
     let wrongKeys = 0;
-    for (let i = 0; i < typedChars.length; i++) {
-      if (typedChars[i] === targetChars[i]) {
+    const keyEvalLen = finished ? typedWords.length : completedWordCount;
+    for (let w = 0; w < keyEvalLen; w++) {
+      const expChars = Array.from(targetWords[w] ?? "");
+      const actChars = Array.from(typedWords[w] ?? "");
+      const maxLen = Math.max(expChars.length, actChars.length);
+      for (let c = 0; c < maxLen; c++) {
+        if (actChars[c] !== undefined && actChars[c] === expChars[c]) {
+          correctKeys++;
+        } else {
+          wrongKeys++;
+        }
+      }
+      if (w < keyEvalLen - 1 || hasTrailingSpace) {
         correctKeys++;
-      } else {
-        wrongKeys++;
+      }
+    }
+    // For the active word currently being typed (not yet space-terminated), count matching prefix chars
+    if (!finished && !hasTrailingSpace && typedWords.length > completedWordCount) {
+      const expActive = Array.from(targetWords[completedWordCount] ?? "");
+      const actActive = Array.from(typedWords[completedWordCount] ?? "");
+      for (let c = 0; c < actActive.length; c++) {
+        if (actActive[c] === expActive[c]) {
+          correctKeys++;
+        } else {
+          wrongKeys++;
+        }
       }
     }
 
@@ -246,9 +426,7 @@ function TypingTestContent() {
       halfMistakes = mpAsiEval.halfMistakes;
       wordDiffs = mpAsiEval.wordDiffs;
     } else {
-      const compareLen = finished
-        ? Math.max(typedWords.filter(Boolean).length, 0)
-        : Math.max(typedWords.length - 1, 0);
+      const compareLen = finished ? typedWords.length : completedWordCount;
 
       for (let i = 0; i < compareLen; i++) {
         const exp = targetWords[i] ?? "";
@@ -257,7 +435,7 @@ function TypingTestContent() {
           wordDiffs.push({ expected: exp, actual: act, status: "correct" });
         } else if (
           act.toLowerCase() === exp.toLowerCase() ||
-          Math.abs(act.length - exp.length) <= 1
+          Math.abs(Array.from(act).length - Array.from(exp).length) <= 1
         ) {
           halfMistakes++;
           wordDiffs.push({ expected: exp, actual: act, status: "half" });
@@ -271,6 +449,7 @@ function TypingTestContent() {
     const mins = Math.max(elapsedSec / 60, 1 / 60);
     const hours = Math.max(elapsedSec / 3600, 1 / 3600);
     const totalKeys = typedChars.length;
+    const evaluatedKeys = correctKeys + wrongKeys;
     const effectiveErrors = fullMistakes + halfMistakes * 0.5;
     const errorHits = Math.round(effectiveErrors * 5);
     const netStrokes = Math.max(0, totalKeys - errorHits);
@@ -283,9 +462,9 @@ function TypingTestContent() {
         ? 100
         : Math.max(0, Math.round((netStrokes / totalKeys) * 1000) / 10);
     const accuracyPct =
-      totalKeys === 0
+      evaluatedKeys === 0
         ? 100
-        : Math.max(0, Math.round((correctKeys / totalKeys) * 100));
+        : Math.max(0, Math.round((correctKeys / evaluatedKeys) * 100));
 
     // Method 2: Space-Separated Words (State Govt / RPSC Rule)
     const typedWordList = typed.trim() ? typed.trim().split(/\s+/).filter(Boolean) : [];
@@ -348,7 +527,7 @@ function TypingTestContent() {
       accuracyPct,
       wordDiffs,
     };
-  }, [typedChars, targetChars, typedWords, targetWords, elapsedSec, finished, mpAsiMode, activePassage.category, activePassage.text, activePassage.targetWpm, activePassage.id, typed]);
+  }, [typedChars, typedWords, targetWords, completedWordCount, hasTrailingSpace, elapsedSec, finished, mpAsiMode, activePassage.category, activePassage.text, activePassage.targetWpm, activePassage.id, typed]);
 
   // Save result when test completes if logged in
   const savedFlagRef = useRef(false);
@@ -485,8 +664,39 @@ function TypingTestContent() {
       isFreeDemo: true,
       text: normalized.slice(0, 15000),
     };
+    setPassages((prev) => [customPassage, ...prev]);
+    setSetupLang(customLang === "hi" ? "hi-unicode" : "en");
+    setSetupSelectedId(customPassage.id);
     uploadDialogRef.current?.close();
-    startPassage(customPassage);
+    if (subTab !== "setup") {
+      startPassage(customPassage);
+    }
+  };
+
+  const handleDeleteCustomPassage = (id: string) => {
+    setPassages((prev) => prev.filter((p) => p.id !== id));
+    if (setupSelectedId === id) {
+      const next = passages.find((p) => p.id !== id && p.language === setupTargetLang);
+      if (next) setSetupSelectedId(next.id);
+    }
+  };
+
+  const handleStartFromSetup = () => {
+    if (!setupSelectedPassage) return;
+    setDurationSec(setupDuration);
+    setBackspaceMode(activeRulePreset.backspace);
+    setMpAsiMode(activeRulePreset.mpAsi);
+    setActivePassage(setupSelectedPassage);
+    setTyped("");
+    setStartedAt(null);
+    setElapsedSec(0);
+    setFinished(false);
+    setCompletedAt(null);
+    setSubTab("arena");
+    setTimeout(() => {
+      passageContainerRef.current?.scrollTo({ top: 0 });
+      inputRef.current?.focus({ preventScroll: true });
+    }, 40);
   };
 
   const handleShareReport = async () => {
@@ -611,6 +821,19 @@ function TypingTestContent() {
               >
                 <Keyboard className="h-3.5 w-3.5" />
                 All Exam Categories
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setSubTab("setup")}
+                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold whitespace-nowrap transition-colors ${
+                  subTab === "setup"
+                    ? "bg-white text-[#0B7FC7]"
+                    : "bg-white/15 text-white hover:bg-white/25"
+                }`}
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5" />
+                Test Setup &amp; Preview
               </button>
 
               <button
@@ -949,6 +1172,310 @@ function TypingTestContent() {
           </div>
         )}
 
+        {/* TAB 1.5: MODERN PRE-TEST SETUP & LIVE PREVIEW PANEL */}
+        {subTab === "setup" && (
+          <div className="space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
+              <div>
+                <h1 className="font-hindi text-2xl sm:text-3xl font-extrabold text-[var(--ink)]">
+                  Test Setup &amp; Exercise Preview
+                </h1>
+                <p className="mt-1 text-xs sm:text-sm text-[var(--muted)]">
+                  Configure language, duration, passage, and official exam rules before starting.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSubTab("categories")}
+                className="rounded-full border border-[var(--border)] bg-[var(--surface)] px-4 py-1.5 text-xs font-bold text-[var(--ink)] hover:border-[var(--sky)] transition-colors"
+              >
+                ← Back to Categories
+              </button>
+            </div>
+
+            {/* Print-Only Passage Sheet (when clicking Print Passage in Setup) */}
+            {setupSelectedPassage && (
+              <div className="hidden print:block print-report-sheet rounded-xl border border-slate-300 bg-white p-6 space-y-4">
+                <div className="border-b border-slate-300 pb-3">
+                  <p className="text-xs font-bold uppercase text-slate-600">
+                    Inspire Current Study · Typing Practice Passage
+                  </p>
+                  <h2 className="text-lg font-extrabold text-slate-900">
+                    {setupSelectedPassage.title}
+                  </h2>
+                  <p className="text-xs text-slate-600 mt-1">
+                    {setupSelectedPassage.category} ·{" "}
+                    {setupSelectedPassage.language === "hi" ? "Hindi" : "English"} ·{" "}
+                    {setupPreviewStats.totalWords} words · {setupPreviewStats.totalChars} characters
+                  </p>
+                </div>
+                <p className="font-hindi text-base leading-relaxed text-slate-900 whitespace-pre-wrap">
+                  {setupSelectedPassage.text}
+                </p>
+              </div>
+            )}
+
+            {/* Section 1 & Section 2: Language & Duration */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 print:hidden">
+              {/* 1. Select Language */}
+              <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 sky-shadow space-y-3">
+                <h2 className="text-xs font-extrabold uppercase tracking-wider text-[var(--primary)]">
+                  1. Select Language
+                </h2>
+                <div className="flex flex-wrap gap-2">
+                  {(
+                    [
+                      { id: "en", label: "English" },
+                      { id: "hi-unicode", label: "Hindi (Unicode / Mangal)" },
+                      { id: "hi-krutidev", label: "Hindi (Kruti Dev)" },
+                    ] as const
+                  ).map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setSetupLang(item.id)}
+                      className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
+                        setupLang === item.id
+                          ? "bg-[var(--primary)] text-white"
+                          : "border border-[var(--border)] bg-[var(--bg)] text-[var(--ink)] hover:border-[var(--sky)]"
+                      }`}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+                {setupLang === "hi-krutidev" && (
+                  <p className="rounded-xl border border-[var(--border)] bg-[var(--surface-soft)] px-3 py-2 text-[11px] font-semibold text-[var(--primary)]">
+                    Kruti Dev Indicator: Enable your system Kruti Dev 010 / Remington layout (or Mangal Inscript) in your OS keyboard switcher before typing.
+                  </p>
+                )}
+              </div>
+
+              {/* 2. Select Duration */}
+              <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 sky-shadow space-y-3">
+                <h2 className="text-xs font-extrabold uppercase tracking-wider text-[var(--primary)]">
+                  2. Select Duration
+                </h2>
+                <div className="flex flex-wrap gap-2">
+                  {SETUP_DURATIONS.map((d) => (
+                    <button
+                      key={d.seconds}
+                      type="button"
+                      onClick={() => setSetupDuration(d.seconds)}
+                      className={`rounded-full px-3.5 py-1.5 text-xs font-bold tabular-nums transition-colors ${
+                        setupDuration === d.seconds
+                          ? "bg-[var(--primary)] text-white"
+                          : "border border-[var(--border)] bg-[var(--bg)] text-[var(--ink)] hover:border-[var(--sky)]"
+                      }`}
+                    >
+                      {d.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Section 3: Exercise List & Passage Preview */}
+            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 sky-shadow space-y-4 print:hidden">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
+                <h2 className="text-xs font-extrabold uppercase tracking-wider text-[var(--primary)]">
+                  3. Exercise List &amp; Passage Preview
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setUploadError("");
+                    setCustomLang(setupTargetLang);
+                    uploadDialogRef.current?.showModal();
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[var(--surface-soft)] border border-[var(--border)] hover:border-[var(--sky)] px-3.5 py-1.5 text-xs font-extrabold text-[var(--primary)] transition-colors"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Add Custom Exercise
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                {/* Left Panel: Scrollable Exercise List */}
+                <div className="lg:col-span-5 rounded-xl border border-[var(--border)] bg-[var(--bg)] overflow-hidden flex flex-col">
+                  <div className="px-3.5 py-2.5 border-b border-[var(--border)] bg-[var(--surface-soft)] flex items-center justify-between text-[11px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
+                    <span>
+                      {setupTargetLang === "hi" ? "Hindi" : "English"} Exercises (
+                      {setupPassages.length})
+                    </span>
+                    <span>Select One</span>
+                  </div>
+                  <div className="max-h-[300px] overflow-y-auto divide-y divide-[var(--border)]">
+                    {setupPassages.map((p) => {
+                      const isSelected = setupSelectedPassage?.id === p.id;
+                      const isCustom = p.id.startsWith("custom-");
+                      return (
+                        <div
+                          key={p.id}
+                          className={`flex items-center justify-between gap-2 px-3.5 py-2.5 transition-colors ${
+                            isSelected
+                              ? "bg-[var(--surface-soft)]"
+                              : "hover:bg-[var(--surface)]"
+                          }`}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => setSetupSelectedId(p.id)}
+                            className="min-w-0 flex-1 text-left"
+                          >
+                            <p className="font-hindi text-xs font-bold text-[var(--ink)] truncate">
+                              {p.title}
+                            </p>
+                            <div className="mt-1 flex items-center gap-1.5">
+                              <span className="rounded bg-[var(--surface)] border border-[var(--border)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--muted)]">
+                                {p.category}
+                              </span>
+                              <span
+                                className={`rounded px-1.5 py-0.5 text-[10px] font-extrabold ${
+                                  p.isFreeDemo
+                                    ? "bg-[var(--success-bg)] text-[var(--success)]"
+                                    : hasActivePro
+                                      ? "bg-[var(--surface-soft)] text-[var(--primary)]"
+                                      : "bg-[var(--amber-bg)] text-[var(--amber)]"
+                                }`}
+                              >
+                                {p.isFreeDemo
+                                  ? "FREE"
+                                  : hasActivePro
+                                    ? "PRO"
+                                    : "LOCKED"}
+                              </span>
+                            </div>
+                          </button>
+                          {isCustom && (
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteCustomPassage(p.id)}
+                              aria-label={`Delete ${p.title}`}
+                              className="rounded-lg p-1.5 text-[var(--danger)] hover:bg-[var(--danger-bg)] transition-colors shrink-0"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Right Panel: Read-only Passage Preview & Live Stats */}
+                <div className="lg:col-span-7 flex flex-col justify-between gap-3">
+                  <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)] p-4 h-[230px] overflow-y-auto">
+                    <p className="font-hindi text-sm sm:text-base leading-relaxed text-[var(--ink)] whitespace-pre-wrap break-words select-none">
+                      {setupSelectedPassage?.text}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface-soft)] px-3.5 py-2.5 text-xs">
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-bold tabular-nums text-[var(--ink)]">
+                      <span>
+                        Total Characters:{" "}
+                        <strong className="text-[var(--primary)]">
+                          {setupPreviewStats.totalChars}
+                        </strong>
+                      </span>
+                      <span>
+                        Total Words:{" "}
+                        <strong className="text-[var(--primary)]">
+                          {setupPreviewStats.totalWords}
+                        </strong>
+                      </span>
+                      <span>
+                        Avg. Word Length:{" "}
+                        <strong className="text-[var(--primary)]">
+                          {setupPreviewStats.avgWordLen}
+                        </strong>
+                      </span>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => window.print()}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--sky)] px-3 py-1 text-xs font-bold text-[var(--ink)] transition-colors"
+                    >
+                      <Printer className="h-3.5 w-3.5" />
+                      Print Passage
+                    </button>
+                  </div>
+
+                  <p className="text-[11px] font-semibold text-[var(--muted)]">
+                    Note: Contents repeat automatically if test duration exceeds passage length.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Section 4: Select Exam Rules & Description */}
+            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 sky-shadow space-y-4 print:hidden">
+              <h2 className="text-xs font-extrabold uppercase tracking-wider text-[var(--primary)]">
+                4. Select Exam Rules &amp; Description
+              </h2>
+
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+                <div className="lg:col-span-5 flex flex-wrap gap-2">
+                  {EXAM_RULE_PRESETS.map((preset) => (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() => setSetupRulePreset(preset.id)}
+                      className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
+                        setupRulePreset === preset.id
+                          ? "bg-[var(--primary)] text-white"
+                          : "border border-[var(--border)] bg-[var(--bg)] text-[var(--ink)] hover:border-[var(--sky)]"
+                      }`}
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="lg:col-span-7 rounded-xl border border-[var(--border)] bg-[var(--surface-soft)] p-3.5 text-xs space-y-1.5">
+                  <p className="font-extrabold text-[var(--primary)]">
+                    {activeRulePreset.label} — Official Rule Summary
+                  </p>
+                  <p className="text-[var(--ink)]">
+                    <strong>Backspace:</strong> {activeRulePreset.backspaceText}
+                  </p>
+                  <p className="text-[var(--ink)]">
+                    <strong>Error Counting:</strong> {activeRulePreset.errorMethod}
+                  </p>
+                  <p className="text-[var(--ink)]">
+                    <strong>Skipped Words:</strong> {activeRulePreset.skippedRule}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-end gap-3 border-t border-[var(--border)] pt-4">
+                {setupSelectedPassage &&
+                !setupSelectedPassage.isFreeDemo &&
+                !hasActivePro ? (
+                  <Link
+                    href="/typing-test/plans"
+                    className="inline-flex items-center gap-2 rounded-xl bg-[var(--amber)] px-6 py-2.5 text-sm font-extrabold text-white shadow-xs"
+                  >
+                    <Lock className="h-4 w-4" />
+                    Unlock Pro to Start
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleStartFromSetup}
+                    className="inline-flex items-center gap-2 rounded-xl bg-[var(--primary)] hover:bg-[var(--primary-hover)] px-6 py-2.5 text-sm font-extrabold text-white btn-primary-tactile transition-colors"
+                  >
+                    <Keyboard className="h-4 w-4" />
+                    Start Typing Test →
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* TAB 2: TEST RESULT HISTORY & ACCURACY CHART */}
         {subTab === "results" && (
           <div className="space-y-6">
@@ -1252,7 +1779,8 @@ function TypingTestContent() {
 
               <div
                 ref={passageContainerRef}
-                className="relative h-[168px] sm:h-[188px] overflow-y-auto rounded-xl border border-[var(--border)] bg-[var(--bg)] p-4 font-hindi text-base sm:text-lg leading-[1.95] select-none"
+                style={{ fontSize: `${typingFontSize}px`, lineHeight: 1.85 }}
+                className="relative h-[168px] sm:h-[188px] overflow-y-auto overflow-x-hidden break-words rounded-xl border border-[var(--border)] bg-[var(--bg)] p-4 font-hindi select-none"
               >
                 {targetWords.map((word, wIdx) => {
                   const isCurrent = wIdx === currentWordIndex;
@@ -1292,19 +1820,60 @@ function TypingTestContent() {
                 autoComplete="off"
                 autoCorrect="off"
                 autoCapitalize="off"
+                style={{ fontSize: `${typingFontSize}px`, lineHeight: 1.85 }}
                 placeholder={
                   activePassage.language === "hi"
                     ? "यहाँ टाइप करना शुरू करें..."
                     : "Start typing the passage above..."
                 }
-                className="w-full min-h-[140px] sm:min-h-[160px] resize-none font-hindi rounded-xl border border-[var(--border)] bg-[var(--bg)] p-4 text-base leading-relaxed text-[var(--ink)] placeholder:text-[var(--muted)] focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 focus:outline-none transition-colors duration-150 disabled:opacity-60"
+                className="w-full min-h-[140px] sm:min-h-[160px] resize-none font-hindi rounded-xl border border-[var(--border)] bg-[var(--bg)] p-4 text-[var(--ink)] placeholder:text-[var(--muted)] focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 focus:outline-none transition-colors duration-150 disabled:opacity-60"
               />
 
               <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                <span className="text-xs font-bold tabular-nums text-[var(--muted)]">
-                  Progress: {Math.min(metrics.totalTypedWords, targetWords.length)} /{" "}
-                  {targetWords.length} words
-                </span>
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="text-xs font-bold tabular-nums text-[var(--muted)]">
+                    Progress: {Math.min(metrics.totalTypedWords, targetWords.length)} /{" "}
+                    {targetWords.length} words
+                  </span>
+
+                  {/* Font Size Controls (A- / A+ / Reset) */}
+                  <div
+                    role="group"
+                    aria-label="Passage and input font size"
+                    className="inline-flex items-center rounded-full border border-[var(--border)] bg-[var(--bg)] p-0.5 text-xs font-bold"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => updateTypingFontSize(typingFontSize - 2)}
+                      disabled={typingFontSize <= 14}
+                      aria-label="Decrease font size"
+                      className="rounded-full px-2.5 py-1 text-[var(--ink)] hover:bg-[var(--surface-soft)] disabled:opacity-40 transition-colors"
+                    >
+                      A-
+                    </button>
+                    <span className="px-2 tabular-nums text-[11px] font-extrabold text-[var(--primary)]">
+                      {typingFontSize}px
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => updateTypingFontSize(typingFontSize + 2)}
+                      disabled={typingFontSize >= 28}
+                      aria-label="Increase font size"
+                      className="rounded-full px-2.5 py-1 text-[var(--ink)] hover:bg-[var(--surface-soft)] disabled:opacity-40 transition-colors"
+                    >
+                      A+
+                    </button>
+                    {typingFontSize !== 18 && (
+                      <button
+                        type="button"
+                        onClick={() => updateTypingFontSize(18)}
+                        className="rounded-full px-2 py-1 text-[11px] text-[var(--muted)] hover:text-[var(--ink)] transition-colors"
+                      >
+                        Reset
+                      </button>
+                    )}
+                  </div>
+                </div>
 
                 {!finished && (
                   <button

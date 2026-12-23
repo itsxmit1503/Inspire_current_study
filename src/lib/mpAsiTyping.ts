@@ -15,6 +15,14 @@
  *   errorPercent = ((fullMistakes + (halfMistakes / 2)) * 100) / totalWordsInPassage
  */
 
+export function normalizeTypingWord(word: string): string {
+  return word
+    .normalize("NFC")
+    .replace(/[\u200B\u200C\u200D\uFEFF]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 export interface MpAsiWordDiff {
   expected: string;
   actual: string;
@@ -100,14 +108,26 @@ export function evaluateMpAsiTyping(
   typedText: string,
   isFinished: boolean
 ): MpAsiEvaluation {
-  const targetWords = targetText.trim().split(/\s+/).filter(Boolean);
+  const targetWords = targetText
+    .trim()
+    .split(/\s+/)
+    .map(normalizeTypingWord)
+    .filter(Boolean);
   const rawTyped = typedText.trim();
-  const typedWords = rawTyped ? rawTyped.split(/\s+/).filter(Boolean) : [];
+  const typedWords = rawTyped
+    ? rawTyped.split(/\s+/).map(normalizeTypingWord).filter(Boolean)
+    : [];
   const totalWordsInPassage = Math.max(targetWords.length, 1);
+  const hasTrailingSpace = /\s$/.test(typedText);
 
   const compareLen = isFinished
     ? targetWords.length
-    : Math.min(targetWords.length, Math.max(typedWords.length - 1, 0));
+    : Math.min(
+        targetWords.length,
+        hasTrailingSpace
+          ? typedWords.length
+          : Math.max(typedWords.length - 1, 0)
+      );
 
   let fullMistakes = 0;
   let halfMistakes = 0;
