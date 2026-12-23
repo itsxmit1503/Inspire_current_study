@@ -115,6 +115,7 @@ function TypingTestContent() {
   const [shareCopied, setShareCopied] = useState(false);
 
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const passageContainerRef = useRef<HTMLDivElement>(null);
   const activeWordRef = useRef<HTMLSpanElement>(null);
   const submitDialogRef = useRef<HTMLDialogElement>(null);
   const uploadDialogRef = useRef<HTMLDialogElement>(null);
@@ -205,9 +206,13 @@ function TypingTestContent() {
   }, [startedAt, finished, durationSec]);
 
   useEffect(() => {
-    if (subTab === "arena" && activeWordRef.current) {
-      activeWordRef.current.scrollIntoView({
-        block: "nearest",
+    const container = passageContainerRef.current;
+    const wordEl = activeWordRef.current;
+    if (subTab === "arena" && container && wordEl) {
+      const targetTop =
+        wordEl.offsetTop - container.clientHeight / 2 + wordEl.offsetHeight / 2;
+      container.scrollTo({
+        top: Math.max(0, targetTop),
         behavior: "smooth",
       });
     }
@@ -403,7 +408,10 @@ function TypingTestContent() {
     setFinished(false);
     setCompletedAt(null);
     setSubTab("arena");
-    setTimeout(() => inputRef.current?.focus(), 40);
+    setTimeout(() => {
+      passageContainerRef.current?.scrollTo({ top: 0 });
+      inputRef.current?.focus({ preventScroll: true });
+    }, 40);
   };
 
   const handleConfirmEarlySubmit = () => {
@@ -564,10 +572,10 @@ function TypingTestContent() {
   const secsPart = String(remainingSec % 60).padStart(2, "0");
 
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--bg)] text-[var(--ink)]">
+    <div className="min-h-screen flex flex-col bg-[var(--bg)] text-[var(--ink)] overflow-x-hidden">
       {/* Main Header */}
       <header className="bg-[var(--sky)] text-white shadow-xs print:hidden">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <div className="mx-auto max-w-5xl px-3 sm:px-6 h-16 flex items-center justify-between gap-3">
           <Link
             href="/"
             className="inline-flex items-center rounded-full bg-white px-3.5 py-1 shadow-xs"
@@ -590,7 +598,7 @@ function TypingTestContent() {
 
         {/* Typing Module Sub-Nav Bar */}
         <div className="bg-[#0A69A6] border-t border-white/15">
-          <div className="mx-auto max-w-6xl px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2">
+          <div className="mx-auto max-w-5xl px-3 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
               <button
                 type="button"
@@ -638,7 +646,7 @@ function TypingTestContent() {
         </div>
       </header>
 
-      <main className="flex-1 mx-auto w-full max-w-6xl px-4 sm:px-6 py-8 space-y-6">
+      <main className="flex-1 mx-auto w-full max-w-5xl px-3 sm:px-6 py-6 sm:py-8 space-y-5">
         {/* TAB 1: ALL EXAM CATEGORIES HUB */}
         {subTab === "categories" && (
           <div className="space-y-6">
@@ -1060,53 +1068,66 @@ function TypingTestContent() {
 
         {/* TAB 3: EXAM-GRADE TYPING ARENA */}
         {subTab === "arena" && (
-          <div className="space-y-5">
-            {/* Presets & Rules Bar */}
-            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sky-shadow flex flex-col lg:flex-row lg:items-center justify-between gap-3 print:hidden">
-              <div className="flex flex-wrap items-center gap-1.5">
-                {TIMER_OPTIONS.map((opt) => (
-                  <button
-                    key={opt.label}
-                    type="button"
-                    onClick={() => {
-                      setDurationSec(opt.seconds);
-                      startPassage(activePassage);
-                    }}
-                    className={`rounded-full px-3 py-1.5 text-xs font-bold transition-colors ${
-                      durationSec === opt.seconds
-                        ? "bg-[var(--sky)] text-white"
-                        : "border border-[var(--border)] bg-[var(--bg)] text-[var(--ink)]"
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
+          <div className="space-y-4">
+            {/* Top Toolbar Card: Exam Badge + Duration Presets + Rules Toggles */}
+            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3.5 sm:p-4 sky-shadow space-y-3 print:hidden">
+              <div className="flex flex-wrap items-center justify-between gap-2.5">
+                <div className="flex items-center gap-2">
+                  <span className="inline-flex items-center rounded-full bg-[var(--surface-soft)] border border-[var(--border)] px-3 py-1 text-xs font-extrabold text-[var(--primary)]">
+                    {activePassage.category}
+                  </span>
+                  <span className="rounded-full border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 text-[11px] font-bold text-[var(--muted)]">
+                    {activePassage.language === "hi" ? "Hindi (हिंदी)" : "English"}
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {TIMER_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.label}
+                      type="button"
+                      onClick={() => {
+                        setDurationSec(opt.seconds);
+                        startPassage(activePassage);
+                      }}
+                      className={`rounded-full px-3 py-1.5 text-xs font-bold transition-colors duration-150 ${
+                        durationSec === opt.seconds
+                          ? "bg-[var(--primary)] text-white"
+                          : "border border-[var(--border)] bg-[var(--bg)] text-[var(--ink)] hover:border-[var(--sky)]"
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setMpAsiMode((p) => !p)}
-                  className={`rounded-full border px-3 py-1.5 text-xs font-bold ${
-                    metrics.isMpAsi
-                      ? "border-[var(--primary)] bg-[var(--surface-soft)] text-[var(--primary)]"
-                      : "border-[var(--border)] text-[var(--muted)]"
-                  }`}
-                >
-                  MP ASI (ESB) Rules: {metrics.isMpAsi ? "ON" : "OFF"}
-                </button>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setMpAsiMode((p) => !p)}
+                    className={`rounded-full border px-3 py-1.5 text-xs font-bold transition-colors duration-150 ${
+                      metrics.isMpAsi
+                        ? "border-[var(--primary)] bg-[var(--surface-soft)] text-[var(--primary)]"
+                        : "border-[var(--border)] bg-[var(--bg)] text-[var(--muted)] hover:border-[var(--sky)]"
+                    }`}
+                  >
+                    MP ASI (ESB) Rules: {metrics.isMpAsi ? "ON" : "OFF"}
+                  </button>
 
-                <button
-                  type="button"
-                  onClick={() => setHighlightWord((p) => !p)}
-                  className={`rounded-full border px-3 py-1.5 text-xs font-bold ${
-                    highlightWord
-                      ? "border-[var(--primary)] bg-[var(--surface-soft)] text-[var(--primary)]"
-                      : "border-[var(--border)] text-[var(--muted)]"
-                  }`}
-                >
-                  Highlight Word: {highlightWord ? "ON" : "OFF"}
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => setHighlightWord((p) => !p)}
+                    className={`rounded-full border px-3 py-1.5 text-xs font-bold transition-colors duration-150 ${
+                      highlightWord
+                        ? "border-[var(--primary)] bg-[var(--surface-soft)] text-[var(--primary)]"
+                        : "border-[var(--border)] bg-[var(--bg)] text-[var(--muted)] hover:border-[var(--sky)]"
+                    }`}
+                  >
+                    Highlight Word: {highlightWord ? "ON" : "OFF"}
+                  </button>
+                </div>
 
                 <select
                   aria-label="Backspace rule"
@@ -1114,7 +1135,7 @@ function TypingTestContent() {
                   onChange={(e) =>
                     setBackspaceMode(e.target.value as BackspaceMode)
                   }
-                  className="rounded-full border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-xs font-bold text-[var(--ink)]"
+                  className="rounded-full border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-xs font-bold text-[var(--ink)] focus:border-[var(--primary)] focus:outline-none transition-colors duration-150"
                 >
                   <option value="allowed">Backspace: Allowed</option>
                   <option value="current_word">
@@ -1125,56 +1146,57 @@ function TypingTestContent() {
               </div>
             </div>
 
-            {metrics.isMpAsi && (
-              <div className="rounded-xl border border-[var(--sky)]/50 bg-[var(--surface-soft)] px-4 py-3 text-xs text-[var(--ink)] space-y-1 print:hidden">
-                <p className="font-extrabold text-[var(--primary)]">
-                  MP ASI (ESB) Official Formula Active
-                </p>
-                <p className="text-[11px] text-[var(--muted)]">
-                  2 Paragraphs (600 words each · 30 min/para · 100 marks total / 50 per para · Min qualifying 30 marks · Optional two 1-min warm-ups).
-                  Full Mistake (1.0): omitted, extra, wrong, transposed, or mangled word.
-                  Half Mistake (0.5): spacing errors &amp; matra swaps (में↔मैं, की↔कि, ओर↔और, है↔हैं) — capped at 1.0/word.
-                </p>
+            {(metrics.isMpAsi || activePassage.language === "hi") && (
+              <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-soft)] px-4 py-2.5 text-xs text-[var(--ink)] space-y-1 print:hidden">
+                {metrics.isMpAsi && (
+                  <>
+                    <p className="font-extrabold text-[var(--primary)]">
+                      MP ASI (ESB) Official Formula Active
+                    </p>
+                    <p className="text-[11px] text-[var(--muted)]">
+                      2 Paragraphs (600 words each · 30 min/para · 100 marks total / 50 per para · Min qualifying 30 marks).
+                      Full Mistake (1.0): omitted, extra, wrong, transposed, or mangled word.
+                      Half Mistake (0.5): spacing errors &amp; matra swaps (में↔मैं, की↔कि, ओर↔और, है↔हैं) — capped at 1.0/word.
+                    </p>
+                  </>
+                )}
+                {activePassage.language === "hi" && (
+                  <p className="text-[11px] font-semibold text-[var(--primary)]">
+                    Hindi Keyboard Tip: Use your system&apos;s Hindi keyboard (Mangal / Inscript or Remington / Kruti Dev / Google Input) for Hindi mode.
+                  </p>
+                )}
               </div>
             )}
 
-            {activePassage.language === "hi" && (
-              <p className="rounded-xl border border-[var(--border)] bg-[var(--surface-soft)] px-4 py-2 text-xs font-semibold text-[var(--primary)] print:hidden">
-                Hindi Keyboard Tip: Use your system&apos;s Hindi keyboard
-                (Mangal / Inscript or Remington / Kruti Dev / Google Input) for
-                Hindi mode.
-              </p>
-            )}
-
-            {/* Live Metrics */}
+            {/* Live Metrics: 4 Equal-Height Tabular Cards */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 print:hidden">
-              <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sky-shadow">
-                <p className="text-[11px] font-bold uppercase text-[var(--muted)] flex items-center gap-1">
-                  <Timer className="h-3.5 w-3.5 text-[var(--primary)]" />
-                  {durationSec === 0 ? "Elapsed" : "Time Left"}
+              <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3.5 sm:p-4 sky-shadow flex flex-col justify-between min-h-[84px]">
+                <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--muted)] flex items-center gap-1">
+                  <Timer className="h-3.5 w-3.5 text-[var(--primary)] shrink-0" />
+                  <span>{durationSec === 0 ? "Elapsed" : "Time Left"}</span>
                 </p>
-                <p className="mt-1 text-2xl font-extrabold tabular-nums">
+                <p className="mt-1 text-2xl font-extrabold tabular-nums text-[var(--ink)]">
                   {minsPart}:{secsPart}
                 </p>
               </div>
-              <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sky-shadow">
-                <p className="text-[11px] font-bold uppercase text-[var(--muted)]">
+              <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3.5 sm:p-4 sky-shadow flex flex-col justify-between min-h-[84px]">
+                <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--muted)]">
                   Net WPM
                 </p>
                 <p className="mt-1 text-2xl font-extrabold tabular-nums text-[var(--primary)]">
                   {metrics.netWpm}
                 </p>
               </div>
-              <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sky-shadow">
-                <p className="text-[11px] font-bold uppercase text-[var(--muted)]">
+              <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3.5 sm:p-4 sky-shadow flex flex-col justify-between min-h-[84px]">
+                <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--muted)]">
                   Accuracy
                 </p>
                 <p className="mt-1 text-2xl font-extrabold tabular-nums text-[var(--success)]">
                   {metrics.accuracyPct}%
                 </p>
               </div>
-              <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sky-shadow">
-                <p className="text-[11px] font-bold uppercase text-[var(--muted)]">
+              <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3.5 sm:p-4 sky-shadow flex flex-col justify-between min-h-[84px]">
+                <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--muted)]">
                   Keystrokes (C / W)
                 </p>
                 <p className="mt-1 text-xl font-extrabold tabular-nums">
@@ -1189,20 +1211,22 @@ function TypingTestContent() {
               </div>
             </div>
 
-            {/* Auto-Scrolling Passage Box */}
-            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sky-shadow space-y-4 print:hidden">
+            {/* Unified Typing Canvas Card */}
+            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 sky-shadow space-y-4 print:hidden">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
-                <span className="text-xs font-extrabold text-[var(--primary)]">
-                  {activePassage.title}
-                </span>
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="min-w-0">
+                  <span className="block truncate text-xs sm:text-sm font-extrabold text-[var(--primary)]">
+                    {activePassage.title}
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
                   <button
                     type="button"
                     onClick={() => {
                       setUploadError("");
                       uploadDialogRef.current?.showModal();
                     }}
-                    className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] px-3 py-1 text-xs font-bold text-[var(--ink)] hover:border-[var(--sky)]"
+                    className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--bg)] px-3 py-1 text-xs font-bold text-[var(--ink)] hover:border-[var(--sky)] transition-colors duration-150"
                   >
                     <Upload className="h-3 w-3" />
                     Upload Text
@@ -1210,7 +1234,7 @@ function TypingTestContent() {
                   <button
                     type="button"
                     onClick={handleDownloadCurrentPassage}
-                    className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] px-3 py-1 text-xs font-bold text-[var(--ink)] hover:border-[var(--sky)]"
+                    className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--bg)] px-3 py-1 text-xs font-bold text-[var(--ink)] hover:border-[var(--sky)] transition-colors duration-150"
                   >
                     <FileText className="h-3 w-3" />
                     Save .txt
@@ -1218,7 +1242,7 @@ function TypingTestContent() {
                   <button
                     type="button"
                     onClick={() => startPassage(activePassage)}
-                    className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] px-3 py-1 text-xs font-bold text-[var(--ink)] hover:border-[var(--sky)]"
+                    className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--bg)] px-3 py-1 text-xs font-bold text-[var(--ink)] hover:border-[var(--sky)] transition-colors duration-150"
                   >
                     <RotateCcw className="h-3 w-3" />
                     Restart
@@ -1226,7 +1250,10 @@ function TypingTestContent() {
                 </div>
               </div>
 
-              <div className="max-h-48 overflow-y-auto rounded-xl border border-[var(--border)] bg-[var(--bg)] p-4 font-hindi text-base sm:text-lg leading-[1.9] select-none">
+              <div
+                ref={passageContainerRef}
+                className="relative h-[168px] sm:h-[188px] overflow-y-auto rounded-xl border border-[var(--border)] bg-[var(--bg)] p-4 font-hindi text-base sm:text-lg leading-[1.95] select-none"
+              >
                 {targetWords.map((word, wIdx) => {
                   const isCurrent = wIdx === currentWordIndex;
                   const typedWord = typedWords[wIdx];
@@ -1236,10 +1263,10 @@ function TypingTestContent() {
                     wordCls =
                       typedWord === word
                         ? "text-[var(--success)]"
-                        : "text-[var(--danger)] underline";
+                        : "text-[var(--danger)] underline decoration-1 underline-offset-4";
                   } else if (isCurrent && highlightWord) {
                     wordCls =
-                      "bg-[var(--surface-soft)] text-[var(--ink)] font-bold px-1 rounded";
+                      "bg-[var(--surface-soft)] text-[var(--ink)] rounded-sm shadow-[inset_0_-2px_0_var(--primary)]";
                   }
                   return (
                     <React.Fragment key={wIdx}>
@@ -1256,7 +1283,7 @@ function TypingTestContent() {
 
               <textarea
                 ref={inputRef}
-                rows={4}
+                rows={5}
                 value={typed}
                 onChange={handleChange}
                 onKeyDown={handleKeyDown}
@@ -1270,21 +1297,26 @@ function TypingTestContent() {
                     ? "यहाँ टाइप करना शुरू करें..."
                     : "Start typing the passage above..."
                 }
-                className="w-full font-hindi rounded-xl border border-[var(--border)] bg-[var(--bg)] p-4 text-base text-[var(--ink)] focus:border-[var(--sky)] focus:outline-none"
+                className="w-full min-h-[140px] sm:min-h-[160px] resize-none font-hindi rounded-xl border border-[var(--border)] bg-[var(--bg)] p-4 text-base leading-relaxed text-[var(--ink)] placeholder:text-[var(--muted)] focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 focus:outline-none transition-colors duration-150 disabled:opacity-60"
               />
 
-              {!finished && (
-                <div className="flex items-center justify-end pt-1">
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                <span className="text-xs font-bold tabular-nums text-[var(--muted)]">
+                  Progress: {Math.min(metrics.totalTypedWords, targetWords.length)} /{" "}
+                  {targetWords.length} words
+                </span>
+
+                {!finished && (
                   <button
                     type="button"
                     onClick={() => submitDialogRef.current?.showModal()}
-                    className="inline-flex items-center gap-2 rounded-xl bg-[var(--success)] hover:bg-[#047857] px-5 py-2.5 text-sm font-extrabold text-white shadow-xs transition-colors"
+                    className="inline-flex items-center gap-2 rounded-xl bg-[var(--success)] hover:bg-[#047857] px-5 py-2.5 text-sm font-extrabold text-white shadow-xs transition-colors duration-150"
                   >
                     <CheckCircle2 className="h-4 w-4" />
                     Submit Exam
                   </button>
-                </div>
-              )}
+                )}
+              </div>
             </div>
 
             {/* Official-Style Typing Test Evaluation Report (JR Typing Style) */}

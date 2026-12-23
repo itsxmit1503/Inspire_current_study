@@ -17,14 +17,7 @@ import {
   MonthlyPdfIssue,
 } from "@/data/mockContent";
 import type { AuthUser } from "@/components/LoginModal";
-
-declare global {
-  interface Window {
-    Razorpay?: new (options: Record<string, unknown>) => {
-      open: () => void;
-    };
-  }
-}
+import { loadRazorpayScript } from "@/lib/razorpayClient";
 
 interface ResourcesShelfProps {
   lang: Language;
@@ -34,21 +27,6 @@ interface ResourcesShelfProps {
   onRequireLogin: (itemLabel: string) => void;
   onUnlocked: (ebookId: string) => void;
   onNotify: (message: string, tone?: "info" | "success") => void;
-}
-
-function loadRazorpayScript(): Promise<boolean> {
-  return new Promise((resolve) => {
-    if (window.Razorpay) {
-      resolve(true);
-      return;
-    }
-    const script = document.createElement("script");
-    script.src = "https://checkout.razorpay.com/v1/checkout.js";
-    script.async = true;
-    script.onload = () => resolve(true);
-    script.onerror = () => resolve(false);
-    document.body.appendChild(script);
-  });
 }
 
 export function ResourcesShelf({
@@ -234,6 +212,12 @@ export function ResourcesShelf({
           email: user.email,
         },
         theme: { color: "#0B7FC7" },
+        modal: {
+          ondismiss: () => {
+            setBusyId(null);
+            onNotify("Payment cancelled. You can retry anytime.", "info");
+          },
+        },
         handler: async (response: {
           razorpay_order_id: string;
           razorpay_payment_id: string;
@@ -254,6 +238,13 @@ export function ResourcesShelf({
             onNotify("Payment verification failed.", "info");
           }
         },
+      });
+      rzp.on("payment.failed", (resp) => {
+        setBusyId(null);
+        onNotify(
+          resp.error?.description || "Payment failed. Please try again.",
+          "info"
+        );
       });
       rzp.open();
     } catch {

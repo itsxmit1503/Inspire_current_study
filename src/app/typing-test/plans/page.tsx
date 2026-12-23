@@ -20,14 +20,7 @@ import {
   DEFAULT_TYPING_PLANS,
   TypingPlanDTO,
 } from "@/data/typingData";
-
-declare global {
-  interface Window {
-    Razorpay?: new (options: Record<string, unknown>) => {
-      open: () => void;
-    };
-  }
-}
+import { loadRazorpayScript } from "@/lib/razorpayClient";
 
 export default function TypingPlansPage() {
   const [plans, setPlans] = useState<TypingPlanDTO[]>(
@@ -166,8 +159,16 @@ export default function TypingPlansPage() {
         return;
       }
 
-      if (data.method === "razorpay" && data.orderId && window.Razorpay) {
+      if (data.method === "razorpay" && data.orderId) {
+        const loaded = await loadRazorpayScript();
         const keyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
+        if (!loaded || !window.Razorpay || !keyId) {
+          setErrorMsg(
+            "Unable to load Razorpay Checkout right now. Please try again or use Manual UPI QR."
+          );
+          return;
+        }
+
         const rzp = new window.Razorpay({
           key: keyId,
           amount: data.amount,
@@ -176,6 +177,12 @@ export default function TypingPlansPage() {
           description: data.title,
           order_id: data.orderId,
           theme: { color: "#0B7FC7" },
+          modal: {
+            ondismiss: () => {
+              setBusy(false);
+              setErrorMsg("Payment cancelled. You can retry anytime.");
+            },
+          },
           handler: async (response: {
             razorpay_order_id: string;
             razorpay_payment_id: string;
@@ -196,6 +203,13 @@ export default function TypingPlansPage() {
               setErrorMsg("Payment verification failed.");
             }
           },
+        });
+        rzp.on("payment.failed", (resp) => {
+          setBusy(false);
+          setErrorMsg(
+            resp.error?.description ||
+              "Payment failed. Please try again or use Manual UPI QR."
+          );
         });
         rzp.open();
       }
