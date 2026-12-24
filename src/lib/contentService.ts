@@ -7,11 +7,14 @@ import { QuizModel } from "@/models/Quiz";
 import { SiteSettingsModel } from "@/models/SiteSettings";
 import { OrderModel } from "@/models/Order";
 import { VideoClassModel } from "@/models/VideoClass";
+import { TestSeriesModel } from "@/models/TestSeries";
+import { UserModel } from "@/models/User";
 import {
   COMMUNITY_POSTS,
   CURRENT_AFFAIRS,
   DAILY_QUIZ,
   DEFAULT_SITE_SETTINGS,
+  DEFAULT_TEST_SERIES,
   EBOOKS,
   EXAM_CALENDAR,
   MONTHLY_PDFS,
@@ -340,12 +343,37 @@ export async function ensureSeededIfConnected(): Promise<boolean> {
   return true;
 }
 
+async function ensureTestSeriesSeeded() {
+  const count = await TestSeriesModel.countDocuments();
+  if (count === 0) {
+    await TestSeriesModel.insertMany(
+      DEFAULT_TEST_SERIES.map((t) => ({
+        titleEn: t.titleEn,
+        titleHi: t.titleHi,
+        examCategory: t.examCategory,
+        descriptionEn: t.descriptionEn || "",
+        descriptionHi: t.descriptionHi || "",
+        testCount: t.testCount,
+        durationMinutes: t.durationMinutes,
+        isPro: t.isPro,
+        targetUrl: t.targetUrl || "/quiz",
+        sortOrder: t.sortOrder ?? 0,
+        active: t.active ?? true,
+      }))
+    );
+  }
+}
+
 export async function getPublicBootstrapData(userId?: string) {
   const connected = await ensureSeededIfConnected();
+  if (connected) {
+    await ensureTestSeriesSeeded();
+  }
 
   if (!connected) {
     return {
       dbConnected: false,
+      hasActivePro: false,
       articles: CURRENT_AFFAIRS,
       communityPosts: COMMUNITY_POSTS,
       ebooks: EBOOKS.map((b) => ({
@@ -363,6 +391,11 @@ export async function getPublicBootstrapData(userId?: string) {
       videos: VIDEO_CLASSES,
       exams: EXAM_CALENDAR,
       quiz: DAILY_QUIZ,
+      testSeries: DEFAULT_TEST_SERIES.map((t) => ({
+        ...t,
+        unlocked: !t.isPro,
+        targetUrl: t.isPro ? undefined : t.targetUrl,
+      })),
       settings: DEFAULT_SITE_SETTINGS,
     };
   }
@@ -376,6 +409,8 @@ export async function getPublicBootstrapData(userId?: string) {
     settingsDoc,
     videos,
     paidOrders,
+    testSeriesDocs,
+    userDoc,
   ] = await Promise.all([
     ArticleModel.find({ published: true }).sort({ createdAt: -1 }).lean(),
     CommunityPostModel.find({ status: "Published" })
@@ -389,7 +424,19 @@ export async function getPublicBootstrapData(userId?: string) {
     userId
       ? OrderModel.find({ userId, status: "paid" }).select("ebookId").lean()
       : Promise.resolve([]),
+    TestSeriesModel.find({ active: true })
+      .sort({ sortOrder: 1, createdAt: -1 })
+      .lean(),
+    userId
+      ? UserModel.findById(userId).select("typingSubscription").lean()
+      : Promise.resolve(null),
   ]);
+
+  const sub = userDoc?.typingSubscription;
+  const hasActivePro = Boolean(
+    sub?.status === "active" &&
+      (!sub.expiresAt || new Date(sub.expiresAt).getTime() > Date.now())
+  );
 
   const unlockedSet = new Set(
     paidOrders.map((o) => String(o.ebookId))
@@ -478,6 +525,7 @@ export async function getPublicBootstrapData(userId?: string) {
 
   return {
     dbConnected: true,
+    hasActivePro,
     articles: articles.map((a) => ({
       id: String(a._id),
       slug: a.slug,
@@ -604,6 +652,24 @@ export async function getPublicBootstrapData(userId?: string) {
       explanationHi: q.explanationHi,
       explanationEn: q.explanationEn,
     })),
+    testSeries: testSeriesDocs.map((t) => {
+      const unlocked = !t.isPro || hasActivePro;
+      return {
+        id: String(t._id),
+        titleEn: t.titleEn,
+        titleHi: t.titleHi,
+        examCategory: t.examCategory,
+        descriptionEn: t.descriptionEn || "",
+        descriptionHi: t.descriptionHi || "",
+        testCount: t.testCount,
+        durationMinutes: t.durationMinutes,
+        isPro: t.isPro,
+        unlocked,
+        targetUrl: unlocked ? t.targetUrl || "/quiz" : undefined,
+        sortOrder: t.sortOrder ?? 0,
+        active: t.active,
+      };
+    }),
     settings: settingsDoc
       ? {
           email: settingsDoc.email,

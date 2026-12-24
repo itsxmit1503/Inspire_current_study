@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import {
   BookOpen,
   CalendarDays,
+  ClipboardList,
   CreditCard,
   ExternalLink,
   FileText,
@@ -31,6 +32,8 @@ import {
   QUALIFICATION_OPTIONS,
   QualificationLevel,
   SectionVisibilityData,
+  TEST_SERIES_CATEGORIES,
+  TestSeriesItem,
   TickerItemData,
 } from "@/data/mockContent";
 import { TYPING_EXAM_CATEGORIES, TypingExamCategory } from "@/data/typingData";
@@ -47,6 +50,7 @@ type AdminTab =
   | "orders"
   | "users"
   | "quiz"
+  | "test-series"
   | "settings";
 
 const DEFAULT_INSTAGRAM_URL = "https://www.instagram.com/inspire_current_study01";
@@ -475,6 +479,36 @@ export function AdminDashboard() {
   const [qzExpEn, setQzExpEn] = useState("");
   const [qzActive, setQzActive] = useState(true);
 
+  // Test Series state
+  const [testSeriesList, setTestSeriesList] = useState<TestSeriesItem[]>([]);
+  const [editingTsId, setEditingTsId] = useState<string | null>(null);
+  const [tsTitleEn, setTsTitleEn] = useState("");
+  const [tsTitleHi, setTsTitleHi] = useState("");
+  const [tsCategory, setTsCategory] = useState<string>(TEST_SERIES_CATEGORIES[0]);
+  const [tsDescEn, setTsDescEn] = useState("");
+  const [tsDescHi, setTsDescHi] = useState("");
+  const [tsTestCount, setTsTestCount] = useState(15);
+  const [tsDuration, setTsDuration] = useState(60);
+  const [tsIsPro, setTsIsPro] = useState(false);
+  const [tsTargetUrl, setTsTargetUrl] = useState("/quiz");
+  const [tsSortOrder, setTsSortOrder] = useState(0);
+  const [tsActive, setTsActive] = useState(true);
+
+  const resetTsForm = () => {
+    setEditingTsId(null);
+    setTsTitleEn("");
+    setTsTitleHi("");
+    setTsCategory(TEST_SERIES_CATEGORIES[0]);
+    setTsDescEn("");
+    setTsDescHi("");
+    setTsTestCount(15);
+    setTsDuration(60);
+    setTsIsPro(false);
+    setTsTargetUrl("/quiz");
+    setTsSortOrder(0);
+    setTsActive(true);
+  };
+
   // Settings form
   const [setEmail, setSetEmail] = useState("Inspirecurrentstudy01@gmail.com");
   const [setTg, setSetTg] = useState("https://t.me/InspireCurrentStudy");
@@ -516,11 +550,12 @@ export function AdminDashboard() {
           setSectionVis(json.settings.sectionVisibility);
         }
       }
-      const [typRes, ordRes, usrRes, qzRes] = await Promise.all([
+      const [typRes, ordRes, usrRes, qzRes, tsRes] = await Promise.all([
         fetch("/api/admin/typing"),
         fetch("/api/admin/orders"),
         fetch("/api/admin/users"),
         fetch("/api/admin/quiz"),
+        fetch("/api/admin/test-series"),
       ]);
       if (typRes.ok) {
         const typJson = (await typRes.json()) as {
@@ -554,6 +589,12 @@ export function AdminDashboard() {
       if (qzRes.ok) {
         const qzJson = (await qzRes.json()) as { quizzes?: typeof quizzes };
         if (qzJson.quizzes) setQuizzes(qzJson.quizzes);
+      }
+      if (tsRes.ok) {
+        const tsJson = (await tsRes.json()) as {
+          testSeries?: TestSeriesItem[];
+        };
+        if (tsJson.testSeries) setTestSeriesList(tsJson.testSeries);
       }
     } catch {
       setErrMsg("Network error loading admin data.");
@@ -589,11 +630,12 @@ export function AdminDashboard() {
             setSectionVis(json.settings.sectionVisibility);
           }
         }
-        const [typRes, ordRes, usrRes, qzRes] = await Promise.all([
+        const [typRes, ordRes, usrRes, qzRes, tsRes] = await Promise.all([
           fetch("/api/admin/typing"),
           fetch("/api/admin/orders"),
           fetch("/api/admin/users"),
           fetch("/api/admin/quiz"),
+          fetch("/api/admin/test-series"),
         ]);
         if (!active) return;
         if (typRes.ok) {
@@ -628,6 +670,12 @@ export function AdminDashboard() {
         if (qzRes.ok) {
           const qzJson = (await qzRes.json()) as { quizzes?: typeof quizzes };
           if (qzJson.quizzes) setQuizzes(qzJson.quizzes);
+        }
+        if (tsRes.ok) {
+          const tsJson = (await tsRes.json()) as {
+            testSeries?: TestSeriesItem[];
+          };
+          if (tsJson.testSeries) setTestSeriesList(tsJson.testSeries);
         }
       } catch {
         if (active) setErrMsg("Network error loading admin data.");
@@ -1128,6 +1176,12 @@ export function AdminDashboard() {
           label: "Daily Quiz",
           subtitle: "Bilingual Hindi & English MCQ bank",
           icon: HelpCircle,
+        },
+        {
+          id: "test-series",
+          label: "Test Series",
+          subtitle: "Exam-wise Free & Pro mock test series",
+          icon: ClipboardList,
         },
       ],
     },
@@ -3897,6 +3951,301 @@ export function AdminDashboard() {
               </div>
             )}
 
+            {tab === "test-series" && (
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    const res = await fetch("/api/admin/test-series", {
+                      method: editingTsId ? "PATCH" : "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({
+                        ...(editingTsId ? { id: editingTsId } : {}),
+                        titleEn: tsTitleEn,
+                        titleHi: tsTitleHi,
+                        examCategory: tsCategory,
+                        descriptionEn: tsDescEn,
+                        descriptionHi: tsDescHi,
+                        testCount: tsTestCount,
+                        durationMinutes: tsDuration,
+                        isPro: tsIsPro,
+                        targetUrl: tsTargetUrl,
+                        sortOrder: tsSortOrder,
+                        active: tsActive,
+                      }),
+                    });
+                    if (res.ok) {
+                      flash(
+                        editingTsId
+                          ? "Test series updated."
+                          : "Test series added."
+                      );
+                      resetTsForm();
+                      loadData();
+                    } else {
+                      const err = (await res.json().catch(() => ({}))) as {
+                        error?: string;
+                      };
+                      flash(err.error || "Failed to save test series.", true);
+                    }
+                  }}
+                  className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3 sky-shadow"
+                >
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-base font-extrabold">
+                      {editingTsId ? "Edit Test Series" : "Add Test Series"}
+                    </h2>
+                    {editingTsId && (
+                      <button
+                        type="button"
+                        onClick={resetTsForm}
+                        className="text-xs font-bold text-[var(--muted)] hover:text-[var(--ink)]"
+                      >
+                        Cancel Edit
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-xs font-bold">Exam Category</label>
+                      <select
+                        value={tsCategory}
+                        onChange={(e) => setTsCategory(e.target.value)}
+                        className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs"
+                      >
+                        {TEST_SERIES_CATEGORIES.map((cat) => (
+                          <option key={cat} value={cat}>
+                            {cat}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="text-xs font-bold">Target Route / URL</label>
+                      <input
+                        value={tsTargetUrl}
+                        onChange={(e) => setTsTargetUrl(e.target.value)}
+                        placeholder="/quiz or /typing-test"
+                        className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-bold">Title (English)</label>
+                    <input
+                      value={tsTitleEn}
+                      onChange={(e) => setTsTitleEn(e.target.value)}
+                      required
+                      placeholder="e.g. SSC CGL & CHSL Complete Mock Series"
+                      className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-bold">Title (Hindi)</label>
+                    <input
+                      value={tsTitleHi}
+                      onChange={(e) => setTsTitleHi(e.target.value)}
+                      required
+                      placeholder="e.g. SSC CGL व CHSL संपूर्ण मॉक टेस्ट सीरीज़"
+                      className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-xs font-bold">Description (English)</label>
+                      <textarea
+                        rows={2}
+                        value={tsDescEn}
+                        onChange={(e) => setTsDescEn(e.target.value)}
+                        className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs font-bold">Description (Hindi)</label>
+                      <textarea
+                        rows={2}
+                        value={tsDescHi}
+                        onChange={(e) => setTsDescHi(e.target.value)}
+                        className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-3">
+                    <div>
+                      <label className="text-xs font-bold">No. of Tests</label>
+                      <input
+                        type="number"
+                        min={1}
+                        max={500}
+                        value={tsTestCount}
+                        onChange={(e) => setTsTestCount(Number(e.target.value))}
+                        required
+                        className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs font-bold">Duration (Min)</label>
+                      <input
+                        type="number"
+                        min={5}
+                        max={300}
+                        value={tsDuration}
+                        onChange={(e) => setTsDuration(Number(e.target.value))}
+                        required
+                        className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs font-bold">Sort Order</label>
+                      <input
+                        type="number"
+                        min={0}
+                        max={1000}
+                        value={tsSortOrder}
+                        onChange={(e) => setTsSortOrder(Number(e.target.value))}
+                        className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-4 pt-1">
+                    <label className="flex items-center gap-2 text-xs font-bold">
+                      <input
+                        type="checkbox"
+                        checked={tsIsPro}
+                        onChange={(e) => setTsIsPro(e.target.checked)}
+                      />
+                      Pro (Paid / Locked)
+                    </label>
+                    <label className="flex items-center gap-2 text-xs font-bold">
+                      <input
+                        type="checkbox"
+                        checked={tsActive}
+                        onChange={(e) => setTsActive(e.target.checked)}
+                      />
+                      Active (Visible)
+                    </label>
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="rounded-full bg-[var(--primary)] px-5 py-2 text-xs font-bold text-white btn-primary-tactile"
+                  >
+                    {editingTsId ? "Update Test Series" : "Save Test Series"}
+                  </button>
+                </form>
+
+                <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sky-shadow space-y-3">
+                  <h2 className="text-base font-extrabold">
+                    Test Series ({testSeriesList.length})
+                  </h2>
+                  <div className="space-y-2.5 max-h-[620px] overflow-y-auto pr-1">
+                    {testSeriesList.map((ts) => (
+                      <div
+                        key={ts.id}
+                        className="rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3 flex items-start justify-between gap-3"
+                      >
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="rounded-full bg-[var(--surface-soft)] px-2 py-0.5 text-[10px] font-extrabold text-[var(--primary)]">
+                              {ts.examCategory}
+                            </span>
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
+                                ts.isPro
+                                  ? "bg-[var(--amber-bg)] text-[var(--amber)]"
+                                  : "bg-[var(--success-bg)] text-[var(--success)]"
+                              }`}
+                            >
+                              {ts.isPro ? "PRO" : "FREE"}
+                            </span>
+                            {!ts.active && (
+                              <span className="rounded-full bg-[var(--danger-bg)] px-2 py-0.5 text-[10px] font-extrabold text-[var(--danger)]">
+                                HIDDEN
+                              </span>
+                            )}
+                          </div>
+                          <p className="mt-1 text-xs font-bold text-[var(--ink)]">
+                            {ts.titleEn}
+                          </p>
+                          <p className="text-[11px] text-[var(--muted)]">
+                            {ts.testCount} Tests · {ts.durationMinutes} Mins ·{" "}
+                            {ts.targetUrl || "/quiz"}
+                          </p>
+                        </div>
+
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const res = await fetch("/api/admin/test-series", {
+                                method: "PATCH",
+                                headers: { "Content-Type": "application/json" },
+                                body: JSON.stringify({
+                                  id: ts.id,
+                                  isPro: !ts.isPro,
+                                }),
+                              });
+                              if (res.ok) {
+                                flash(
+                                  `Marked "${ts.titleEn}" as ${
+                                    !ts.isPro ? "Pro" : "Free"
+                                  }.`
+                                );
+                                loadData();
+                              }
+                            }}
+                            className="px-2.5 py-1 text-[11px] font-bold rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--sky)]"
+                          >
+                            {ts.isPro ? "Make Free" : "Make Pro"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingTsId(ts.id);
+                              setTsTitleEn(ts.titleEn || "");
+                              setTsTitleHi(ts.titleHi || "");
+                              setTsCategory(ts.examCategory || TEST_SERIES_CATEGORIES[0]);
+                              setTsDescEn(ts.descriptionEn || "");
+                              setTsDescHi(ts.descriptionHi || "");
+                              setTsTestCount(ts.testCount || 10);
+                              setTsDuration(ts.durationMinutes || 60);
+                              setTsIsPro(Boolean(ts.isPro));
+                              setTsTargetUrl(ts.targetUrl || "/quiz");
+                              setTsSortOrder(ts.sortOrder ?? 0);
+                              setTsActive(ts.active ?? true);
+                            }}
+                            className="px-2.5 py-1 text-[11px] font-bold text-[var(--primary)] bg-[var(--surface-soft)] rounded-lg hover:underline"
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              await fetch(`/api/admin/test-series?id=${ts.id}`, {
+                                method: "DELETE",
+                              });
+                              if (editingTsId === ts.id) resetTsForm();
+                              loadData();
+                            }}
+                            className="p-1.5 text-[var(--danger)]"
+                            aria-label="Delete test series"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
             {tab === "settings" && (
               <form
                 onSubmit={handleSaveSettings}
@@ -4080,7 +4429,7 @@ export function AdminDashboard() {
                       >
                         <input
                           type="checkbox"
-                          checked={sectionVis[key]}
+                          checked={Boolean(sectionVis[key])}
                           onChange={(e) =>
                             setSectionVis((prev) => ({
                               ...prev,

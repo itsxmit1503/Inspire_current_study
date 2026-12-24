@@ -79,6 +79,7 @@ export interface SectionVisibilityData {
   videos: boolean;
   quiz: boolean;
   typingSpotlight: boolean;
+  testSeries?: boolean;
   exams: boolean;
 }
 
@@ -908,5 +909,135 @@ export const EXAM_CALENDAR: ExamCalendarEntry[] = [
     expectedDate: "Mar 2027 (Tentative)",
     categoryTag: "MPPSC",
     qualifications: ["Graduate"],
+  },
+];
+
+export const TEST_SERIES_CATEGORIES = [
+  "SSC",
+  "Railways",
+  "MP Police/ASI",
+  "CPCT",
+  "CAPF/BSF HCM",
+  "CRPF HCM",
+  "SSB HCM",
+  "MPPSC",
+  "UP Police",
+  "General",
+] as const;
+
+export interface TestSeriesItem {
+  id: string;
+  titleEn: string;
+  titleHi: string;
+  examCategory: string;
+  descriptionEn?: string;
+  descriptionHi?: string;
+  testCount: number;
+  durationMinutes: number;
+  isPro: boolean;
+  unlocked?: boolean;
+  targetUrl?: string;
+  sortOrder?: number;
+  active?: boolean;
+}
+
+export const DEFAULT_TEST_SERIES: TestSeriesItem[] = [
+  {
+    id: "ts-ssc-cgl",
+    titleEn: "SSC CGL & CHSL Complete Mock Series",
+    titleHi: "SSC CGL व CHSL संपूर्ण मॉक टेस्ट सीरीज़",
+    examCategory: "SSC",
+    descriptionEn: "Tier 1 & Tier 2 full-length bilingual mock tests with latest TCS pattern.",
+    descriptionHi: "नवीनतम TCS पैटर्न पर आधारित Tier 1 व Tier 2 द्विभाषी मॉक टेस्ट।",
+    testCount: 25,
+    durationMinutes: 60,
+    isPro: false,
+    targetUrl: "/quiz",
+    sortOrder: 1,
+    active: true,
+  },
+  {
+    id: "ts-railways-ntpc",
+    titleEn: "Railways NTPC & Group D CBT Series",
+    titleHi: "रेलवे NTPC व Group D CBT टेस्ट सीरीज़",
+    examCategory: "Railways",
+    descriptionEn: "GK, GS, Maths & Reasoning sectional + full CBT mock tests.",
+    descriptionHi: "GK, GS, गणित और रीजनिंग के सेक्शनल व फुल CBT मॉक टेस्ट।",
+    testCount: 20,
+    durationMinutes: 90,
+    isPro: false,
+    targetUrl: "/quiz",
+    sortOrder: 2,
+    active: true,
+  },
+  {
+    id: "ts-mp-police-asi",
+    titleEn: "MP Police Constable & ASI (LDC) Pro Series",
+    titleHi: "MP पुलिस कांस्टेबल व ASI (LDC) प्रो सीरीज़",
+    examCategory: "MP Police/ASI",
+    descriptionEn: "MP GK, Hindi, Computer & Typing skill mocks tailored for MP Police & ASI.",
+    descriptionHi: "MP GK, हिंदी, कंप्यूटर और टाइपिंग स्किल टेस्ट का संपूर्ण अभ्यास।",
+    testCount: 30,
+    durationMinutes: 120,
+    isPro: true,
+    targetUrl: "/typing-test",
+    sortOrder: 3,
+    active: true,
+  },
+  {
+    id: "ts-cpct",
+    titleEn: "CPCT Score Booster (Computer + Typing)",
+    titleHi: "CPCT स्कोर बूस्टर (कंप्यूटर + टाइपिंग)",
+    examCategory: "CPCT",
+    descriptionEn: "75-minute CPCT pattern MCQs + Hindi/English typing evaluation tests.",
+    descriptionHi: "CPCT पैटर्न के 75 मिनट MCQ व हिंदी/अंग्रेजी टाइपिंग मूल्यांकन टेस्ट।",
+    testCount: 15,
+    durationMinutes: 75,
+    isPro: false,
+    targetUrl: "/typing-test",
+    sortOrder: 4,
+    active: true,
+  },
+  {
+    id: "ts-capf-bsf-hcm",
+    titleEn: "CAPF / BSF HCM Departmental & Open Series",
+    titleHi: "CAPF / BSF HCM विभागीय व ओपन टेस्ट सीरीज़",
+    examCategory: "CAPF/BSF HCM",
+    descriptionEn: "Clerical aptitude, Hindi/English & 35/30 WPM skill test mocks.",
+    descriptionHi: "क्लैरिकल एप्टीट्यूड, हिंदी/अंग्रेजी व 35/30 WPM स्किल टेस्ट मॉक।",
+    testCount: 20,
+    durationMinutes: 100,
+    isPro: true,
+    targetUrl: "/typing-test",
+    sortOrder: 5,
+    active: true,
+  },
+  {
+    id: "ts-crpf-hcm",
+    titleEn: "CRPF HCM Full Length & Skill Test Series",
+    titleHi: "CRPF HCM फुल लेंथ व स्किल टेस्ट सीरीज़",
+    examCategory: "CRPF HCM",
+    descriptionEn: "100-question CBT mocks plus strict CRPF backspace-rule typing drills.",
+    descriptionHi: "100 प्रश्नों के CBT मॉक और सख्त बैकस्पेस नियम वाले टाइपिंग अभ्यास।",
+    testCount: 18,
+    durationMinutes: 90,
+    isPro: true,
+    targetUrl: "/typing-test",
+    sortOrder: 6,
+    active: true,
+  },
+  {
+    id: "ts-ssb-hcm",
+    titleEn: "SSB HCM Written + Typing Master Series",
+    titleHi: "SSB HCM लिखित + टाइपिंग मास्टर सीरीज़",
+    examCategory: "SSB HCM",
+    descriptionEn: "Complete SSB Head Constable Ministerial CBT & typing speed mocks.",
+    descriptionHi: "SSB हेड कांस्टेबल मिनिस्टीरियल CBT व टाइपिंग स्पीड मॉक टेस्ट।",
+    testCount: 16,
+    durationMinutes: 120,
+    isPro: true,
+    targetUrl: "/typing-test",
+    sortOrder: 7,
+    active: true,
   },
 ];

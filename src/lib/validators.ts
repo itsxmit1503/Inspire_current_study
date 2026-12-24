@@ -474,6 +474,7 @@ export const SiteSettingsInputSchema = z
         videos: z.boolean(),
         quiz: z.boolean(),
         typingSpotlight: z.boolean(),
+        testSeries: z.boolean().optional(),
         exams: z.boolean(),
       })
       .strict()
@@ -647,4 +648,24 @@ export const QuizInputSchema = z
 
 export const QuizUpdateSchema = QuizInputSchema.partial().extend({
   id: z.string().refine(isValidObjectId, "Invalid quiz ID"),
+});
+
+export const TestSeriesInputSchema = z
+  .object({
+    titleEn: z.string().trim().min(3).max(160).transform(sanitizePlainText),
+    titleHi: z.string().trim().min(3).max(160).transform(sanitizePlainText),
+    examCategory: z.string().trim().min(2).max(60).transform(sanitizePlainText),
+    descriptionEn: optionalText(400),
+    descriptionHi: optionalText(400),
+    testCount: z.coerce.number().int().min(1).max(500).default(10),
+    durationMinutes: z.coerce.number().int().min(5).max(300).default(60),
+    isPro: z.boolean().default(false),
+    targetUrl: safeUrlOrPathSchema.optional().or(z.literal("")),
+    sortOrder: z.coerce.number().int().min(0).max(1000).default(0),
+    active: z.boolean().default(true),
+  })
+  .strict();
+
+export const TestSeriesUpdateSchema = TestSeriesInputSchema.partial().extend({
+  id: z.string().refine(isValidObjectId, "Invalid test series ID"),
 });

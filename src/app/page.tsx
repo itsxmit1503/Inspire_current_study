@@ -9,6 +9,7 @@ import {
   CurrentAffairArticle,
   DAILY_QUIZ,
   DEFAULT_SITE_SETTINGS,
+  DEFAULT_TEST_SERIES,
   EBOOKS,
   EXAM_CALENDAR,
   EbookItem,
@@ -17,6 +18,7 @@ import {
   MonthlyPdfIssue,
   QuizQuestion,
   SiteSettingsData,
+  TestSeriesItem,
   VIDEO_CLASSES,
   VideoClassItem,
 } from "@/data/mockContent";
@@ -32,6 +34,7 @@ import { VideosSection } from "@/components/VideosSection";
 import { TypingSpotlight } from "@/components/TypingSpotlight";
 import { VideoModal } from "@/components/VideoModal";
 import { QuizArena } from "@/components/QuizArena";
+import { TestSeriesSection } from "@/components/TestSeriesSection";
 import { ExamCalendar } from "@/components/ExamCalendar";
 import { SubscribeBand } from "@/components/SubscribeBand";
 import { Footer } from "@/components/Footer";
@@ -112,6 +115,14 @@ export default function HomePage() {
   const [videos, setVideos] = useState<VideoClassItem[]>(VIDEO_CLASSES);
   const [quizQuestions, setQuizQuestions] =
     useState<QuizQuestion[]>(DAILY_QUIZ);
+  const [testSeries, setTestSeries] = useState<TestSeriesItem[]>(
+    DEFAULT_TEST_SERIES.map((t) => ({
+      ...t,
+      unlocked: !t.isPro,
+      targetUrl: t.isPro ? undefined : t.targetUrl,
+    }))
+  );
+  const [hasActivePro, setHasActivePro] = useState(false);
   const [settings, setSettings] = useState<SiteSettingsData>(
     DEFAULT_SITE_SETTINGS
   );
@@ -145,6 +156,8 @@ export default function HomePage() {
           videos?: VideoClassItem[];
           exams?: ExamCalendarEntry[];
           quiz?: QuizQuestion[];
+          testSeries?: TestSeriesItem[];
+          hasActivePro?: boolean;
           settings?: SiteSettingsData;
         };
         if (cData.articles?.length)
@@ -163,6 +176,10 @@ export default function HomePage() {
         if (cData.videos?.length) setVideos(cData.videos);
         if (cData.exams?.length) setExams(cData.exams);
         if (cData.quiz?.length) setQuizQuestions(cData.quiz);
+        if (cData.testSeries) setTestSeries(cData.testSeries);
+        if (typeof cData.hasActivePro === "boolean") {
+          setHasActivePro(cData.hasActivePro);
+        }
         if (cData.settings) setSettings(cData.settings);
       }
     } catch {
@@ -192,6 +209,8 @@ export default function HomePage() {
             videos?: VideoClassItem[];
             exams?: ExamCalendarEntry[];
             quiz?: QuizQuestion[];
+            testSeries?: TestSeriesItem[];
+            hasActivePro?: boolean;
             settings?: SiteSettingsData;
           };
           if (cData.articles?.length)
@@ -210,6 +229,10 @@ export default function HomePage() {
           if (cData.videos?.length) setVideos(cData.videos);
           if (cData.exams?.length) setExams(cData.exams);
           if (cData.quiz?.length) setQuizQuestions(cData.quiz);
+          if (cData.testSeries) setTestSeries(cData.testSeries);
+          if (typeof cData.hasActivePro === "boolean") {
+            setHasActivePro(cData.hasActivePro);
+          }
           if (cData.settings) setSettings(cData.settings);
         }
       } catch {
@@ -379,6 +402,14 @@ export default function HomePage() {
           )}
 
           {vis.quiz && <QuizArena lang={lang} questions={quizQuestions} />}
+
+          {vis.testSeries !== false && (
+            <TestSeriesSection
+              lang={lang}
+              items={testSeries}
+              hasActivePro={hasActivePro}
+            />
+          )}
 
           {vis.exams && <ExamCalendar lang={lang} exams={exams} />}
 

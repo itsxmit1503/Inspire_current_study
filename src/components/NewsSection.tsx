@@ -9,6 +9,8 @@ import {
   Language,
   NewsCategory,
 } from "@/data/mockContent";
+import { DateFilterBar } from "@/components/DateFilterBar";
+import { DatePreset, matchesArticleDateFilter } from "@/lib/dateUtils";
 
 interface NewsSectionProps {
   lang: Language;
@@ -37,15 +39,18 @@ export function NewsSection({
 }: NewsSectionProps) {
   const [activeCategory, setActiveCategory] = useState<NewsCategory>("All");
   const [showSavedOnly, setShowSavedOnly] = useState(false);
+  const [datePreset, setDatePreset] = useState<DatePreset>("all");
+  const [customDate, setCustomDate] = useState("");
 
   const filteredArticles = useMemo(() => {
     return articles.filter((article) => {
       const catMatch =
         activeCategory === "All" || article.category === activeCategory;
       const savedMatch = !showSavedOnly || bookmarkedIds.includes(article.id);
-      return catMatch && savedMatch;
+      const dateMatch = matchesArticleDateFilter(article, datePreset, customDate);
+      return catMatch && savedMatch && dateMatch;
     });
-  }, [articles, activeCategory, showSavedOnly, bookmarkedIds]);
+  }, [articles, activeCategory, showSavedOnly, bookmarkedIds, datePreset, customDate]);
 
   return (
     <section id="today" aria-labelledby="daily-ca-heading" className="py-12 sm:py-16">
@@ -116,22 +121,61 @@ export function NewsSection({
           })}
         </div>
 
+        {/* Date-Wise Filter Bar */}
+        <DateFilterBar
+          lang={lang}
+          datePreset={datePreset}
+          customDate={customDate}
+          onSelectPreset={(preset) => {
+            setDatePreset(preset);
+            if (preset !== "custom") setCustomDate("");
+          }}
+          onSelectCustomDate={(val) => {
+            setCustomDate(val);
+            setDatePreset(val ? "custom" : "all");
+          }}
+          onClearDate={() => {
+            setDatePreset("all");
+            setCustomDate("");
+          }}
+          className="mt-4"
+        />
+
         {/* Uniform 3-Column Grid with Smooth AnimatePresence popLayout */}
         {filteredArticles.length === 0 ? (
-          <div className="mt-8 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-8 text-center sky-shadow">
+          <div className="mt-8 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-8 text-center sky-shadow space-y-3">
             <p className="text-sm font-semibold text-[var(--ink)]">
               {showSavedOnly
-                ? "अभी कोई लेख सेव (Bookmark) नहीं किया गया है।"
-                : "इस श्रेणी में कोई लेख उपलब्ध नहीं है।"}
+                ? lang === "hi"
+                  ? "अभी कोई लेख सेव (Bookmark) नहीं किया गया है।"
+                  : "No bookmarked articles match this filter yet."
+                : datePreset !== "all"
+                  ? lang === "hi"
+                    ? "इस तिथि के लिए अभी कोई लेख प्रकाशित नहीं हुआ है — कोई अन्य तिथि चुनें या सभी तिथियाँ देखें।"
+                    : "No articles published for this date yet — try another date or view All Dates."
+                  : lang === "hi"
+                    ? "इस श्रेणी में कोई लेख उपलब्ध नहीं है।"
+                    : "No articles available in this category."}
             </p>
-            {showSavedOnly && (
+            {(showSavedOnly || datePreset !== "all" || activeCategory !== "All") && (
               <motion.button
                 type="button"
                 whileTap={{ scale: 0.96 }}
-                onClick={() => setShowSavedOnly(false)}
-                className="mt-3 rounded-full bg-[var(--primary)] px-4 py-1.5 text-xs font-bold text-white btn-primary-tactile"
+                onClick={() => {
+                  setShowSavedOnly(false);
+                  setDatePreset("all");
+                  setCustomDate("");
+                  setActiveCategory("All");
+                }}
+                className="rounded-full bg-[var(--primary)] px-4 py-1.5 text-xs font-bold text-white btn-primary-tactile"
               >
-                सभी खबरें देखें
+                {datePreset !== "all"
+                  ? lang === "hi"
+                    ? "सभी तिथियाँ देखें"
+                    : "View All Dates"
+                  : lang === "hi"
+                    ? "सभी खबरें देखें"
+                    : "Show All Articles"}
               </motion.button>
             )}
           </div>

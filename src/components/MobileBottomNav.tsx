@@ -36,6 +36,7 @@ const PUBLIC_BOTTOM_NAV_ROUTES = [
   "/current-affairs",
   "/ebooks",
   "/typing-test",
+  "/test-series",
   "/quiz",
   "/exams",
   "/dashboard",

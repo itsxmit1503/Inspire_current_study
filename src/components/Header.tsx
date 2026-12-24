@@ -43,6 +43,7 @@ const NAV_LINKS = [
   { href: "#ebooks", id: "ebooks", labelEn: "E-Books", labelHi: "ई-बुक्स" },
   { href: "#videos", id: "videos", labelEn: "Videos", labelHi: "वीडियो" },
   { href: "#quiz", id: "quiz", labelEn: "Quiz", labelHi: "क्विज़" },
+  { href: "/test-series", id: "test-series", labelEn: "Test Series", labelHi: "टेस्ट सीरीज़" },
   { href: "/typing-test", id: "typing", labelEn: "Typing Test", labelHi: "टाइपिंग टेस्ट" },
   { href: "#exams", id: "exams", labelEn: "Exam Calendar", labelHi: "परीक्षा कैलेंडर" },
   { href: "#join", id: "join", labelEn: "Join", labelHi: "जुड़ें" },

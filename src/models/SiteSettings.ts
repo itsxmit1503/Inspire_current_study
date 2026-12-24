@@ -15,6 +15,7 @@ export interface ISectionVisibility {
   videos: boolean;
   quiz: boolean;
   typingSpotlight: boolean;
+  testSeries?: boolean;
   exams: boolean;
 }
 
@@ -77,6 +78,7 @@ const SiteSettingsSchema = new Schema<ISiteSettings>(
       videos: { type: Boolean, default: true },
       quiz: { type: Boolean, default: true },
       typingSpotlight: { type: Boolean, default: true },
+      testSeries: { type: Boolean, default: true },
       exams: { type: Boolean, default: true },
     },
   },
