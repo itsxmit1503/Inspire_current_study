@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
-import { getSessionUser } from "@/lib/auth";
+import { getVerifiedSessionUser } from "@/lib/auth";
 import { getPublicBootstrapData } from "@/lib/contentService";
 
 export async function GET() {
   try {
-    const session = await getSessionUser();
+    const session = await getVerifiedSessionUser();
     const data = await getPublicBootstrapData(session?.userId);
     return NextResponse.json(data);
   } catch {

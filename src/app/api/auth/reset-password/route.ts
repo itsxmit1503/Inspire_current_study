@@ -45,6 +45,7 @@ export async function POST(req: NextRequest) {
 
     if (
       !user ||
+      user.role === "admin" ||
       !user.resetOtpHash ||
       !user.resetOtpExpiresAt ||
       user.resetOtpExpiresAt.getTime() < Date.now()

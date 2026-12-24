@@ -51,7 +51,7 @@ export async function POST(req: NextRequest) {
     }
 
     const user = await UserModel.findOne({ email: parsed.data.email });
-    if (user) {
+    if (user && user.role !== "admin") {
       const resetCode = String(crypto.randomInt(100000, 1000000));
       const resetOtpHash = await hashPassword(resetCode);
       const resetOtpExpiresAt = new Date(Date.now() + 10 * 60 * 1000);

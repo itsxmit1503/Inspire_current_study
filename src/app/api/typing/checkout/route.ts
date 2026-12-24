@@ -5,6 +5,7 @@ import { getVerifiedSessionUser } from "@/lib/auth";
 import { isValidObjectId, TypingCheckoutSchema } from "@/lib/validators";
 import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 import { TypingPlanModel } from "@/models/TypingPlan";
+import { TypingOrderModel } from "@/models/TypingOrder";
 import { CouponModel } from "@/models/Coupon";
 import { UserModel } from "@/models/User";
 
@@ -58,10 +59,30 @@ export async function POST(req: NextRequest) {
         isActive: true,
         validUntil: { $gt: new Date() },
       }).lean();
-      if (coupon) {
+      if (!coupon) {
+        return NextResponse.json(
+          { error: "Coupon code is invalid or expired." },
+          { status: 400 }
+        );
+      }
+      const scopeAllowed =
+        coupon.scope === "all" ||
+        coupon.scope === "typing" ||
+        (coupon.scope === "selected" &&
+          Array.isArray(coupon.selectedItemIds) &&
+          coupon.selectedItemIds.includes(String(plan._id)));
+      if (!scopeAllowed) {
+        return NextResponse.json(
+          { error: "This coupon is not valid for Typing Pro plans." },
+          { status: 400 }
+        );
+      }
+      if (coupon.discountType === "flat") {
+        finalPriceInr = Math.max(1, Math.round(plan.price - (coupon.flatOffInr || 0)));
+      } else {
         finalPriceInr = Math.max(
           1,
-          Math.round(plan.price * (1 - coupon.discountPercent / 100))
+          Math.round(plan.price * (1 - (coupon.discountPercent || 0) / 100))
         );
       }
     }
@@ -120,8 +141,18 @@ export async function POST(req: NextRequest) {
       notes: {
         planId: String(plan._id),
         userId: user.userId,
+        amountPaise: String(amountPaise),
         durationDays: String(plan.durationDays),
       },
+    });
+
+    await TypingOrderModel.create({
+      userId: user.userId,
+      planId: plan._id,
+      razorpayOrderId: rpOrder.id,
+      amountPaise,
+      currency: "INR",
+      status: "created",
     });
 
     return NextResponse.json({

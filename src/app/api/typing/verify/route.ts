@@ -6,6 +6,7 @@ import { getVerifiedSessionUser } from "@/lib/auth";
 import { isValidObjectId } from "@/lib/validators";
 import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 import { TypingPlanModel } from "@/models/TypingPlan";
+import { TypingOrderModel } from "@/models/TypingOrder";
 import { UserModel } from "@/models/User";
 
 const VerifyTypingRazorpaySchema = z
@@ -74,9 +75,75 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const plan = await TypingPlanModel.findById(parsed.data.planId).lean();
+    const typingOrder = await TypingOrderModel.findOne({
+      razorpayOrderId: parsed.data.razorpay_order_id,
+      userId: user.userId,
+    });
+
+    if (!typingOrder) {
+      return NextResponse.json(
+        { error: "Order not found for this account." },
+        { status: 404 }
+      );
+    }
+
+    if (String(typingOrder.planId) !== parsed.data.planId) {
+      return NextResponse.json(
+        { error: "Plan mismatch for this payment order." },
+        { status: 400 }
+      );
+    }
+
+    if (typingOrder.status === "paid") {
+      if (typingOrder.razorpayPaymentId === parsed.data.razorpay_payment_id) {
+        const currentUser = await UserModel.findById(user.userId)
+          .select("typingSubscription.expiresAt")
+          .lean();
+        return NextResponse.json({
+          ok: true,
+          idempotent: true,
+          expiresAt: currentUser?.typingSubscription?.expiresAt
+            ? currentUser.typingSubscription.expiresAt.toISOString()
+            : undefined,
+        });
+      }
+      return NextResponse.json(
+        { error: "Order already verified with another payment." },
+        { status: 409 }
+      );
+    }
+
+    const paymentUsedElsewhere = await TypingOrderModel.exists({
+      razorpayPaymentId: parsed.data.razorpay_payment_id,
+      _id: { $ne: typingOrder._id },
+    });
+    if (paymentUsedElsewhere) {
+      return NextResponse.json(
+        { error: "Payment ID has already been used." },
+        { status: 409 }
+      );
+    }
+
+    const plan = await TypingPlanModel.findById(typingOrder.planId).lean();
     if (!plan) {
       return NextResponse.json({ error: "Plan not found." }, { status: 404 });
+    }
+
+    const lockedOrder = await TypingOrderModel.findOneAndUpdate(
+      { _id: typingOrder._id, status: "created" },
+      {
+        $set: {
+          status: "paid",
+          razorpayPaymentId: parsed.data.razorpay_payment_id,
+        },
+      },
+      { new: true }
+    );
+    if (!lockedOrder) {
+      return NextResponse.json(
+        { error: "Order already processed." },
+        { status: 409 }
+      );
     }
 
     const expiresAt = new Date(

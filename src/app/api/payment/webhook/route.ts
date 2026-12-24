@@ -3,6 +3,7 @@ import crypto from "node:crypto";
 import { connectToDatabase } from "@/lib/mongodb";
 import { isValidObjectId } from "@/lib/validators";
 import { OrderModel } from "@/models/Order";
+import { TypingOrderModel } from "@/models/TypingOrder";
 import { TypingPlanModel } from "@/models/TypingPlan";
 import { UserModel } from "@/models/User";
 
@@ -115,6 +116,17 @@ export async function POST(req: NextRequest) {
         const expiresAt = new Date(
           Date.now() + plan.durationDays * 24 * 60 * 60 * 1000
         );
+        if (razorpayOrderId) {
+          await TypingOrderModel.updateOne(
+            { razorpayOrderId, status: { $ne: "paid" } },
+            {
+              $set: {
+                status: "paid",
+                ...(razorpayPaymentId ? { razorpayPaymentId } : {}),
+              },
+            }
+          );
+        }
         user.typingSubscription = {
           planTitle: plan.title,
           planId: String(plan._id),

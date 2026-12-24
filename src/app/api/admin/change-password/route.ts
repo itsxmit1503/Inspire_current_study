@@ -4,6 +4,8 @@ import { connectToDatabase } from "@/lib/mongodb";
 import {
   hashPassword,
   requireAdminSession,
+  setAdminAuthCookie,
+  signSessionToken,
   verifyPassword,
 } from "@/lib/auth";
 import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
@@ -94,7 +96,17 @@ export async function POST(req: NextRequest) {
     }
 
     user.passwordHash = await hashPassword(parsed.data.newPassword);
+    user.tokenVersion = (user.tokenVersion ?? 0) + 1;
     await user.save();
+
+    const newToken = await signSessionToken({
+      userId: String(user._id),
+      email: user.email,
+      name: user.name,
+      role: "admin",
+      tokenVersion: user.tokenVersion,
+    });
+    await setAdminAuthCookie(newToken);
 
     try {
       await sendAdminSecurityAlertEmail({
