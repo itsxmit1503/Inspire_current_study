@@ -562,20 +562,9 @@ export async function getPublicBootstrapData(userId?: string) {
           !img.includes("icon.png") &&
           !img.includes("ebook-ntpc-all-sub-gk-ics.png") &&
           !img.includes("/resources/") &&
-          !img.includes("inspiration-quote.png")
+          !img.includes("inspiration-quote.png") &&
+          !img.includes("inspiretion-quote.png")
       );
-      if (cleanImgs.length === 0) {
-        const cap = (p.captionEn + " " + p.captionHi).toLowerCase();
-        if (cat === "Inspiration") {
-          cleanImgs.push("/images/community/inspiretion-quote.png");
-        } else if (cap.includes("railway") || cap.includes("ntpc")) {
-          cleanImgs.push("/images/community/community-railway.jpg");
-        } else if (cap.includes("police")) {
-          cleanImgs.push("/images/community/community-police.jpg");
-        } else {
-          cleanImgs.push("/images/community/community-akashvani.jpg");
-        }
-      }
       return {
         id: String(p._id),
         category: cat,

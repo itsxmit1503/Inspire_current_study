@@ -155,8 +155,13 @@ export function CommunityFeed({ lang, posts, onNotify }: CommunityFeedProps) {
                 url &&
                 !url.includes("logo.png") &&
                 !url.includes("icon.png") &&
+                !url.includes("inspiretion-quote.png") &&
+                !url.includes("inspiration-quote.png") &&
+                !url.includes("/resources/") &&
                 !brokenUrls[url]
             );
+            const isInspirationQuoteCard =
+              !validImgs.length && post.category === "Inspiration";
             const currentSlide =
               validImgs.length > 0
                 ? (slideIdx[post.id] ?? 0) % validImgs.length
@@ -225,6 +230,28 @@ export function CommunityFeed({ lang, posts, onNotify }: CommunityFeedProps) {
                   </div>
                 )}
 
+                {/* Styled HTML/CSS Maroon Quote Card for Inspiration posts without a custom uploaded image */}
+                {isInspirationQuoteCard && (
+                  <div className="relative w-full bg-[#5E1117] dark:bg-[#4A0D12] px-6 py-7 flex flex-col justify-between min-h-[190px] border-b border-[var(--border)] shrink-0">
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-y-0 left-3 w-1 border-x border-[#FACC15]/75"
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-y-0 right-3 w-1 border-x border-[#FACC15]/75"
+                    />
+                    <div className="flex-1 flex items-center justify-center text-center px-3">
+                      <p className="font-hindi text-base sm:text-lg font-bold leading-relaxed text-[#FEF08A]">
+                        {lang === "hi" ? post.captionHi : post.captionEn}
+                      </p>
+                    </div>
+                    <p className="mt-3 text-center text-[10px] font-semibold tracking-wide text-[#FDE047]/80">
+                      Inspire Current Study · One Step to Success...
+                    </p>
+                  </div>
+                )}
+
                 <div className="p-5 flex-1 flex flex-col">
                   {activeImg ? (
                     <div className="border-l-[3px] border-l-[var(--primary)] pl-3">
@@ -238,6 +265,20 @@ export function CommunityFeed({ lang, posts, onNotify }: CommunityFeedProps) {
                       </div>
                       <p className="mt-2.5 font-hindi text-sm text-[var(--ink)] leading-relaxed">
                         {lang === "hi" ? post.captionHi : post.captionEn}
+                      </p>
+                    </div>
+                  ) : isInspirationQuoteCard ? (
+                    <div className="border-l-[3px] border-l-[#5E1117] dark:border-l-[#FACC15]/75 pl-3 mb-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="rounded-full bg-[var(--surface-soft)] px-2.5 py-0.5 text-[11px] font-extrabold text-[var(--primary)]">
+                          {post.category}
+                        </span>
+                        <span className="text-[11px] font-semibold text-[var(--muted)] tabular-nums">
+                          {dateLabel}
+                        </span>
+                      </div>
+                      <p className="mt-2 font-hindi text-xs text-[var(--muted)] leading-relaxed">
+                        {lang === "hi" ? post.captionEn : post.captionHi}
                       </p>
                     </div>
                   ) : (
