@@ -1,5 +1,6 @@
 import React, { Suspense } from "react";
 import type { Metadata } from "next";
+import Script from "next/script";
 import { Plus_Jakarta_Sans, Noto_Sans_Devanagari } from "next/font/google";
 import "./globals.css";
 import { MobileSlideShell } from "@/components/MobileSlideShell";
@@ -19,6 +20,7 @@ const notoDevanagari = Noto_Sans_Devanagari({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://inspirecurrentstudy.in"),
   title: "Inspire Current Study — रोज़ पढ़ो, आगे बढ़ो | Current Affairs & Exam Prep",
   description:
     "सरकारी परीक्षाओं (SSC CGL, Railway NTPC, MPPSC, MP Police) के लिए रोज़ की करेंट अफेयर्स, ई-बुक्स, वीडियो और क्विज़ - एक ही जगह।",
@@ -36,6 +38,8 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const adsenseClientId = process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID?.trim();
+
   return (
     <html
       lang="hi"
@@ -54,6 +58,14 @@ export default function RootLayout({
         <Suspense fallback={null}>
           <MobileSlideShell>{children}</MobileSlideShell>
         </Suspense>
+        {adsenseClientId && (
+          <Script
+            id="google-adsense-script"
+            src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(adsenseClientId)}`}
+            strategy="afterInteractive"
+            crossOrigin="anonymous"
+          />
+        )}
       </body>
     </html>
   );

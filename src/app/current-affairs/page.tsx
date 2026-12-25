@@ -140,6 +140,8 @@ export default function CurrentAffairsPage() {
                     <img
                       src={a.imageUrl}
                       alt={a.headlineEn}
+                      loading="lazy"
+                      decoding="async"
                       className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                     />
                   </div>

@@ -187,6 +187,8 @@ export default function EbooksLibraryPage() {
                     <img
                       src={item.coverImageUrl}
                       alt={item.titleEn}
+                      loading="lazy"
+                      decoding="async"
                       className="h-full w-full object-contain p-2"
                     />
                   ) : (

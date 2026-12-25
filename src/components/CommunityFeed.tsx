@@ -188,6 +188,8 @@ export function CommunityFeed({ lang, posts, onNotify }: CommunityFeedProps) {
                     <img
                       src={activeImg}
                       alt={lang === "hi" ? post.captionHi : post.captionEn}
+                      loading="lazy"
+                      decoding="async"
                       onError={() =>
                         setBrokenUrls((prev) => ({
                           ...prev,

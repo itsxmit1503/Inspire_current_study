@@ -1,0 +1,4 @@
+# Google AdSense ads.txt placeholder for inspirecurrentstudy.in
+# Once your AdSense account is approved, replace the line below (removing the #)
+# with your real Publisher ID from AdSense -> Sites -> ads.txt:
+# google.com, pub-0000000000000000, DIRECT, f08c47fec0942fa0

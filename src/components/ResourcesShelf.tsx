@@ -341,6 +341,8 @@ export function ResourcesShelf({
                     <img
                       src={issue.coverImageUrl}
                       alt={`${issue.monthEn} cover`}
+                      loading="lazy"
+                      decoding="async"
                       className="h-full w-full object-contain p-1.5 transition-transform duration-300 group-hover:scale-[1.02]"
                     />
                   ) : (
@@ -477,6 +479,8 @@ export function ResourcesShelf({
                       <img
                         src={book.coverImageUrl}
                         alt={book.titleEn}
+                        loading="lazy"
+                        decoding="async"
                         className="h-full w-full object-contain p-1.5 transition-transform duration-300 group-hover:scale-[1.02]"
                       />
                     ) : (

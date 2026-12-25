@@ -66,6 +66,8 @@ export function VideosSection({
                     <img
                       src={video.thumbnailUrl}
                       alt={video.titleEn}
+                      loading="lazy"
+                      decoding="async"
                       onError={() =>
                         setBrokenThumbs((prev) => ({
                           ...prev,
