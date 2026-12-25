@@ -66,6 +66,8 @@ export function VideosSection({
                     <img
                       src={video.thumbnailUrl}
                       alt={video.titleEn}
+                      width={640}
+                      height={360}
                       loading="lazy"
                       decoding="async"
                       onError={() =>

@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { motion } from "framer-motion";
 import {
   ChevronLeft,
   ChevronRight,
@@ -176,11 +175,9 @@ export function CommunityFeed({ lang, posts, onNotify }: CommunityFeedProps) {
             );
 
             return (
-              <motion.article
+              <article
                 key={post.id}
-                whileHover={{ y: -2 }}
-                transition={{ duration: 0.2 }}
-                className={`group h-full rounded-2xl border overflow-hidden sky-shadow sky-shadow-hover hover:border-[var(--sky)] transition-all flex flex-col ${
+                className={`group h-full rounded-2xl border overflow-hidden sky-shadow sky-shadow-hover hover:border-[var(--sky)] hover:-translate-y-0.5 transition-all flex flex-col justify-between ${
                   activeImg
                     ? "border-slate-200/80 dark:border-[var(--border)] bg-[var(--surface)]"
                     : "border-[#D9ECF8] dark:border-[#232b38] border-t-[3px] border-t-[#0f6ea8] dark:border-t-[#1d84c4] bg-[#f8fafc] dark:bg-[#18202c]"
@@ -193,6 +190,8 @@ export function CommunityFeed({ lang, posts, onNotify }: CommunityFeedProps) {
                     <img
                       src={activeImg}
                       alt={lang === "hi" ? post.captionHi : post.captionEn}
+                      width={640}
+                      height={360}
                       loading="lazy"
                       decoding="async"
                       onError={() =>
@@ -232,7 +231,7 @@ export function CommunityFeed({ lang, posts, onNotify }: CommunityFeedProps) {
 
                 {/* Styled HTML/CSS Maroon Quote Card for Inspiration posts without a custom uploaded image */}
                 {isInspirationQuoteCard && (
-                  <div className="relative w-full bg-[#5E1117] dark:bg-[#4A0D12] px-6 py-7 flex flex-col justify-between min-h-[190px] border-b border-[var(--border)] shrink-0">
+                  <div className="relative w-full bg-[#5E1117] dark:bg-[#4A0D12] px-6 py-7 flex flex-col justify-between flex-1 min-h-[210px] border-b border-[var(--border)]">
                     <div
                       aria-hidden="true"
                       className="pointer-events-none absolute inset-y-0 left-3 w-1 border-x border-[#FACC15]/75"
@@ -252,7 +251,11 @@ export function CommunityFeed({ lang, posts, onNotify }: CommunityFeedProps) {
                   </div>
                 )}
 
-                <div className="p-5 flex-1 flex flex-col">
+                <div
+                  className={`p-5 flex flex-col justify-between ${
+                    isInspirationQuoteCard ? "shrink-0 gap-3" : "flex-1 gap-4"
+                  }`}
+                >
                   {activeImg ? (
                     <div className="border-l-[3px] border-l-[var(--primary)] pl-3">
                       <div className="flex items-center justify-between gap-2">
@@ -268,18 +271,13 @@ export function CommunityFeed({ lang, posts, onNotify }: CommunityFeedProps) {
                       </p>
                     </div>
                   ) : isInspirationQuoteCard ? (
-                    <div className="border-l-[3px] border-l-[#5E1117] dark:border-l-[#FACC15]/75 pl-3 mb-3">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="rounded-full bg-[var(--surface-soft)] px-2.5 py-0.5 text-[11px] font-extrabold text-[var(--primary)]">
-                          {post.category}
-                        </span>
-                        <span className="text-[11px] font-semibold text-[var(--muted)] tabular-nums">
-                          {dateLabel}
-                        </span>
-                      </div>
-                      <p className="mt-2 font-hindi text-xs text-[var(--muted)] leading-relaxed">
-                        {lang === "hi" ? post.captionEn : post.captionHi}
-                      </p>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="rounded-full bg-[var(--surface-soft)] px-2.5 py-0.5 text-[11px] font-extrabold text-[var(--primary)]">
+                        {post.category}
+                      </span>
+                      <span className="text-[11px] font-semibold text-[var(--muted)] tabular-nums">
+                        {dateLabel}
+                      </span>
                     </div>
                   ) : (
                     <>
@@ -291,14 +289,14 @@ export function CommunityFeed({ lang, posts, onNotify }: CommunityFeedProps) {
                           {dateLabel}
                         </span>
                       </div>
-                      <div className="flex-1 flex flex-col justify-center items-center text-center px-4 py-8">
+                      <div className="flex-1 flex flex-col justify-center items-center text-center px-4 py-6">
                         <span
                           aria-hidden="true"
                           className="text-4xl leading-none font-serif text-[#0f6ea8] dark:text-[#1d84c4] mb-2 select-none"
                         >
                           &ldquo;
                         </span>
-                        <p className="font-hindi text-lg leading-relaxed font-medium text-slate-900 dark:text-slate-100">
+                        <p className="font-hindi text-base sm:text-lg leading-relaxed font-medium text-slate-900 dark:text-slate-100">
                           {lang === "hi" ? post.captionHi : post.captionEn}
                         </p>
                       </div>
@@ -306,12 +304,11 @@ export function CommunityFeed({ lang, posts, onNotify }: CommunityFeedProps) {
                   )}
 
                   <div className="mt-auto pt-3 border-t border-[var(--border)] flex items-center justify-between">
-                    <motion.button
+                    <button
                       type="button"
-                      whileTap={{ scale: 0.92 }}
                       onClick={() => handleReact(post)}
                       aria-pressed={hasReacted}
-                      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold transition-colors ${
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold transition-all active:scale-95 ${
                         hasReacted
                           ? "border-[var(--primary)] bg-[var(--surface-soft)] text-[var(--primary)]"
                           : "border-[var(--border)] bg-[var(--bg)] text-[var(--ink)] hover:border-[var(--sky)] hover:text-[var(--primary)]"
@@ -323,7 +320,7 @@ export function CommunityFeed({ lang, posts, onNotify }: CommunityFeedProps) {
                         fill={hasReacted ? "currentColor" : "none"}
                       />
                       <span className="tabular-nums">{count}</span>
-                    </motion.button>
+                    </button>
 
                     <button
                       type="button"
@@ -335,7 +332,7 @@ export function CommunityFeed({ lang, posts, onNotify }: CommunityFeedProps) {
                     </button>
                   </div>
                 </div>
-              </motion.article>
+              </article>
             );
           })}
         </div>
