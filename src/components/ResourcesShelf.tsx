@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import {
@@ -348,10 +349,11 @@ export function ResourcesShelf({
                   ) : (
                     <div className="h-full w-full flex flex-col items-center justify-center p-4 text-center bg-gradient-to-br from-[#E6F4FE] via-[#F7FBFF] to-[#FFFFFF] dark:from-[#0C2134] dark:to-[#081523]">
                       <div className="inline-flex items-center gap-1.5 rounded-full bg-white dark:bg-[#0F2940] px-2.5 py-1 border border-[var(--border)] shadow-sm">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
+                        <Image
                           src="/images/logo.png"
                           alt="Inspire Current Study"
+                          width={32}
+                          height={32}
                           className="h-4 w-4 rounded-full object-contain"
                         />
                         <span className="text-[10px] font-extrabold text-[var(--primary)]">
@@ -486,10 +488,11 @@ export function ResourcesShelf({
                     ) : (
                       <div className="h-full w-full flex flex-col items-center justify-center p-4 text-center bg-gradient-to-br from-[#E6F4FE] via-[#F7FBFF] to-[#FFFFFF] dark:from-[#0C2134] dark:to-[#081523]">
                         <div className="inline-flex items-center gap-1.5 rounded-full bg-white dark:bg-[#0F2940] px-2.5 py-1 border border-[var(--border)] shadow-sm">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
+                          <Image
                             src="/images/logo.png"
                             alt="Inspire Current Study"
+                            width={32}
+                            height={32}
                             className="h-4 w-4 rounded-full object-contain"
                           />
                           <span className="text-[10px] font-extrabold text-[var(--primary)]">

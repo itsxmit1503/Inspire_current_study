@@ -1,4 +1,4 @@
-import React, { Suspense } from "react";
+import React from "react";
 import type { Metadata } from "next";
 import Script from "next/script";
 import { Plus_Jakarta_Sans, Noto_Sans_Devanagari } from "next/font/google";
@@ -57,9 +57,7 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-screen flex flex-col antialiased selection:bg-[#BCE6FB] selection:text-[#0F2940]">
-        <Suspense fallback={null}>
-          <MobileSlideShell>{children}</MobileSlideShell>
-        </Suspense>
+        <MobileSlideShell>{children}</MobileSlideShell>
         {adsenseClientId && (
           <Script
             id="google-adsense-script"

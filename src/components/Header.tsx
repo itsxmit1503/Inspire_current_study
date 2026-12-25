@@ -1,14 +1,8 @@
 "use client";
 
-import React, { useEffect, useState, useSyncExternalStore } from "react";
+import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
-import {
-  AnimatePresence,
-  motion,
-  useScroll,
-  useSpring,
-} from "framer-motion";
 import {
   Clock,
   LogIn,
@@ -104,13 +98,7 @@ export function Header({
   const [activeSection, setActiveSection] = useState<string>("today");
   const [activeExamTag, setActiveExamTag] = useState<string | null>(null);
   const [liveTimeStr, setLiveTimeStr] = useState<string>("");
-
-  const { scrollYProgress } = useScroll();
-  const smoothProgress = useSpring(scrollYProgress, {
-    stiffness: 280,
-    damping: 32,
-    restDelta: 0.001,
-  });
+  const progressBarRef = useRef<HTMLDivElement>(null);
 
   const theme = useSyncExternalStore(
     subscribeTheme,
@@ -127,10 +115,27 @@ export function Header({
   }, []);
 
   useEffect(() => {
-    const onScroll = () => setIsScrolled(window.scrollY > 40);
-    onScroll();
+    let rafId = 0;
+    const updateScroll = () => {
+      rafId = 0;
+      const y = window.scrollY;
+      setIsScrolled(y > 40);
+      if (progressBarRef.current) {
+        const max =
+          document.documentElement.scrollHeight - window.innerHeight;
+        const pct = max > 0 ? Math.min(1, Math.max(0, y / max)) : 0;
+        progressBarRef.current.style.transform = `scaleX(${pct})`;
+      }
+    };
+    const onScroll = () => {
+      if (!rafId) rafId = window.requestAnimationFrame(updateScroll);
+    };
+    updateScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
   }, []);
 
   useEffect(() => {
@@ -231,7 +236,6 @@ export function Header({
                 width={72}
                 height={72}
                 priority
-                unoptimized
                 className="h-full w-full object-contain"
               />
             </span>
@@ -251,12 +255,11 @@ export function Header({
           {/* Right: Language Toggle, Login, Theme Toggle, Mobile Menu */}
           <div className="md:justify-self-end flex items-center gap-1.5 sm:gap-2 shrink-0">
             {/* हिं | EN Language Toggle */}
-            <motion.button
+            <button
               type="button"
-              whileTap={{ scale: 0.94 }}
               onClick={onToggleLang}
               aria-label="Toggle language between Hindi and English"
-              className="inline-flex items-center rounded-full border border-[var(--border)] bg-[var(--surface-soft)] px-2.5 py-1.5 text-xs font-extrabold tracking-tight hover:border-[var(--sky)] transition-colors"
+              className="inline-flex items-center rounded-full border border-[var(--border)] bg-[var(--surface-soft)] px-2.5 py-1.5 text-xs font-extrabold tracking-tight hover:border-[var(--sky)] active:scale-95 transition-all"
             >
               <span
                 className={
@@ -277,38 +280,34 @@ export function Header({
               >
                 EN
               </span>
-            </motion.button>
+            </button>
 
             {/* Login / User Badge */}
             {user ? (
-              <motion.button
+              <button
                 type="button"
-                whileTap={{ scale: 0.95 }}
                 onClick={onLogout}
                 title={`Signed in as ${user.email} (click to sign out)`}
-                className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface-soft)] px-3 py-1.5 text-xs font-bold text-[var(--primary)] hover:border-[var(--sky)] transition-colors"
+                className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface-soft)] px-3 py-1.5 text-xs font-bold text-[var(--primary)] hover:border-[var(--sky)] active:scale-95 transition-all"
               >
                 <UserCheck className="h-3.5 w-3.5" strokeWidth={2} />
                 <span className="max-w-[90px] truncate">{user.name}</span>
                 <LogOut className="h-3 w-3 opacity-70" strokeWidth={2} />
-              </motion.button>
+              </button>
             ) : (
-              <motion.button
+              <button
                 type="button"
-                whileTap={{ scale: 0.95 }}
                 onClick={onOpenLogin}
-                className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] px-3.5 py-1.5 text-xs font-bold text-white btn-primary-tactile transition-colors"
+                className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] px-3.5 py-1.5 text-xs font-bold text-white btn-primary-tactile active:scale-95 transition-all"
               >
                 <LogIn className="h-3.5 w-3.5" strokeWidth={2} />
                 <span>{lang === "hi" ? "लॉगिन" : "Login"}</span>
-              </motion.button>
+              </button>
             )}
 
             {/* Theme Toggle */}
-            <motion.button
+            <button
               type="button"
-              whileTap={{ scale: 0.94 }}
-              transition={{ type: "spring", stiffness: 450, damping: 28 }}
               onClick={handleToggleTheme}
               aria-label={
                 theme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode"
@@ -316,32 +315,31 @@ export function Header({
               title={
                 theme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode"
               }
-              className="inline-flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface-soft)] text-[var(--ink)] hover:border-[var(--sky)] transition-colors"
+              className="inline-flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface-soft)] text-[var(--ink)] hover:border-[var(--sky)] active:scale-95 transition-all"
             >
-              <motion.span
-                animate={{ rotate: theme === "dark" ? 180 : 0 }}
-                transition={{ type: "spring", stiffness: 320, damping: 22 }}
-                className="inline-flex"
+              <span
+                className={`inline-flex transition-transform duration-300 ${
+                  theme === "dark" ? "rotate-180" : "rotate-0"
+                }`}
               >
                 {theme === "dark" ? (
                   <Sun className="h-4 w-4" strokeWidth={1.75} />
                 ) : (
                   <Moon className="h-4 w-4" strokeWidth={1.75} />
                 )}
-              </motion.span>
-            </motion.button>
+              </span>
+            </button>
 
             {/* Mobile Hamburger */}
-            <motion.button
+            <button
               type="button"
-              whileTap={{ scale: 0.94 }}
               onClick={() => setMobileOpen(true)}
               aria-label="Open navigation menu"
               aria-expanded={mobileOpen}
-              className="inline-flex md:hidden h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full bg-[var(--sky)] text-white"
+              className="inline-flex md:hidden h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full bg-[var(--sky)] text-white active:scale-95 transition-transform"
             >
               <Menu className="h-4 w-4 sm:h-5 sm:w-5" strokeWidth={1.75} />
-            </motion.button>
+            </button>
           </div>
         </div>
       </div>
@@ -366,11 +364,7 @@ export function Header({
                   }`}
                 >
                   {isActive && (
-                    <motion.span
-                      layoutId="header-active-nav"
-                      transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                      className="absolute inset-0 rounded-full bg-white/20"
-                    />
+                    <span className="absolute inset-0 rounded-full bg-white/20" />
                   )}
                   <span className="relative z-10">
                     {lang === "hi" ? link.labelHi : link.labelEn}
@@ -461,35 +455,27 @@ export function Header({
         aria-hidden="true"
         className="h-[2.5px] w-full bg-transparent pointer-events-none"
       >
-        <motion.div
-          style={{ scaleX: smoothProgress }}
-          className="h-full w-full origin-left bg-gradient-to-r from-[#38B6F2] to-[#0B7FC7]"
+        <div
+          ref={progressBarRef}
+          style={{ transform: "scaleX(0)" }}
+          className="h-full w-full origin-left bg-gradient-to-r from-[#38B6F2] to-[#0B7FC7] transition-transform duration-75"
         />
       </div>
 
       {/* Mobile Slide-Over Drawer (Portaled to document.body above MobileBottomNav) */}
       {typeof document !== "undefined" &&
+        mobileOpen &&
         createPortal(
-          <AnimatePresence>
-            {mobileOpen && (
-              <div className="fixed inset-0 z-[100] h-[100dvh] md:hidden">
-                <motion.div
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.2 }}
-                  onClick={() => setMobileOpen(false)}
-                  className="fixed inset-0 bg-[#0F2940]/50 touch-none"
-                  aria-hidden="true"
-                />
-                <motion.aside
-                  initial={{ x: "100%" }}
-                  animate={{ x: 0 }}
-                  exit={{ x: "100%" }}
-                  transition={{ type: "spring", stiffness: 380, damping: 34 }}
-                  className="relative ml-auto flex flex-col h-[100dvh] w-[82%] max-w-[320px] bg-[var(--surface)] text-[var(--ink)] shadow-2xl border-l border-[var(--border)]"
-                  aria-label="Mobile menu"
-                >
+          <div className="fixed inset-0 z-[100] h-[100dvh] md:hidden">
+            <div
+              onClick={() => setMobileOpen(false)}
+              className="fixed inset-0 bg-[#0F2940]/50 touch-none"
+              aria-hidden="true"
+            />
+            <aside
+              className="relative ml-auto flex flex-col h-[100dvh] w-[82%] max-w-[320px] bg-[var(--surface)] text-[var(--ink)] shadow-2xl border-l border-[var(--border)]"
+              aria-label="Mobile menu"
+            >
                   {/* Top Header (shrink-0) */}
                   <div className="shrink-0 px-5 pt-4 pb-3 border-b border-[var(--border)]">
                     <div className="flex items-center justify-between">
@@ -614,10 +600,8 @@ export function Header({
                       </button>
                     </div>
                   </div>
-                </motion.aside>
-              </div>
-            )}
-          </AnimatePresence>,
+                </aside>
+              </div>,
           document.body
         )}
     </header>

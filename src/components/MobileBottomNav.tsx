@@ -3,7 +3,6 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { motion } from "framer-motion";
 import {
   BookOpen,
   CalendarDays,
@@ -84,11 +83,7 @@ export function MobileBottomNav() {
               }`}
             >
               {isActive && (
-                <motion.span
-                  layoutId="mobile-bottom-nav"
-                  transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                  className="absolute top-0 h-[3px] w-7 rounded-b-full bg-[var(--sky)]"
-                />
+                <span className="absolute top-0 h-[3px] w-7 rounded-b-full bg-[var(--sky)]" />
               )}
               <IconComp
                 className="h-4.5 w-4.5"

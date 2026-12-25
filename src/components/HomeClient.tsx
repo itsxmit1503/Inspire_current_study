@@ -2,7 +2,6 @@
 
 import React, { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import dynamic from "next/dynamic";
-import { MotionConfig } from "framer-motion";
 import {
   COMMUNITY_POSTS,
   CURRENT_AFFAIRS,
@@ -25,21 +24,41 @@ import {
 } from "@/data/mockContent";
 import { TopLiveTicker } from "@/components/DualMarquee";
 import { Header } from "@/components/Header";
-import { ScrollSystem } from "@/components/ScrollSystem";
 import { Hero } from "@/components/Hero";
 import { NewsSection } from "@/components/NewsSection";
-import { CommunityFeed } from "@/components/CommunityFeed";
-import { ResourcesShelf } from "@/components/ResourcesShelf";
 import { TypingSpotlight } from "@/components/TypingSpotlight";
-import { VideosSection } from "@/components/VideosSection";
-import { QuizArena } from "@/components/QuizArena";
-import { TestSeriesSection } from "@/components/TestSeriesSection";
-import { ExamCalendar } from "@/components/ExamCalendar";
-import { SubscribeBand } from "@/components/SubscribeBand";
-import { Footer } from "@/components/Footer";
 import type { AuthUser } from "@/components/LoginModal";
 import { ToastContainer, ToastMessage } from "@/components/Toast";
 import { useGlobalLang } from "@/lib/useGlobalLang";
+
+const ScrollSystem = dynamic(
+  () => import("@/components/ScrollSystem").then((m) => m.ScrollSystem),
+  { ssr: false }
+);
+const CommunityFeed = dynamic(() =>
+  import("@/components/CommunityFeed").then((m) => m.CommunityFeed)
+);
+const ResourcesShelf = dynamic(() =>
+  import("@/components/ResourcesShelf").then((m) => m.ResourcesShelf)
+);
+const VideosSection = dynamic(() =>
+  import("@/components/VideosSection").then((m) => m.VideosSection)
+);
+const QuizArena = dynamic(() =>
+  import("@/components/QuizArena").then((m) => m.QuizArena)
+);
+const TestSeriesSection = dynamic(() =>
+  import("@/components/TestSeriesSection").then((m) => m.TestSeriesSection)
+);
+const ExamCalendar = dynamic(() =>
+  import("@/components/ExamCalendar").then((m) => m.ExamCalendar)
+);
+const SubscribeBand = dynamic(() =>
+  import("@/components/SubscribeBand").then((m) => m.SubscribeBand)
+);
+const Footer = dynamic(() =>
+  import("@/components/Footer").then((m) => m.Footer)
+);
 
 const ReaderDrawer = dynamic(() =>
   import("@/components/ReaderDrawer").then((m) => m.ReaderDrawer)
@@ -377,8 +396,7 @@ export default function HomeClient({
   const vis = settings.sectionVisibility || DEFAULT_SITE_SETTINGS.sectionVisibility!;
 
   return (
-    <MotionConfig reducedMotion="user">
-      <div className="min-h-screen flex flex-col bg-[var(--bg)] text-[var(--ink)]">
+    <div className="min-h-screen flex flex-col bg-[var(--bg)] text-[var(--ink)]">
         <TopLiveTicker
           headlines={settings.tickerHeadlines}
           tickerItems={settings.tickerItems}
@@ -494,8 +512,7 @@ export default function HomeClient({
           />
         )}
 
-        <ToastContainer toasts={toasts} onDismiss={dismissToast} />
-      </div>
-    </MotionConfig>
+      <ToastContainer toasts={toasts} onDismiss={dismissToast} />
+    </div>
   );
 }
