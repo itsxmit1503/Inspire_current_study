@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
-import { CheckCircle2, Mail } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { CheckCircle2, Clock, Mail } from "lucide-react";
 import { PolicyShell } from "@/components/PolicyShell";
 import { TurnstileWidget } from "@/components/TurnstileWidget";
 import {
@@ -9,8 +9,14 @@ import {
   TelegramIcon,
   YouTubeIcon,
 } from "@/components/SocialPlatformIcon";
+import { useGlobalLang } from "@/lib/useGlobalLang";
 
 export default function ContactPage() {
+  const [lang] = useGlobalLang();
+  const isHi = lang === "hi";
+  const [supportEmail, setSupportEmail] = useState(
+    "Inspirecurrentstudy01@gmail.com"
+  );
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [subject, setSubject] = useState("");
@@ -24,6 +30,25 @@ export default function ContactPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [sent, setSent] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const res = await fetch("/api/content");
+        if (!active || !res.ok) return;
+        const data = (await res.json()) as {
+          settings?: { email?: string };
+        };
+        if (data.settings?.email) setSupportEmail(data.settings.email);
+      } catch {
+        // Keep default support email
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -63,17 +88,26 @@ export default function ContactPage() {
   return (
     <PolicyShell
       title="Contact Us"
-      subtitle="Reach out for study material queries, feedback, or support."
+      titleHi="संपर्क करें (Contact Us)"
+      subtitle="Reach out for study material queries, payment support, or feedback."
+      subtitleHi="अध्ययन सामग्री, पेमेंट सहायता या सुझाव के लिए हमसे संपर्क करें।"
     >
+      <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)] px-4 py-3 flex items-center gap-2.5 text-xs text-[var(--muted)]">
+        <Clock className="h-4 w-4 text-[var(--primary)] shrink-0" />
+        <span>
+          {isHi
+            ? "सहायता समय: सोमवार – शनिवार, सुबह 10:00 से शाम 6:00 बजे (IST) · ईमेल का उत्तर आमतौर पर 24 घंटे के भीतर दिया जाता है।"
+            : "Support Hours: Mon–Sat, 10:00 AM – 6:00 PM IST · We typically reply to emails within 24 hours."}
+        </span>
+      </div>
+
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pb-4 border-b border-[var(--border)]">
         <a
-          href="mailto:Inspirecurrentstudy01@gmail.com"
+          href={`mailto:${supportEmail}`}
           className="flex items-center gap-2.5 rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3.5 hover:border-[var(--sky)]"
         >
           <Mail className="h-4 w-4 text-[var(--primary)] shrink-0" />
-          <span className="text-xs font-bold truncate">
-            Inspirecurrentstudy01@gmail.com
-          </span>
+          <span className="text-xs font-bold truncate">{supportEmail}</span>
         </a>
         <a
           href="https://t.me/InspireCurrentStudy"
@@ -183,6 +217,7 @@ export default function ContactPage() {
           <TurnstileWidget
             onToken={setTurnstileToken}
             resetKey={turnstileResetKey}
+            lang={lang}
           />
 
           {error && (
@@ -194,7 +229,13 @@ export default function ContactPage() {
             disabled={loading}
             className="rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] disabled:opacity-60 px-6 py-2.5 text-sm font-bold text-white btn-primary-tactile transition-colors"
           >
-            {loading ? "Sending..." : "Send Message"}
+            {loading
+              ? isHi
+                ? "भेजा जा रहा है..."
+                : "Sending..."
+              : isHi
+                ? "संदेश भेजें"
+                : "Send Message"}
           </button>
         </form>
       )}
