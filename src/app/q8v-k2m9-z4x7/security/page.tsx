@@ -12,6 +12,9 @@ import {
   ShieldCheck,
   ShieldOff,
 } from "lucide-react";
+import { useGlobalLang } from "@/lib/useGlobalLang";
+import { ADMIN_SPOTLIGHT_TOURS } from "@/lib/adminSpotlightData";
+import { AdminSpotlightTour } from "@/components/AdminSpotlightTour";
 
 interface SecurityStatus {
   email: string;
@@ -40,6 +43,8 @@ export default function AdminSecurityPage() {
   const [pwError, setPwError] = useState("");
   const [showLogoutAllModal, setShowLogoutAllModal] = useState(false);
   const [logoutAllBusy, setLogoutAllBusy] = useState(false);
+  const [lang, toggleLang] = useGlobalLang();
+  const [spotlightOpen, setSpotlightOpen] = useState(false);
 
   const fetchStatus = async () => {
     setLoading(true);
@@ -293,11 +298,34 @@ export default function AdminSecurityPage() {
               Admin Security, Password &amp; 2FA
             </h1>
           </div>
-          {status && (
-            <span className="font-mono text-xs text-[#64748B]">
-              {status.email}
-            </span>
-          )}
+          <div className="flex items-center gap-2.5">
+            {status && (
+              <span className="hidden sm:inline font-mono text-xs text-[#64748B]">
+                {status.email}
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={toggleLang}
+              aria-label="Toggle language between Hindi and English"
+              className="inline-flex items-center rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1 text-xs font-extrabold tracking-tight"
+            >
+              <span className={lang === "hi" ? "text-[#0284C7]" : "text-[#64748B]"}>
+                हिं
+              </span>
+              <span className="mx-1 text-[#CBD5E1]">|</span>
+              <span className={lang === "en" ? "text-[#0284C7]" : "text-[#64748B]"}>
+                EN
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setSpotlightOpen(true)}
+              className="inline-flex items-center gap-1 rounded-full bg-[#0284C7] hover:bg-[#0369A1] px-3 py-1 text-xs font-extrabold text-white transition-colors"
+            >
+              {lang === "hi" ? "टूर शुरू करें" : "Start Tour"}
+            </button>
+          </div>
         </div>
       </header>
 
@@ -333,7 +361,10 @@ export default function AdminSecurityPage() {
           <>
             <div className="grid gap-5 lg:grid-cols-2">
               {/* 2FA (TOTP) Section */}
-              <section className="rounded-md border border-[#E2E8F0] bg-white p-5 space-y-4">
+              <section
+                data-tour="security-totp"
+                className="rounded-md border border-[#E2E8F0] bg-white p-5 space-y-4"
+              >
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] pb-4">
                   <div className="flex items-center gap-2.5">
                     {status.isTotpEnabled ? (
@@ -482,7 +513,10 @@ export default function AdminSecurityPage() {
               </section>
 
               {/* Change Admin Password Section */}
-              <section className="rounded-md border border-[#E2E8F0] bg-white p-5 space-y-4">
+              <section
+                data-tour="security-password"
+                className="rounded-md border border-[#E2E8F0] bg-white p-5 space-y-4"
+              >
                 <div className="flex items-center gap-2.5 border-b border-[#E2E8F0] pb-4">
                   <Lock className="h-5 w-5 text-[#0284C7]" />
                   <div>
@@ -613,6 +647,7 @@ export default function AdminSecurityPage() {
                 </div>
                 <button
                   type="button"
+                  data-tour="security-logout-all"
                   disabled={busy}
                   onClick={handleLogoutAll}
                   className="inline-flex items-center gap-2 rounded-md border border-red-200 bg-red-50 px-3.5 py-2 text-xs font-semibold text-red-700 hover:bg-red-100 disabled:opacity-50"
@@ -677,6 +712,13 @@ export default function AdminSecurityPage() {
           </div>
         </div>
       )}
+      <AdminSpotlightTour
+        key={`security-${spotlightOpen ? "open" : "closed"}`}
+        open={spotlightOpen}
+        steps={ADMIN_SPOTLIGHT_TOURS.security}
+        lang={lang}
+        onClose={() => setSpotlightOpen(false)}
+      />
     </div>
   );
 }

@@ -226,13 +226,15 @@ export function AdminGuideModal({
 interface AdminTabGuideCardProps {
   tab: AdminTabId;
   lang: Language;
-  onOpenTour: () => void;
+  onStartTour: () => void;
+  onOpenFullGuide: () => void;
 }
 
 export function AdminTabGuideCard({
   tab,
   lang,
-  onOpenTour,
+  onStartTour,
+  onOpenFullGuide,
 }: AdminTabGuideCardProps) {
   const [expanded, setExpanded] = useState(false);
   const guide = ADMIN_TAB_GUIDES[tab];
@@ -262,13 +264,22 @@ export function AdminTabGuideCard({
           )}
         </button>
 
-        <button
-          type="button"
-          onClick={onOpenTour}
-          className="shrink-0 rounded-full border border-[var(--border)] bg-[var(--surface-soft)] px-2.5 py-1 text-[11px] font-bold text-[var(--primary)] hover:border-[var(--sky)]"
-        >
-          {isHi ? "पूरा ट्यूटोरियल" : "Full Tour"}
-        </button>
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={onStartTour}
+            className="rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] px-3 py-1 text-[11px] font-extrabold text-white transition-colors"
+          >
+            {isHi ? "टूर शुरू करें" : "Start Tour"}
+          </button>
+          <button
+            type="button"
+            onClick={onOpenFullGuide}
+            className="rounded-full border border-[var(--border)] bg-[var(--surface-soft)] px-2.5 py-1 text-[11px] font-bold text-[var(--primary)] hover:border-[var(--sky)]"
+          >
+            {isHi ? "पूरा गाइड" : "Full Guide"}
+          </button>
+        </div>
       </div>
 
       {expanded && (

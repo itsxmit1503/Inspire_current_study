@@ -51,6 +51,8 @@ import {
   AdminGuideModal,
   AdminTabGuideCard,
 } from "@/components/AdminGuideModal";
+import { ADMIN_SPOTLIGHT_TOURS } from "@/lib/adminSpotlightData";
+import { AdminSpotlightTour } from "@/components/AdminSpotlightTour";
 
 type AdminTab =
   | "overview"
@@ -267,6 +269,7 @@ export function AdminDashboard() {
     () => true
   );
   const guideOpen = guideManualOpen || !tourCompleted;
+  const [spotlightOpen, setSpotlightOpen] = useState(false);
   const [listSearch, setListSearch] = useState("");
   const [confirmDelete, setConfirmDelete] = useState<{
     label: string;
@@ -1385,9 +1388,11 @@ export function AdminDashboard() {
                   <button
                     key={item.id}
                     type="button"
+                    data-tour={`sidebar-${item.id}`}
                     onClick={() => {
                       setTab(item.id);
                       setListSearch("");
+                      setSpotlightOpen(false);
                       onSelect?.();
                     }}
                     className={`w-full flex items-center gap-2.5 rounded-sm px-2.5 py-1.5 text-[13px] transition-colors text-left ${
@@ -1503,19 +1508,32 @@ export function AdminDashboard() {
 
             <button
               type="button"
+              onClick={() => setSpotlightOpen(true)}
+              className="inline-flex items-center gap-1 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] px-3 py-1 text-xs font-extrabold text-white transition-colors"
+            >
+              <span>{lang === "hi" ? "टूर शुरू करें" : "Start Tour"}</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => setGuideManualOpen(true)}
               className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--bg)] hover:border-[var(--sky)] px-2.5 py-1 text-xs font-bold text-[var(--ink)] transition-colors"
             >
               <HelpCircle className="h-3.5 w-3.5 text-[var(--primary)]" />
-              <span className="hidden sm:inline">{t.guideBtn}</span>
+              <span className="hidden sm:inline">
+                {lang === "hi" ? "पूरा गाइड" : "Full Guide"}
+              </span>
             </button>
 
             {tab === "overview" && (
-              <>
+              <div
+                data-tour="overview-quick-actions"
+                className="hidden md:flex items-center gap-2"
+              >
                 <button
                   type="button"
                   onClick={() => setTab("articles")}
-                  className="hidden md:inline-flex rounded-md bg-[var(--primary)] hover:bg-[var(--primary-hover)] px-3 py-1.5 text-xs font-medium text-white transition-colors"
+                  className="rounded-md bg-[var(--primary)] hover:bg-[var(--primary-hover)] px-3 py-1.5 text-xs font-medium text-white transition-colors"
                 >
                   {t.quickActions.newArticle}
                 </button>
@@ -1533,7 +1551,7 @@ export function AdminDashboard() {
                 >
                   {t.quickActions.uploadPdf}
                 </button>
-              </>
+              </div>
             )}
           </div>
         </header>
@@ -1543,7 +1561,8 @@ export function AdminDashboard() {
             <AdminTabGuideCard
               tab={tab}
               lang={lang}
-              onOpenTour={() => setGuideManualOpen(true)}
+              onStartTour={() => setSpotlightOpen(true)}
+              onOpenFullGuide={() => setGuideManualOpen(true)}
             />
           )}
           {statusMsg && (
@@ -1600,7 +1619,10 @@ export function AdminDashboard() {
               {tab === "overview" && (
                 <div className="space-y-5">
                   {/* Unified 8-Metric KPI Grid */}
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div
+                    data-tour="overview-kpis"
+                    className="grid grid-cols-2 sm:grid-cols-4 gap-3"
+                  >
                     {[
                       {
                         label: t.kpis.totalUsers,
@@ -1662,7 +1684,10 @@ export function AdminDashboard() {
                   {/* Main Body: 60 / 40 Asymmetric Split */}
                   <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
                     {/* Left (60%): Recent Content & Activity Table */}
-                    <div className="lg:col-span-7 border border-[var(--border)] bg-[var(--surface)] rounded-md overflow-hidden">
+                    <div
+                      data-tour="overview-recent-table"
+                      className="lg:col-span-7 border border-[var(--border)] bg-[var(--surface)] rounded-md overflow-hidden"
+                    >
                       <div className="px-4 py-3 border-b border-[var(--border)] flex items-center justify-between">
                         <h2 className="text-[13px] font-semibold text-[var(--ink)]">
                           {t.common.recentActivity}
@@ -1786,7 +1811,7 @@ export function AdminDashboard() {
                       </button>
                     )}
                   </div>
-                  <div className="grid grid-cols-2 gap-3">
+                  <div data-tour="articles-category" className="grid grid-cols-2 gap-3">
                     <input
                       required={!editingArticleId}
                       disabled={Boolean(editingArticleId)}
@@ -1867,20 +1892,22 @@ export function AdminDashboard() {
                       className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-[11px]"
                     />
                   </div>
-                  <input
-                    required
-                    placeholder="Hindi Headline"
-                    value={artHeadHi}
-                    onChange={(e) => setArtHeadHi(e.target.value)}
-                    className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs"
-                  />
-                  <input
-                    required
-                    placeholder="English Headline"
-                    value={artHeadEn}
-                    onChange={(e) => setArtHeadEn(e.target.value)}
-                    className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs"
-                  />
+                  <div data-tour="articles-headlines" className="space-y-3">
+                    <input
+                      required
+                      placeholder="Hindi Headline"
+                      value={artHeadHi}
+                      onChange={(e) => setArtHeadHi(e.target.value)}
+                      className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs"
+                    />
+                    <input
+                      required
+                      placeholder="English Headline"
+                      value={artHeadEn}
+                      onChange={(e) => setArtHeadEn(e.target.value)}
+                      className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs"
+                    />
+                  </div>
                   <textarea
                     required
                     rows={2}
@@ -1913,13 +1940,17 @@ export function AdminDashboard() {
                   />
                   <button
                     type="submit"
+                    data-tour="articles-publish"
                     className="rounded-full bg-[var(--primary)] px-5 py-2 text-xs font-bold text-white btn-primary-tactile"
                   >
                     {editingArticleId ? "Save Changes" : "Publish Article"}
                   </button>
                 </form>
 
-                <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3 sky-shadow">
+                <div
+                  data-tour="articles-list"
+                  className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3 sky-shadow"
+                >
                   <h2 className="text-base font-extrabold">
                     Existing Articles ({data.articles.length})
                   </h2>
@@ -2014,23 +2045,25 @@ export function AdminDashboard() {
                       </button>
                     )}
                   </div>
-                  <textarea
-                    required
-                    rows={3}
-                    placeholder="Hindi Caption (Akashvani / Quick Bulletin)"
-                    value={postCapHi}
-                    onChange={(e) => setPostCapHi(e.target.value)}
-                    className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs"
-                  />
-                  <textarea
-                    required
-                    rows={3}
-                    placeholder="English Caption"
-                    value={postCapEn}
-                    onChange={(e) => setPostCapEn(e.target.value)}
-                    className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs"
-                  />
-                  <div className="flex flex-wrap items-center gap-3">
+                  <div data-tour="community-captions" className="space-y-3">
+                    <textarea
+                      required
+                      rows={3}
+                      placeholder="Hindi Caption (Akashvani / Quick Bulletin)"
+                      value={postCapHi}
+                      onChange={(e) => setPostCapHi(e.target.value)}
+                      className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs"
+                    />
+                    <textarea
+                      required
+                      rows={3}
+                      placeholder="English Caption"
+                      value={postCapEn}
+                      onChange={(e) => setPostCapEn(e.target.value)}
+                      className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs"
+                    />
+                  </div>
+                  <div data-tour="community-category" className="flex flex-wrap items-center gap-3">
                     <select
                       value={postCat}
                       onChange={(e) =>
@@ -2105,13 +2138,17 @@ export function AdminDashboard() {
                   )}
                   <button
                     type="submit"
+                    data-tour="community-publish"
                     className="rounded-full bg-[var(--primary)] px-5 py-2 text-xs font-bold text-white btn-primary-tactile"
                   >
                     {editingPostId ? "Update Community Post" : "Save Community Post"}
                   </button>
                 </form>
 
-                <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3 sky-shadow">
+                <div
+                  data-tour="community-list"
+                  className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3 sky-shadow"
+                >
                   <div className="flex items-center gap-2">
                     {(["Published", "Scheduled", "Archived"] as const).map(
                       (st) => (
@@ -2234,7 +2271,7 @@ export function AdminDashboard() {
                       </button>
                     )}
                   </div>
-                  <div className="grid grid-cols-2 gap-3">
+                  <div data-tour="articles-category" className="grid grid-cols-2 gap-3">
                     <select
                       value={ebKind}
                       onChange={(e) =>
@@ -2273,7 +2310,7 @@ export function AdminDashboard() {
                     onChange={(e) => setEbSub(e.target.value)}
                     className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs"
                   />
-                  <div className="grid grid-cols-3 gap-3 items-center">
+                  <div data-tour="ebooks-meta" className="grid grid-cols-3 gap-3 items-center">
                     <input
                       type="number"
                       min={1}
@@ -2282,7 +2319,10 @@ export function AdminDashboard() {
                       className="rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs"
                       placeholder="Pages"
                     />
-                    <label className="inline-flex items-center gap-2 text-xs font-bold">
+                    <label
+                      data-tour="ebooks-paid-toggle"
+                      className="inline-flex items-center gap-2 text-xs font-bold"
+                    >
                       <input
                         type="checkbox"
                         checked={ebPaid}
@@ -2301,7 +2341,7 @@ export function AdminDashboard() {
                       />
                     )}
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div data-tour="ebooks-upload" className="flex items-center gap-2">
                     <input
                       required
                       placeholder="PDF URL (or upload via Cloudinary)"
@@ -2340,13 +2380,17 @@ export function AdminDashboard() {
                   </div>
                   <button
                     type="submit"
+                    data-tour="ebooks-publish"
                     className="rounded-full bg-[var(--primary)] px-5 py-2 text-xs font-bold text-white btn-primary-tactile"
                   >
                     {editingEbookId ? "Update E-Book / PDF" : "Save E-Book / PDF"}
                   </button>
                 </form>
 
-                <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3 sky-shadow">
+                <div
+                  data-tour="ebooks-list"
+                  className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3 sky-shadow"
+                >
                   <h2 className="text-base font-extrabold">
                     E-Books &amp; Monthly PDFs ({data.ebooks.length})
                   </h2>
@@ -2492,6 +2536,7 @@ export function AdminDashboard() {
                       Basic Information
                     </p>
                     <input
+                      data-tour="exams-name"
                       required
                       placeholder="Job / Exam Title (e.g. MP Police Constable Recruitment 2026)"
                       value={exName}
@@ -2535,6 +2580,7 @@ export function AdminDashboard() {
                         <option value="Syllabus">Syllabus</option>
                       </select>
                       <select
+                        data-tour="exams-status"
                         value={exStatus}
                         onChange={(e) =>
                           setExStatus(
@@ -2738,13 +2784,17 @@ export function AdminDashboard() {
 
                   <button
                     type="submit"
+                    data-tour="exams-save"
                     className="rounded-full bg-[var(--primary)] px-5 py-2 text-xs font-bold text-white btn-primary-tactile"
                   >
                     {editingExamId ? "Update Job Alert" : "Save Job Alert"}
                   </button>
                 </form>
 
-                <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3 sky-shadow">
+                <div
+                  data-tour="exams-list"
+                  className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3 sky-shadow"
+                >
                   <h2 className="text-base font-extrabold">
                     Job Alerts &amp; Exam Calendar ({data.exams.length})
                   </h2>
@@ -2844,6 +2894,7 @@ export function AdminDashboard() {
             {tab === "videos" && (
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <form
+                  data-tour="videos-form"
                   onSubmit={async (e) => {
                     e.preventDefault();
                     const res = await fetch("/api/admin/videos", {
@@ -2891,7 +2942,7 @@ export function AdminDashboard() {
                       </button>
                     )}
                   </div>
-                  <div className="grid grid-cols-2 gap-3">
+                  <div data-tour="articles-category" className="grid grid-cols-2 gap-3">
                     <input
                       required
                       placeholder="YouTube Video ID (e.g. Cs9PqZAciEI)"
@@ -2922,7 +2973,7 @@ export function AdminDashboard() {
                     onChange={(e) => setVidTitleEn(e.target.value)}
                     className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs"
                   />
-                  <div className="grid grid-cols-2 gap-3">
+                  <div data-tour="articles-category" className="grid grid-cols-2 gap-3">
                     <input
                       required
                       placeholder="Tag (e.g. YouTube Class)"
@@ -2954,7 +3005,10 @@ export function AdminDashboard() {
                   </button>
                 </form>
 
-                <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3 sky-shadow">
+                <div
+                  data-tour="videos-list"
+                  className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3 sky-shadow"
+                >
                   <h2 className="text-base font-extrabold">
                     Video Classes ({data.videos?.length ?? 0})
                   </h2>
@@ -3158,7 +3212,7 @@ export function AdminDashboard() {
                           </button>
                         )}
                       </div>
-                      <div className="grid grid-cols-2 gap-3">
+                      <div data-tour="typing-coupons-section" className="grid grid-cols-2 gap-3">
                         <div>
                           <label className="block text-xs font-bold mb-1">
                             Coupon Code
@@ -3196,7 +3250,7 @@ export function AdminDashboard() {
                           </select>
                         </div>
                       </div>
-                      <div className="grid grid-cols-2 gap-3">
+                      <div data-tour="articles-category" className="grid grid-cols-2 gap-3">
                         <div>
                           <label className="block text-xs font-bold mb-1">
                             Discount Type
@@ -3400,7 +3454,7 @@ export function AdminDashboard() {
                         </button>
                       )}
                     </div>
-                    <div className="grid grid-cols-2 gap-3">
+                    <div data-tour="typing-passage-cat" className="grid grid-cols-2 gap-3">
                       <select
                         value={pasCat}
                         onChange={(e) =>
@@ -3448,7 +3502,10 @@ export function AdminDashboard() {
                     <p className="text-[11px] text-[var(--muted)]">
                       Supports direct copy-paste from Word (.docx) in Hindi &amp; English; smart quotes and extra formatting are cleaned automatically.
                     </p>
-                    <label className="flex items-center gap-2 text-xs font-bold">
+                    <label
+                      data-tour="typing-passage-free"
+                      className="flex items-center gap-2 text-xs font-bold"
+                    >
                       <input
                         type="checkbox"
                         checked={pasFree}
@@ -3458,13 +3515,17 @@ export function AdminDashboard() {
                     </label>
                     <button
                       type="submit"
+                      data-tour="typing-passage-save"
                       className="rounded-full bg-[var(--primary)] px-5 py-2 text-xs font-bold text-white btn-primary-tactile"
                     >
                       {editingPassageId ? "Update Passage" : "Save Passage"}
                     </button>
                   </form>
 
-                  <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3 sky-shadow">
+                  <div
+                    data-tour="typing-passage-list"
+                    className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3 sky-shadow"
+                  >
                     <h2 className="text-base font-extrabold">
                       Typing Passages ({typingPassages.length})
                     </h2>
@@ -3599,7 +3660,10 @@ export function AdminDashboard() {
 
             {tab === "orders" && (
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3 sky-shadow">
+                <div
+                  data-tour="orders-ebook-list"
+                  className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3 sky-shadow"
+                >
                   <h2 className="text-base font-extrabold">
                     E-Book &amp; PDF Orders ({ebookOrders.length})
                   </h2>
@@ -3686,7 +3750,10 @@ export function AdminDashboard() {
                   </div>
                 </div>
 
-                <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3 sky-shadow">
+                <div
+                  data-tour="orders-upi-list"
+                  className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3 sky-shadow"
+                >
                   <h2 className="text-base font-extrabold">
                     Typing Pro Orders &amp; UPI Verifications (
                     {typingOrders.length})
@@ -3779,7 +3846,10 @@ export function AdminDashboard() {
 
             {tab === "users" && (
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3 sky-shadow">
+                <div
+                  data-tour="users-list"
+                  className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3 sky-shadow"
+                >
                   <h2 className="text-base font-extrabold">
                     Registered Users ({adminUsers.length})
                   </h2>
@@ -3869,7 +3939,10 @@ export function AdminDashboard() {
                   </div>
                 </div>
 
-                <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3 sky-shadow">
+                <div
+                  data-tour="users-subscribers"
+                  className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3 sky-shadow"
+                >
                   <h2 className="text-base font-extrabold">
                     Subscribers ({subscribers.length})
                   </h2>
@@ -3913,6 +3986,7 @@ export function AdminDashboard() {
             {tab === "quiz" && (
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <form
+                  data-tour="quiz-form"
                   onSubmit={async (e) => {
                     e.preventDefault();
                     const res = await fetch("/api/admin/quiz", {
@@ -3964,7 +4038,7 @@ export function AdminDashboard() {
                       </button>
                     )}
                   </div>
-                  <div className="grid grid-cols-2 gap-3">
+                  <div data-tour="articles-category" className="grid grid-cols-2 gap-3">
                     <input
                       required
                       placeholder="Category / Exam Tag (e.g. Indian Polity)"
@@ -4096,7 +4170,10 @@ export function AdminDashboard() {
                   </button>
                 </form>
 
-                <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3 sky-shadow">
+                <div
+                  data-tour="quiz-list"
+                  className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3 sky-shadow"
+                >
                   <h2 className="text-base font-extrabold">
                     Daily Quiz Questions ({quizzes.length})
                   </h2>
@@ -4226,7 +4303,7 @@ export function AdminDashboard() {
                     )}
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div data-tour="ts-category" className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="text-xs font-bold">Exam Category</label>
                       <select
@@ -4274,7 +4351,7 @@ export function AdminDashboard() {
                     />
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div data-tour="ts-category" className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="text-xs font-bold">Description (English)</label>
                       <textarea
@@ -4295,7 +4372,7 @@ export function AdminDashboard() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-3 gap-3">
+                  <div data-tour="ts-counts" className="grid grid-cols-3 gap-3">
                     <div>
                       <label className="text-xs font-bold">No. of Tests</label>
                       <input
@@ -4333,7 +4410,7 @@ export function AdminDashboard() {
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-4 pt-1">
+                  <div data-tour="ts-pro-toggle" className="flex flex-wrap items-center gap-4 pt-1">
                     <label className="flex items-center gap-2 text-xs font-bold">
                       <input
                         type="checkbox"
@@ -4354,13 +4431,17 @@ export function AdminDashboard() {
 
                   <button
                     type="submit"
+                    data-tour="ts-save"
                     className="rounded-full bg-[var(--primary)] px-5 py-2 text-xs font-bold text-white btn-primary-tactile"
                   >
                     {editingTsId ? "Update Test Series" : "Save Test Series"}
                   </button>
                 </form>
 
-                <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sky-shadow space-y-3">
+                <div
+                  data-tour="ts-list"
+                  className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sky-shadow space-y-3"
+                >
                   <h2 className="text-base font-extrabold">
                     Test Series ({testSeriesList.length})
                   </h2>
@@ -4482,7 +4563,7 @@ export function AdminDashboard() {
                 onSubmit={handleSaveSettings}
                 className="max-w-4xl rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-6 sky-shadow"
               >
-                <div>
+                <div data-tour="settings-social">
                   <h2 className="text-base font-extrabold">
                     Social Links, Contact &amp; UPI Backup Settings
                   </h2>
@@ -4561,7 +4642,7 @@ export function AdminDashboard() {
                 </div>
 
                 {/* Moving Headlines / Ticker Manager */}
-                <div className="border-t border-[var(--border)] pt-5 space-y-3">
+                <div data-tour="settings-ticker" className="border-t border-[var(--border)] pt-5 space-y-3">
                   <div className="flex items-center justify-between">
                     <h3 className="text-sm font-extrabold">
                       Moving Headlines / Ticker Manager
@@ -4676,6 +4757,7 @@ export function AdminDashboard() {
 
                 <button
                   type="submit"
+                  data-tour="settings-save"
                   className="rounded-full bg-[var(--primary)] px-6 py-2.5 text-xs font-bold text-white btn-primary-tactile"
                 >
                   Save All Site Settings
@@ -4747,6 +4829,15 @@ export function AdminDashboard() {
           setTab(nextTab);
           setListSearch("");
         }}
+      />
+
+      {/* Contextual Live Spotlight Product Tour */}
+      <AdminSpotlightTour
+        key={`${tab}-${spotlightOpen ? "open" : "closed"}`}
+        open={spotlightOpen}
+        steps={ADMIN_SPOTLIGHT_TOURS[tab] || ADMIN_SPOTLIGHT_TOURS.overview}
+        lang={lang}
+        onClose={() => setSpotlightOpen(false)}
       />
 
       {/* Floating Toast Notification */}
