@@ -28,6 +28,27 @@ const FEED_FILTERS: ("All" | CommunityPostCategory)[] = [
   "Current Affairs",
 ];
 
+const MONTHS_EN = [
+  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+];
+
+const MONTHS_HI = [
+  "जन॰", "फ़र॰", "मार्च", "अप्रैल", "मई", "जून",
+  "जुल॰", "अग॰", "सित॰", "अक्तू॰", "नव॰", "दिस॰",
+];
+
+function formatCommunityDateIst(isoDate: string, lang: Language): string {
+  const parsed = new Date(isoDate);
+  if (Number.isNaN(parsed.getTime())) return "";
+  const ist = new Date(parsed.getTime() + 5.5 * 60 * 60 * 1000);
+  const day = ist.getUTCDate();
+  const month =
+    (lang === "hi" ? MONTHS_HI : MONTHS_EN)[ist.getUTCMonth()] ?? "";
+  const year = ist.getUTCFullYear();
+  return `${day} ${month} ${year}`;
+}
+
 export function CommunityFeed({ lang, posts, onNotify }: CommunityFeedProps) {
   const [activeCat, setActiveCat] = useState<"All" | CommunityPostCategory>(
     "All"
@@ -169,10 +190,7 @@ export function CommunityFeed({ lang, posts, onNotify }: CommunityFeedProps) {
             const totalSlides = validImgs.length;
             const count = reactionCounts[post.id] ?? post.reactions;
             const hasReacted = reactedIds.includes(post.id);
-            const dateLabel = new Date(post.createdAt).toLocaleDateString(
-              lang === "hi" ? "hi-IN" : "en-IN",
-              { day: "numeric", month: "short", year: "numeric" }
-            );
+            const dateLabel = formatCommunityDateIst(post.createdAt, lang);
 
             return (
               <article
