@@ -7,6 +7,9 @@ import { CommunityPostModel } from "@/models/CommunityPost";
 import { EbookModel } from "@/models/Ebook";
 import { ExamModel } from "@/models/Exam";
 import { OrderModel } from "@/models/Order";
+import { TypingOrderModel } from "@/models/TypingOrder";
+import { TypingPassageModel } from "@/models/TypingPassageModel";
+import { TestSeriesModel } from "@/models/TestSeries";
 import { SiteSettingsModel } from "@/models/SiteSettings";
 import { SubscriberModel } from "@/models/Subscriber";
 import { UserModel } from "@/models/User";
@@ -35,7 +38,11 @@ export async function GET() {
       ebooks,
       exams,
       usersCount,
-      paidOrdersCount,
+      paidEbookOrders,
+      paidTypingOrders,
+      activeTypingProCount,
+      typingPassagesCount,
+      testSeriesCount,
       subscribersCount,
       settings,
       videos,
@@ -45,11 +52,33 @@ export async function GET() {
       EbookModel.find().sort({ createdAt: -1 }).lean(),
       ExamModel.find().sort({ createdAt: 1 }).lean(),
       UserModel.countDocuments(),
-      OrderModel.countDocuments({ status: "paid" }),
+      OrderModel.find({ status: "paid" }).select("amountPaise").lean(),
+      TypingOrderModel.find({ status: "paid" }).select("amountPaise").lean(),
+      UserModel.countDocuments({
+        "typingSubscription.status": "active",
+        $or: [
+          { "typingSubscription.expiresAt": { $exists: false } },
+          { "typingSubscription.expiresAt": null },
+          { "typingSubscription.expiresAt": { $gt: new Date() } },
+        ],
+      }),
+      TypingPassageModel.countDocuments(),
+      TestSeriesModel.countDocuments(),
       SubscriberModel.countDocuments({ active: true }),
       SiteSettingsModel.findOne({ key: "default" }).lean(),
       VideoClassModel.find().sort({ createdAt: -1 }).lean(),
     ]);
+
+    const ebookRevenuePaise = paidEbookOrders.reduce(
+      (sum, o) => sum + (o.amountPaise || 0),
+      0
+    );
+    const typingRevenuePaise = paidTypingOrders.reduce(
+      (sum, o) => sum + (o.amountPaise || 0),
+      0
+    );
+    const revenueInr = Math.round((ebookRevenuePaise + typingRevenuePaise) / 100);
+    const paidOrdersCount = paidEbookOrders.length + paidTypingOrders.length;
 
     return NextResponse.json({
       stats: {
@@ -58,6 +87,10 @@ export async function GET() {
         ebooks: ebooks.length,
         users: usersCount,
         paidOrders: paidOrdersCount,
+        revenueInr,
+        activeTypingPro: activeTypingProCount,
+        typingPassages: typingPassagesCount,
+        testSeries: testSeriesCount,
         subscribers: subscribersCount,
       },
       articles: articles.map((a) => ({ ...a, id: String(a._id) })),

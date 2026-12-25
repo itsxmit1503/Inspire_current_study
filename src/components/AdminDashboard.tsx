@@ -1,6 +1,11 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -13,12 +18,14 @@ import {
   HelpCircle,
   Keyboard,
   LayoutDashboard,
+  Loader2,
   LogOut,
   Menu,
   Newspaper,
   PlayCircle,
   Plus,
   Radio,
+  Search,
   Settings,
   ShieldCheck,
   Trash2,
@@ -38,6 +45,12 @@ import {
 } from "@/data/mockContent";
 import { TYPING_EXAM_CATEGORIES, TypingExamCategory } from "@/data/typingData";
 import { normalizeDocxText } from "@/lib/validators";
+import { useGlobalLang } from "@/lib/useGlobalLang";
+import { ADMIN_TOUR_STORAGE_KEY, getAdminUiText } from "@/lib/adminI18n";
+import {
+  AdminGuideModal,
+  AdminTabGuideCard,
+} from "@/components/AdminGuideModal";
 
 type AdminTab =
   | "overview"
@@ -62,6 +75,10 @@ interface AdminOverviewData {
     ebooks: number;
     users: number;
     paidOrders: number;
+    revenueInr?: number;
+    activeTypingPro?: number;
+    typingPassages?: number;
+    testSeries?: number;
     subscribers: number;
   };
   articles: {
@@ -228,6 +245,34 @@ async function uploadDirectToCloudinary(
 export function AdminDashboard() {
   const [tab, setTab] = useState<AdminTab>("overview");
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [lang, toggleLang] = useGlobalLang();
+  const t = getAdminUiText(lang);
+  const [guideManualOpen, setGuideManualOpen] = useState(false);
+  const tourCompleted = useSyncExternalStore(
+    (cb) => {
+      window.addEventListener("storage", cb);
+      window.addEventListener("ics-admin-tour-change", cb);
+      return () => {
+        window.removeEventListener("storage", cb);
+        window.removeEventListener("ics-admin-tour-change", cb);
+      };
+    },
+    () => {
+      try {
+        return localStorage.getItem(ADMIN_TOUR_STORAGE_KEY) === "1";
+      } catch {
+        return true;
+      }
+    },
+    () => true
+  );
+  const guideOpen = guideManualOpen || !tourCompleted;
+  const [listSearch, setListSearch] = useState("");
+  const [confirmDelete, setConfirmDelete] = useState<{
+    label: string;
+    onConfirm: () => Promise<void>;
+  } | null>(null);
+  const [deletingBusy, setDeletingBusy] = useState(false);
   const [data, setData] = useState<AdminOverviewData | null>(null);
   const [loading, setLoading] = useState(true);
   const [statusMsg, setStatusMsg] = useState("");
@@ -696,6 +741,39 @@ export function AdminDashboard() {
       setStatusMsg(msg);
       setErrMsg("");
     }
+    setTimeout(() => {
+      setStatusMsg("");
+      setErrMsg("");
+    }, 5000);
+  };
+
+  const requestDelete = (
+    label: string,
+    url: string,
+    onAfter?: () => void
+  ) => {
+    setConfirmDelete({
+      label,
+      onConfirm: async () => {
+        const res = await fetch(url, { method: "DELETE" });
+        if (res.ok) {
+          onAfter?.();
+          flash(`Deleted: ${label}`);
+          loadData();
+        } else {
+          const err = (await res.json().catch(() => ({}))) as {
+            error?: string;
+          };
+          flash(err.error || `Failed to delete ${label}.`, true);
+        }
+      },
+    });
+  };
+
+  const matchesSearch = (...fields: (string | undefined | null)[]) => {
+    const q = listSearch.trim().toLowerCase();
+    if (!q) return true;
+    return fields.some((f) => (f || "").toLowerCase().includes(q));
   };
 
   const handleUploadArticleImage = async (
@@ -1118,6 +1196,16 @@ export function AdminDashboard() {
     }
   };
 
+  const handleCloseGuide = () => {
+    setGuideManualOpen(false);
+    try {
+      localStorage.setItem(ADMIN_TOUR_STORAGE_KEY, "1");
+      window.dispatchEvent(new Event("ics-admin-tour-change"));
+    } catch {
+      // Ignore storage errors
+    }
+  };
+
   const navGroups: {
     group: string;
     items: {
@@ -1128,92 +1216,92 @@ export function AdminDashboard() {
     }[];
   }[] = [
     {
-      group: "Main",
+      group: t.groups.main,
       items: [
         {
           id: "overview",
-          label: "Overview",
+          label: t.tabs.overview,
           subtitle: "Platform health, content snapshot & quick actions",
           icon: LayoutDashboard,
         },
       ],
     },
     {
-      group: "Content CMS",
+      group: t.groups.cms,
       items: [
         {
           id: "articles",
-          label: "Current Affairs",
+          label: t.tabs.articles,
           subtitle: "Publish and edit bilingual daily current affairs",
           icon: Newspaper,
         },
         {
           id: "community",
-          label: "Community Posts",
+          label: t.tabs.community,
           subtitle: "Manage Inspiration, Akashvani & Exam Alert bulletins",
           icon: Radio,
         },
         {
           id: "ebooks",
-          label: "E-Books & PDFs",
+          label: t.tabs.ebooks,
           subtitle: "Upload PDFs, cover thumbnails & manage pricing",
           icon: BookOpen,
         },
         {
           id: "videos",
-          label: "Video Classes",
+          label: t.tabs.videos,
           subtitle: "Manage YouTube video classes & revision playlists",
           icon: PlayCircle,
         },
         {
           id: "exams",
-          label: "Job Alerts & Exams",
+          label: t.tabs.exams,
           subtitle: "SarkariResult-style job alerts, dates, fees & links",
           icon: CalendarDays,
         },
         {
           id: "quiz",
-          label: "Daily Quiz",
+          label: t.tabs.quiz,
           subtitle: "Bilingual Hindi & English MCQ bank",
           icon: HelpCircle,
         },
         {
           id: "test-series",
-          label: "Test Series",
+          label: t.tabs["test-series"],
           subtitle: "Exam-wise Free & Pro mock test series",
           icon: ClipboardList,
         },
       ],
     },
     {
-      group: "Commerce & Tools",
+      group: t.groups.commerce,
       items: [
         {
           id: "typing",
-          label: "Typing & Coupons",
+          label: t.tabs.typing,
           subtitle: "Typing Pro plans, passages & universal discount coupons",
           icon: Keyboard,
         },
         {
           id: "orders",
-          label: "Orders & Payments",
+          label: t.tabs.orders,
           subtitle: "Approve/reject manual UPI UTRs & track E-Book orders",
           icon: CreditCard,
         },
         {
           id: "users",
-          label: "Users & Subscribers",
+          label: t.tabs.users,
           subtitle: "Manage registered students, Typing Pro passes & subscribers",
           icon: Users,
         },
       ],
     },
     {
-      group: "System",
+      group: t.groups.system,
       items: [
         {
           id: "settings",
-          label: "Settings & Tickers",
+          label: t.tabs.settings,
           subtitle: "Social links, UPI details, marquee tickers & section visibility",
           icon: Settings,
         },
@@ -1258,13 +1346,13 @@ export function AdminDashboard() {
   ].slice(0, 5);
 
   const renderSidebarNav = (onSelect?: () => void) => (
-    <div className="flex flex-col h-full bg-white">
-      <div className="h-14 px-4 flex items-center justify-between border-b border-[#E2E8F0] shrink-0">
+    <div className="flex flex-col h-full bg-[var(--surface)]">
+      <div className="h-14 px-4 flex items-center justify-between border-b border-[var(--border)] shrink-0">
         <Link href="/" className="flex items-center gap-2 min-w-0">
-          <span className="rounded-sm bg-[#0284C7] px-1.5 py-0.5 text-[11px] font-bold text-white tracking-tight shrink-0">
+          <span className="rounded-sm bg-[var(--primary)] px-1.5 py-0.5 text-[11px] font-bold text-white tracking-tight shrink-0">
             ICS
           </span>
-          <span className="text-[13px] font-semibold truncate text-[#0F172A]">
+          <span className="text-[13px] font-semibold truncate text-[var(--ink)]">
             Inspire Current Study
           </span>
         </Link>
@@ -1273,7 +1361,7 @@ export function AdminDashboard() {
             type="button"
             onClick={onSelect}
             aria-label="Close sidebar"
-            className="lg:hidden p-1 rounded-sm text-[#475569] hover:bg-[#F1F5F9]"
+            className="lg:hidden p-1 rounded-sm text-[var(--muted)] hover:bg-[var(--surface-soft)]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -1286,7 +1374,7 @@ export function AdminDashboard() {
       >
         {navGroups.map((group) => (
           <div key={group.group} className="space-y-0.5">
-            <p className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[#94A3B8]">
+            <p className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--muted)]">
               {group.group}
             </p>
             <div className="space-y-0.5">
@@ -1299,17 +1387,18 @@ export function AdminDashboard() {
                     type="button"
                     onClick={() => {
                       setTab(item.id);
+                      setListSearch("");
                       onSelect?.();
                     }}
                     className={`w-full flex items-center gap-2.5 rounded-sm px-2.5 py-1.5 text-[13px] transition-colors text-left ${
                       active
-                        ? "border-l-2 border-[#0284C7] bg-[#F1F5F9] text-[#0F172A] font-semibold"
-                        : "border-l-2 border-transparent text-[#475569] font-medium hover:bg-[#F8FAFC] hover:text-[#0F172A]"
+                        ? "border-l-2 border-[var(--primary)] bg-[var(--surface-soft)] text-[var(--ink)] font-semibold"
+                        : "border-l-2 border-transparent text-[var(--muted)] font-medium hover:bg-[var(--bg)] hover:text-[var(--ink)]"
                     }`}
                   >
                     <Icon
                       className={`h-4 w-4 shrink-0 stroke-[1.75] ${
-                        active ? "text-[#0284C7]" : "text-[#64748B]"
+                        active ? "text-[var(--primary)]" : "text-[var(--muted)]"
                       }`}
                     />
                     <span className="truncate">{item.label}</span>
@@ -1320,27 +1409,27 @@ export function AdminDashboard() {
           </div>
         ))}
         <div className="space-y-0.5">
-          <p className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[#94A3B8]">
-            Security
+          <p className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--muted)]">
+            {t.groups.security}
           </p>
           <Link
             href="/q8v-k2m9-z4x7/security"
             onClick={() => onSelect?.()}
-            className="w-full flex items-center gap-2.5 rounded-sm border-l-2 border-transparent px-2.5 py-1.5 text-[13px] font-medium text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A] transition-colors"
+            className="w-full flex items-center gap-2.5 rounded-sm border-l-2 border-transparent px-2.5 py-1.5 text-[13px] font-medium text-[var(--muted)] hover:bg-[var(--bg)] hover:text-[var(--ink)] transition-colors"
           >
-            <ShieldCheck className="h-4 w-4 shrink-0 stroke-[1.75] text-[#64748B]" />
-            <span className="truncate">2FA &amp; Sessions</span>
+            <ShieldCheck className="h-4 w-4 shrink-0 stroke-[1.75] text-[var(--muted)]" />
+            <span className="truncate">{t.securityLink}</span>
           </Link>
         </div>
       </nav>
 
-      <div className="p-3 border-t border-[#E2E8F0] shrink-0 space-y-2">
+      <div className="p-3 border-t border-[var(--border)] shrink-0 space-y-2">
         <Link
           href="/"
-          className="w-full inline-flex items-center justify-between rounded-md border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] px-3 py-1.5 text-[12px] font-medium text-[#0F172A] transition-colors"
+          className="w-full inline-flex items-center justify-between rounded-md border border-[var(--border)] bg-[var(--bg)] hover:border-[var(--sky)] px-3 py-1.5 text-[12px] font-medium text-[var(--ink)] transition-colors"
         >
-          <span>View Site</span>
-          <ExternalLink className="h-3.5 w-3.5 text-[#64748B]" />
+          <span>{t.viewSite}</span>
+          <ExternalLink className="h-3.5 w-3.5 text-[var(--muted)]" />
         </Link>
         <button
           type="button"
@@ -1348,19 +1437,19 @@ export function AdminDashboard() {
             await fetch("/api/admin/auth/logout", { method: "POST" });
             router.refresh();
           }}
-          className="w-full inline-flex items-center justify-between rounded-md border border-red-200 bg-red-50 hover:bg-red-100 px-3 py-1.5 text-[12px] font-medium text-red-700 transition-colors"
+          className="w-full inline-flex items-center justify-between rounded-md border border-[var(--danger)]/30 bg-[var(--danger-bg)] px-3 py-1.5 text-[12px] font-medium text-[var(--danger)] transition-colors"
         >
-          <span>Admin Logout</span>
-          <LogOut className="h-3.5 w-3.5 text-red-600" />
+          <span>{t.logout}</span>
+          <LogOut className="h-3.5 w-3.5" />
         </button>
       </div>
     </div>
   );
 
   return (
-    <div className="min-h-screen bg-[#F7F8FA] text-[#0F172A] flex">
+    <div className="min-h-screen bg-[var(--bg)] text-[var(--ink)] flex">
       {/* Desktop Fixed Left Sidebar (228px) */}
-      <aside className="hidden lg:flex lg:w-[228px] lg:flex-col lg:fixed lg:inset-y-0 lg:left-0 bg-white border-r border-[#E2E8F0] z-30">
+      <aside className="hidden lg:flex lg:w-[228px] lg:flex-col lg:fixed lg:inset-y-0 lg:left-0 bg-[var(--surface)] border-r border-[var(--border)] z-30">
         {renderSidebarNav()}
       </aside>
 
@@ -1368,11 +1457,11 @@ export function AdminDashboard() {
       {sidebarOpen && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <div
-            className="fixed inset-0 bg-[#0F172A]/35"
+            className="fixed inset-0 bg-[#0F172A]/45"
             onClick={() => setSidebarOpen(false)}
             aria-hidden="true"
           />
-          <aside className="fixed inset-y-0 left-0 w-[248px] max-w-[85vw] bg-white border-r border-[#E2E8F0] z-10">
+          <aside className="fixed inset-y-0 left-0 w-[248px] max-w-[85vw] bg-[var(--surface)] border-r border-[var(--border)] z-10">
             {renderSidebarNav(() => setSidebarOpen(false))}
           </aside>
         </div>
@@ -1381,112 +1470,189 @@ export function AdminDashboard() {
       {/* Main Content Area */}
       <div className="flex-1 lg:pl-[228px] flex flex-col min-w-0">
         {/* Minimal Top Header */}
-        <header className="sticky top-0 z-20 bg-white border-b border-[#E2E8F0] px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+        <header className="sticky top-0 z-20 bg-[var(--surface)] border-b border-[var(--border)] px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
               aria-label="Open admin menu"
-              className="lg:hidden inline-flex h-8 w-8 items-center justify-center rounded-md border border-[#E2E8F0] bg-white text-[#0F172A]"
+              className="lg:hidden inline-flex h-8 w-8 items-center justify-center rounded-md border border-[var(--border)] bg-[var(--bg)] text-[var(--ink)]"
             >
               <Menu className="h-4 w-4" />
             </button>
-            <h1 className="text-xl font-semibold tracking-tight text-[#0F172A] truncate">
+            <h1 className="text-lg sm:text-xl font-semibold tracking-tight text-[var(--ink)] truncate">
               {activeNavMeta.label}
             </h1>
           </div>
 
-          {tab === "overview" && (
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => setTab("articles")}
-                className="rounded-md bg-[#0284C7] hover:bg-[#0369A1] px-3 py-1.5 text-xs font-medium text-white transition-colors"
-              >
-                + New Article
-              </button>
-              <button
-                type="button"
-                onClick={() => setTab("exams")}
-                className="hidden sm:inline-flex rounded-md border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] px-3 py-1.5 text-xs font-medium text-[#0F172A] transition-colors"
-              >
-                + Job Alert
-              </button>
-              <button
-                type="button"
-                onClick={() => setTab("ebooks")}
-                className="hidden sm:inline-flex rounded-md border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] px-3 py-1.5 text-xs font-medium text-[#0F172A] transition-colors"
-              >
-                + Upload PDF
-              </button>
-            </div>
-          )}
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={toggleLang}
+              aria-label="Toggle language between Hindi and English"
+              className="inline-flex items-center rounded-full border border-[var(--border)] bg-[var(--surface-soft)] px-2.5 py-1 text-xs font-extrabold tracking-tight hover:border-[var(--sky)] transition-colors"
+            >
+              <span className={lang === "hi" ? "text-[var(--primary)]" : "text-[var(--muted)]"}>
+                हिं
+              </span>
+              <span className="mx-1 text-[var(--border)]">|</span>
+              <span className={lang === "en" ? "text-[var(--primary)]" : "text-[var(--muted)]"}>
+                EN
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setGuideManualOpen(true)}
+              className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--bg)] hover:border-[var(--sky)] px-2.5 py-1 text-xs font-bold text-[var(--ink)] transition-colors"
+            >
+              <HelpCircle className="h-3.5 w-3.5 text-[var(--primary)]" />
+              <span className="hidden sm:inline">{t.guideBtn}</span>
+            </button>
+
+            {tab === "overview" && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setTab("articles")}
+                  className="hidden md:inline-flex rounded-md bg-[var(--primary)] hover:bg-[var(--primary-hover)] px-3 py-1.5 text-xs font-medium text-white transition-colors"
+                >
+                  {t.quickActions.newArticle}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTab("exams")}
+                  className="hidden lg:inline-flex rounded-md border border-[var(--border)] bg-[var(--bg)] hover:border-[var(--sky)] px-3 py-1.5 text-xs font-medium text-[var(--ink)] transition-colors"
+                >
+                  {t.quickActions.jobAlert}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTab("ebooks")}
+                  className="hidden lg:inline-flex rounded-md border border-[var(--border)] bg-[var(--bg)] hover:border-[var(--sky)] px-3 py-1.5 text-xs font-medium text-[var(--ink)] transition-colors"
+                >
+                  {t.quickActions.uploadPdf}
+                </button>
+              </>
+            )}
+          </div>
         </header>
 
         <main className="flex-1 mx-auto w-full max-w-[1360px] px-4 sm:px-6 py-5">
+          {!loading && data && (
+            <AdminTabGuideCard
+              tab={tab}
+              lang={lang}
+              onOpenTour={() => setGuideManualOpen(true)}
+            />
+          )}
           {statusMsg && (
-            <div className="mb-4 rounded-md border border-[#BBF7D0] bg-[#F0FDF4] px-3.5 py-2 text-xs font-medium text-[#15803D]">
+            <div className="mb-4 rounded-md border border-[var(--success)]/30 bg-[var(--success-bg)] px-3.5 py-2 text-xs font-semibold text-[var(--success)]">
               {statusMsg}
             </div>
           )}
           {errMsg && (
-            <div className="mb-4 rounded-md border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2 text-xs font-medium text-[#B91C1C]">
+            <div className="mb-4 rounded-md border border-[var(--danger)]/30 bg-[var(--danger-bg)] px-3.5 py-2 text-xs font-semibold text-[var(--danger)]">
               {errMsg}
             </div>
           )}
 
+          {tab !== "overview" && tab !== "settings" && !loading && data && (
+            <div className="mb-4 flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2">
+              <Search className="h-4 w-4 text-[var(--muted)] shrink-0" />
+              <input
+                type="search"
+                value={listSearch}
+                onChange={(e) => setListSearch(e.target.value)}
+                placeholder={t.common.searchPlaceholder(activeNavMeta.label)}
+                aria-label={t.common.searchPlaceholder(activeNavMeta.label)}
+                className="w-full bg-transparent text-xs font-medium text-[var(--ink)] placeholder:text-[var(--muted)] focus:outline-none"
+              />
+              {listSearch && (
+                <button
+                  type="button"
+                  onClick={() => setListSearch("")}
+                  className="text-[11px] font-bold text-[var(--primary)] hover:underline shrink-0"
+                >
+                  {t.common.clear}
+                </button>
+              )}
+            </div>
+          )}
+
           {loading || !data ? (
-            <div className="rounded-md border border-[#E2E8F0] bg-white p-8 text-center text-sm text-[#475569]">
-              Loading CMS data...
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                {Array.from({ length: 8 }).map((_, idx) => (
+                  <div
+                    key={idx}
+                    className="h-20 rounded-xl border border-[var(--border)] bg-[var(--surface)] animate-pulse"
+                  />
+                ))}
+              </div>
+              <div className="h-64 rounded-xl border border-[var(--border)] bg-[var(--surface)] animate-pulse flex items-center justify-center text-xs font-semibold text-[var(--muted)] gap-2">
+                <Loader2 className="h-4 w-4 animate-spin text-[var(--primary)]" />
+                <span>{t.common.loading}</span>
+              </div>
             </div>
           ) : (
             <div className="space-y-5">
               {tab === "overview" && (
                 <div className="space-y-5">
-                  {/* Unified KPI Strip */}
-                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 divide-y sm:divide-y-0 sm:divide-x divide-[#E2E8F0] border border-[#E2E8F0] bg-white rounded-md">
+                  {/* Unified 8-Metric KPI Grid */}
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                     {[
                       {
-                        label: "Articles",
-                        val: data.stats.articles,
-                        target: "articles" as AdminTab,
-                      },
-                      {
-                        label: "Community",
-                        val: data.stats.communityPosts,
-                        target: "community" as AdminTab,
-                      },
-                      {
-                        label: "E-Books / PDFs",
-                        val: data.stats.ebooks,
-                        target: "ebooks" as AdminTab,
-                      },
-                      {
-                        label: "Users",
+                        label: t.kpis.totalUsers,
                         val: data.stats.users,
                         target: "users" as AdminTab,
                       },
                       {
-                        label: "Paid Orders",
+                        label: t.kpis.paidOrders,
                         val: data.stats.paidOrders,
                         target: "orders" as AdminTab,
                       },
                       {
-                        label: "Subscribers",
-                        val: data.stats.subscribers,
+                        label: t.kpis.revenue,
+                        val: `₹${(data.stats.revenueInr ?? 0).toLocaleString("en-IN")}`,
+                        target: "orders" as AdminTab,
+                      },
+                      {
+                        label: t.kpis.activePro,
+                        val: data.stats.activeTypingPro ?? 0,
                         target: "users" as AdminTab,
+                      },
+                      {
+                        label: t.kpis.ebooks,
+                        val: data.stats.ebooks,
+                        target: "ebooks" as AdminTab,
+                      },
+                      {
+                        label: t.kpis.passages,
+                        val: data.stats.typingPassages ?? typingPassages.length,
+                        target: "typing" as AdminTab,
+                      },
+                      {
+                        label: t.kpis.articles,
+                        val: data.stats.articles,
+                        target: "articles" as AdminTab,
+                      },
+                      {
+                        label: t.kpis.testSeries,
+                        val: data.stats.testSeries ?? testSeriesList.length,
+                        target: "test-series" as AdminTab,
                       },
                     ].map((stat) => (
                       <button
                         key={stat.label}
                         type="button"
                         onClick={() => setTab(stat.target)}
-                        className="text-left px-4 py-3.5 hover:bg-[#F8FAFC] transition-colors"
+                        className="text-left rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3.5 hover:border-[var(--sky)] transition-colors"
                       >
-                        <p className="text-[11px] font-medium uppercase tracking-wider text-[#64748B]">
+                        <p className="text-[11px] font-medium uppercase tracking-wider text-[var(--muted)]">
                           {stat.label}
                         </p>
-                        <p className="mt-1 text-2xl font-semibold tabular-nums text-[#0F172A]">
+                        <p className="mt-1 text-2xl font-semibold tabular-nums text-[var(--ink)]">
                           {stat.val}
                         </p>
                       </button>
@@ -1496,24 +1662,24 @@ export function AdminDashboard() {
                   {/* Main Body: 60 / 40 Asymmetric Split */}
                   <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
                     {/* Left (60%): Recent Content & Activity Table */}
-                    <div className="lg:col-span-7 border border-[#E2E8F0] bg-white rounded-md overflow-hidden">
-                      <div className="px-4 py-3 border-b border-[#E2E8F0] flex items-center justify-between">
-                        <h2 className="text-[13px] font-semibold text-[#0F172A]">
-                          Recent Content &amp; Activity
+                    <div className="lg:col-span-7 border border-[var(--border)] bg-[var(--surface)] rounded-md overflow-hidden">
+                      <div className="px-4 py-3 border-b border-[var(--border)] flex items-center justify-between">
+                        <h2 className="text-[13px] font-semibold text-[var(--ink)]">
+                          {t.common.recentActivity}
                         </h2>
-                        <span className="text-[11px] font-medium text-[#64748B] tabular-nums">
-                          {recentItems.length} rows
+                        <span className="text-[11px] font-medium text-[var(--muted)] tabular-nums">
+                          {recentItems.length} {t.common.rows}
                         </span>
                       </div>
                       {recentItems.length === 0 ? (
-                        <div className="p-8 text-center text-xs text-[#64748B]">
-                          No content items found.
+                        <div className="p-8 text-center text-xs text-[var(--muted)]">
+                          {t.common.noItems}
                         </div>
                       ) : (
                         <div className="overflow-x-auto">
                           <table className="w-full text-left border-collapse text-xs">
                             <thead>
-                              <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-medium uppercase tracking-wider text-[#64748B]">
+                              <tr className="border-b border-[var(--border)] bg-[var(--surface-soft)] text-[11px] font-medium uppercase tracking-wider text-[var(--muted)]">
                                 <th className="px-4 py-2">Type</th>
                                 <th className="px-4 py-2">Title</th>
                                 <th className="px-4 py-2 hidden sm:table-cell">Meta</th>
@@ -1758,7 +1924,17 @@ export function AdminDashboard() {
                     Existing Articles ({data.articles.length})
                   </h2>
                   <div className="divide-y divide-[var(--border)] max-h-[30rem] overflow-y-auto">
-                    {data.articles.map((a) => (
+                    {data.articles
+                      .filter((a) =>
+                        matchesSearch(
+                          a.headlineHi,
+                          a.headlineEn,
+                          a.category,
+                          a.dateLabelEn,
+                          a.source
+                        )
+                      )
+                      .map((a) => (
                       <div
                         key={a.id}
                         className="py-2.5 flex items-center justify-between gap-2"
@@ -1797,12 +1973,12 @@ export function AdminDashboard() {
                           </button>
                           <button
                             type="button"
-                            onClick={async () => {
-                              await fetch(`/api/admin/articles?id=${a.id}`, {
-                                method: "DELETE",
-                              });
-                              loadData();
-                            }}
+                            onClick={() =>
+                              requestDelete(
+                                a.headlineEn || a.headlineHi,
+                                `/api/admin/articles?id=${a.id}`
+                              )
+                            }
                             className="p-1.5 text-[var(--danger)] hover:bg-[var(--danger-bg)] rounded-lg"
                             aria-label="Delete article"
                           >
@@ -1956,7 +2132,11 @@ export function AdminDashboard() {
                   </div>
                   <div className="divide-y divide-[var(--border)] max-h-96 overflow-y-auto">
                     {data.communityPosts
-                      .filter((p) => p.status === postTab)
+                      .filter(
+                        (p) =>
+                          p.status === postTab &&
+                          matchesSearch(p.captionHi, p.captionEn, p.category)
+                      )
                       .map((p) => (
                         <div
                           key={p.id}
@@ -2010,13 +2190,15 @@ export function AdminDashboard() {
                             </button>
                             <button
                               type="button"
-                              onClick={async () => {
-                                await fetch(`/api/admin/community?id=${p.id}`, {
-                                  method: "DELETE",
-                                });
-                                if (editingPostId === p.id) resetPostForm();
-                                loadData();
-                              }}
+                              onClick={() =>
+                                requestDelete(
+                                  p.captionEn || p.captionHi || "Community Post",
+                                  `/api/admin/community?id=${p.id}`,
+                                  () => {
+                                    if (editingPostId === p.id) resetPostForm();
+                                  }
+                                )
+                              }
                               className="p-1.5 text-[var(--danger)]"
                               aria-label="Delete post"
                             >
@@ -2169,7 +2351,11 @@ export function AdminDashboard() {
                     E-Books &amp; Monthly PDFs ({data.ebooks.length})
                   </h2>
                   <div className="divide-y divide-[var(--border)] max-h-96 overflow-y-auto">
-                    {data.ebooks.map((b) => (
+                    {data.ebooks
+                      .filter((b) =>
+                        matchesSearch(b.titleEn, b.titleHi, b.subjectTag, b.kind)
+                      )
+                      .map((b) => (
                       <div
                         key={b.id}
                         className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
@@ -2255,13 +2441,15 @@ export function AdminDashboard() {
                           </button>
                           <button
                             type="button"
-                            onClick={async () => {
-                              await fetch(`/api/admin/ebooks?id=${b.id}`, {
-                                method: "DELETE",
-                              });
-                              if (editingEbookId === b.id) resetEbookForm();
-                              loadData();
-                            }}
+                            onClick={() =>
+                              requestDelete(
+                                b.titleEn || b.titleHi || "E-Book",
+                                `/api/admin/ebooks?id=${b.id}`,
+                                () => {
+                                  if (editingEbookId === b.id) resetEbookForm();
+                                }
+                              )
+                            }
                             className="p-1.5 text-[var(--danger)]"
                             aria-label="Delete E-Book"
                           >
@@ -2561,7 +2749,16 @@ export function AdminDashboard() {
                     Job Alerts &amp; Exam Calendar ({data.exams.length})
                   </h2>
                   <div className="divide-y divide-[var(--border)] max-h-[38rem] overflow-y-auto">
-                    {data.exams.map((ex) => (
+                    {data.exams
+                      .filter((ex) =>
+                        matchesSearch(
+                          ex.examName,
+                          ex.conductingBody,
+                          ex.categoryTag,
+                          ex.status
+                        )
+                      )
+                      .map((ex) => (
                       <div
                         key={ex.id}
                         className="py-2.5 flex items-center justify-between gap-2"
@@ -2622,13 +2819,15 @@ export function AdminDashboard() {
                           </button>
                           <button
                             type="button"
-                            onClick={async () => {
-                              await fetch(`/api/admin/exams?id=${ex.id}`, {
-                                method: "DELETE",
-                              });
-                              if (editingExamId === ex.id) resetExamForm();
-                              loadData();
-                            }}
+                            onClick={() =>
+                              requestDelete(
+                                ex.examName,
+                                `/api/admin/exams?id=${ex.id}`,
+                                () => {
+                                  if (editingExamId === ex.id) resetExamForm();
+                                }
+                              )
+                            }
                             className="p-1.5 text-[var(--danger)]"
                             aria-label="Delete exam"
                           >
@@ -2760,7 +2959,11 @@ export function AdminDashboard() {
                     Video Classes ({data.videos?.length ?? 0})
                   </h2>
                   <div className="divide-y divide-[var(--border)] max-h-96 overflow-y-auto">
-                    {(data.videos || []).map((v) => (
+                    {(data.videos || [])
+                      .filter((v) =>
+                        matchesSearch(v.titleEn, v.titleHi, v.tag, v.youtubeId)
+                      )
+                      .map((v) => (
                       <div
                         key={v.id}
                         className="py-2.5 flex items-center justify-between gap-2"
@@ -2795,13 +2998,15 @@ export function AdminDashboard() {
                           </button>
                           <button
                             type="button"
-                            onClick={async () => {
-                              await fetch(`/api/admin/videos?id=${v.id}`, {
-                                method: "DELETE",
-                              });
-                              if (editingVideoId === v.id) resetVideoForm();
-                              loadData();
-                            }}
+                            onClick={() =>
+                              requestDelete(
+                                v.titleEn || v.youtubeId,
+                                `/api/admin/videos?id=${v.id}`,
+                                () => {
+                                  if (editingVideoId === v.id) resetVideoForm();
+                                }
+                              )
+                            }
                             className="p-1.5 text-[var(--danger)]"
                             aria-label="Delete video"
                           >
@@ -3124,15 +3329,16 @@ export function AdminDashboard() {
                               </button>
                               <button
                                 type="button"
-                                onClick={async () => {
-                                  await fetch(
+                                onClick={() =>
+                                  requestDelete(
+                                    `Coupon ${c.code}`,
                                     `/api/admin/typing?couponId=${c.id}`,
-                                    { method: "DELETE" }
-                                  );
-                                  if (editingCouponCode === c.code)
-                                    resetCouponForm();
-                                  loadData();
-                                }}
+                                    () => {
+                                      if (editingCouponCode === c.code)
+                                        resetCouponForm();
+                                    }
+                                  )
+                                }
                                 className="p-1 text-[var(--danger)]"
                                 aria-label="Delete coupon"
                               >
@@ -3263,7 +3469,11 @@ export function AdminDashboard() {
                       Typing Passages ({typingPassages.length})
                     </h2>
                     <div className="divide-y divide-[var(--border)] max-h-72 overflow-y-auto">
-                      {typingPassages.map((pas) => (
+                      {typingPassages
+                        .filter((pas) =>
+                          matchesSearch(pas.title, pas.category, pas.language)
+                        )
+                        .map((pas) => (
                         <div
                           key={pas.id}
                           className="py-2 flex items-center justify-between gap-2"
@@ -3294,14 +3504,16 @@ export function AdminDashboard() {
                             </button>
                             <button
                               type="button"
-                              onClick={async () => {
-                                await fetch(`/api/admin/passages?id=${pas.id}`, {
-                                  method: "DELETE",
-                                });
-                                if (editingPassageId === pas.id)
-                                  resetPassageForm();
-                                loadData();
-                              }}
+                              onClick={() =>
+                                requestDelete(
+                                  pas.title,
+                                  `/api/admin/passages?id=${pas.id}`,
+                                  () => {
+                                    if (editingPassageId === pas.id)
+                                      resetPassageForm();
+                                  }
+                                )
+                              }
                               className="p-1.5 text-[var(--danger)]"
                               aria-label="Delete passage"
                             >
@@ -3572,7 +3784,9 @@ export function AdminDashboard() {
                     Registered Users ({adminUsers.length})
                   </h2>
                   <div className="divide-y divide-[var(--border)] max-h-[36rem] overflow-y-auto">
-                    {adminUsers.map((u) => {
+                    {adminUsers
+                      .filter((u) => matchesSearch(u.name, u.email, u.role))
+                      .map((u) => {
                       const sub = u.typingSubscription;
                       const isActive = sub?.status === "active";
                       return (
@@ -3887,7 +4101,11 @@ export function AdminDashboard() {
                     Daily Quiz Questions ({quizzes.length})
                   </h2>
                   <div className="divide-y divide-[var(--border)] max-h-[38rem] overflow-y-auto">
-                    {quizzes.map((q) => (
+                    {quizzes
+                      .filter((q) =>
+                        matchesSearch(q.questionHi, q.questionEn, q.topicTag)
+                      )
+                      .map((q) => (
                       <div
                         key={q.id}
                         className="py-2.5 flex items-start justify-between gap-2"
@@ -3931,13 +4149,15 @@ export function AdminDashboard() {
                           </button>
                           <button
                             type="button"
-                            onClick={async () => {
-                              await fetch(`/api/admin/quiz?id=${q.id}`, {
-                                method: "DELETE",
-                              });
-                              if (editingQuizId === q.id) resetQuizForm();
-                              loadData();
-                            }}
+                            onClick={() =>
+                              requestDelete(
+                                q.questionEn || q.questionHi,
+                                `/api/admin/quiz?id=${q.id}`,
+                                () => {
+                                  if (editingQuizId === q.id) resetQuizForm();
+                                }
+                              )
+                            }
                             className="p-1.5 text-[var(--danger)]"
                             aria-label="Delete quiz question"
                           >
@@ -4145,7 +4365,16 @@ export function AdminDashboard() {
                     Test Series ({testSeriesList.length})
                   </h2>
                   <div className="space-y-2.5 max-h-[620px] overflow-y-auto pr-1">
-                    {testSeriesList.map((ts) => (
+                    {testSeriesList
+                      .filter((ts) =>
+                        matchesSearch(
+                          ts.titleEn,
+                          ts.titleHi,
+                          ts.examCategory,
+                          ts.targetUrl
+                        )
+                      )
+                      .map((ts) => (
                       <div
                         key={ts.id}
                         className="rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3 flex items-start justify-between gap-3"
@@ -4226,13 +4455,15 @@ export function AdminDashboard() {
                           </button>
                           <button
                             type="button"
-                            onClick={async () => {
-                              await fetch(`/api/admin/test-series?id=${ts.id}`, {
-                                method: "DELETE",
-                              });
-                              if (editingTsId === ts.id) resetTsForm();
-                              loadData();
-                            }}
+                            onClick={() =>
+                              requestDelete(
+                                ts.titleEn,
+                                `/api/admin/test-series?id=${ts.id}`,
+                                () => {
+                                  if (editingTsId === ts.id) resetTsForm();
+                                }
+                              )
+                            }
                             className="p-1.5 text-[var(--danger)]"
                             aria-label="Delete test series"
                           >
@@ -4455,6 +4686,83 @@ export function AdminDashboard() {
           )}
         </main>
       </div>
+
+      {/* Delete Confirmation Modal */}
+      {confirmDelete && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="admin-delete-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/50 p-4"
+        >
+          <div className="w-full max-w-md rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-xl space-y-4">
+            <div className="space-y-1">
+              <h3
+                id="admin-delete-title"
+                className="text-base font-extrabold text-[var(--ink)]"
+              >
+                {t.common.confirmDeleteTitle}
+              </h3>
+              <p className="text-xs text-[var(--muted)] leading-relaxed">
+                {t.common.confirmDeleteDesc(confirmDelete.label)}
+              </p>
+            </div>
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                disabled={deletingBusy}
+                onClick={() => setConfirmDelete(null)}
+                className="rounded-lg border border-[var(--border)] bg-[var(--bg)] px-4 py-2 text-xs font-bold text-[var(--ink)] hover:border-[var(--sky)] disabled:opacity-50"
+              >
+                {t.common.cancel}
+              </button>
+              <button
+                type="button"
+                disabled={deletingBusy}
+                onClick={async () => {
+                  setDeletingBusy(true);
+                  try {
+                    await confirmDelete.onConfirm();
+                    setConfirmDelete(null);
+                  } finally {
+                    setDeletingBusy(false);
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--danger)] px-4 py-2 text-xs font-bold text-white hover:opacity-95 disabled:opacity-60"
+              >
+                {deletingBusy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                <span>{deletingBusy ? t.common.deleting : t.common.delete}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Admin Onboarding & Interactive Guided Tour */}
+      <AdminGuideModal
+        open={guideOpen}
+        lang={lang}
+        onClose={handleCloseGuide}
+        onJumpToTab={(nextTab) => {
+          setTab(nextTab);
+          setListSearch("");
+        }}
+      />
+
+      {/* Floating Toast Notification */}
+      {(statusMsg || errMsg) && (
+        <div
+          role="status"
+          aria-live="polite"
+          className={`fixed bottom-4 right-4 z-50 max-w-sm rounded-xl border px-4 py-2.5 text-xs font-bold shadow-lg ${
+            errMsg
+              ? "border-[var(--danger)]/40 bg-[var(--danger-bg)] text-[var(--danger)]"
+              : "border-[var(--success)]/40 bg-[var(--success-bg)] text-[var(--success)]"
+          }`}
+        >
+          {errMsg || statusMsg}
+        </div>
+      )}
     </div>
   );
 }
