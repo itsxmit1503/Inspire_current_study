@@ -1,9 +1,9 @@
-import React from "react";
+import React, { Suspense } from "react";
 import type { Metadata } from "next";
-import Script from "next/script";
 import { Plus_Jakarta_Sans, Noto_Sans_Devanagari } from "next/font/google";
 import "./globals.css";
 import { MobileSlideShell } from "@/components/MobileSlideShell";
+import { AdSenseScript } from "@/components/AdSenseScript";
 
 const plusJakarta = Plus_Jakarta_Sans({
   variable: "--font-jakarta",
@@ -59,12 +59,9 @@ export default function RootLayout({
       <body className="min-h-screen flex flex-col antialiased selection:bg-[#BCE6FB] selection:text-[#0F2940]">
         <MobileSlideShell>{children}</MobileSlideShell>
         {adsenseClientId && (
-          <Script
-            id="google-adsense-script"
-            src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(adsenseClientId)}`}
-            strategy="afterInteractive"
-            crossOrigin="anonymous"
-          />
+          <Suspense fallback={null}>
+            <AdSenseScript clientId={adsenseClientId} />
+          </Suspense>
         )}
       </body>
     </html>
