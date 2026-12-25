@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useSyncExternalStore } from "react";
 import Link from "next/link";
 import { Mail, MessageCircle } from "lucide-react";
 import { Language, SiteSettingsData } from "@/data/mockContent";
@@ -16,7 +16,15 @@ interface FooterProps {
   settings: SiteSettingsData;
 }
 
+const emptySubscribe = () => () => {};
+
 export function Footer({ lang, settings }: FooterProps) {
+  const mounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
+
   return (
     <footer className="mt-auto print:hidden">
       <div
@@ -45,11 +53,11 @@ export function Footer({ lang, settings }: FooterProps) {
                   : "Read Daily, Move Ahead · Trusted preparation portal for MPPSC, MP Police, UP Police, Railways & SSC."}
               </p>
               <a
-                href={`mailto:${settings.email}`}
-                className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-white/95 hover:underline"
+                href={mounted ? `mailto:${settings.email}` : "/contact"}
+                className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-white/95 hover:underline min-h-[16px]"
               >
-                <Mail className="h-3.5 w-3.5" strokeWidth={1.75} />
-                <span>{settings.email}</span>
+                <Mail className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
+                <span>{mounted ? settings.email : lang === "hi" ? "सहायता ईमेल" : "Support Email"}</span>
               </a>
             </div>
 
