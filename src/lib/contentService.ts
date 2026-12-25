@@ -560,7 +560,9 @@ export async function getPublicBootstrapData(userId?: string) {
           img &&
           !img.includes("logo.png") &&
           !img.includes("icon.png") &&
-          !img.includes("ebook-ntpc-all-sub-gk-ics.png")
+          !img.includes("ebook-ntpc-all-sub-gk-ics.png") &&
+          !img.includes("/resources/") &&
+          !img.includes("inspiration-quote.png")
       );
       if (cleanImgs.length === 0) {
         const cap = (p.captionEn + " " + p.captionHi).toLowerCase();

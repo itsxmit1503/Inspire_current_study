@@ -15,6 +15,7 @@ export function SubscribeBand({ lang, onNotify }: SubscribeBandProps) {
   const [contact, setContact] = useState("");
   const [turnstileToken, setTurnstileToken] = useState("");
   const [turnstileResetKey, setTurnstileResetKey] = useState(0);
+  const [showCaptcha, setShowCaptcha] = useState(false);
   const resetTurnstile = () => {
     setTurnstileToken("");
     setTurnstileResetKey((k) => k + 1);
@@ -34,6 +35,16 @@ export function SubscribeBand({ lang, onNotify }: SubscribeBandProps) {
         lang === "hi"
           ? "कृपया मान्य 10-अंकीय WhatsApp नंबर या ईमेल दर्ज करें।"
           : "Please enter a valid 10-digit WhatsApp number or email."
+      );
+      return;
+    }
+
+    if (!showCaptcha) {
+      setShowCaptcha(true);
+      setError(
+        lang === "hi"
+          ? "कृपया नीचे सुरक्षा जाँच पूरी करें और पुनः Subscribe दबाएँ।"
+          : "Please complete the security check below and click Subscribe again."
       );
       return;
     }
@@ -101,8 +112,10 @@ export function SubscribeBand({ lang, onNotify }: SubscribeBandProps) {
                   id="subscribe-input"
                   type="text"
                   value={contact}
+                  onFocus={() => setShowCaptcha(true)}
                   onChange={(e) => {
                     setContact(e.target.value);
+                    if (!showCaptcha) setShowCaptcha(true);
                     if (error) setError("");
                   }}
                   placeholder={
@@ -125,11 +138,13 @@ export function SubscribeBand({ lang, onNotify }: SubscribeBandProps) {
                   />
                 </motion.button>
               </div>
-              <TurnstileWidget
-                onToken={setTurnstileToken}
-                resetKey={turnstileResetKey}
-                lang={lang}
-              />
+              {showCaptcha && (
+                <TurnstileWidget
+                  onToken={setTurnstileToken}
+                  resetKey={turnstileResetKey}
+                  lang={lang}
+                />
+              )}
               {error && (
                 <p className="mt-2 text-xs font-medium text-[var(--danger)]">
                   {error}

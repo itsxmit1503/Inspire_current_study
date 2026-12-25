@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import dynamic from "next/dynamic";
 import { MotionConfig } from "framer-motion";
 import {
   COMMUNITY_POSTS,
@@ -27,20 +28,46 @@ import { Header } from "@/components/Header";
 import { ScrollSystem } from "@/components/ScrollSystem";
 import { Hero } from "@/components/Hero";
 import { NewsSection } from "@/components/NewsSection";
-import { CommunityFeed } from "@/components/CommunityFeed";
-import { ReaderDrawer } from "@/components/ReaderDrawer";
-import { ResourcesShelf } from "@/components/ResourcesShelf";
-import { VideosSection } from "@/components/VideosSection";
-import { TypingSpotlight } from "@/components/TypingSpotlight";
-import { VideoModal } from "@/components/VideoModal";
-import { QuizArena } from "@/components/QuizArena";
-import { TestSeriesSection } from "@/components/TestSeriesSection";
-import { ExamCalendar } from "@/components/ExamCalendar";
-import { SubscribeBand } from "@/components/SubscribeBand";
-import { Footer } from "@/components/Footer";
-import { AuthUser, LoginModal } from "@/components/LoginModal";
+import type { AuthUser } from "@/components/LoginModal";
 import { ToastContainer, ToastMessage } from "@/components/Toast";
 import { useGlobalLang } from "@/lib/useGlobalLang";
+
+const CommunityFeed = dynamic(() =>
+  import("@/components/CommunityFeed").then((m) => m.CommunityFeed)
+);
+const ResourcesShelf = dynamic(() =>
+  import("@/components/ResourcesShelf").then((m) => m.ResourcesShelf)
+);
+const TypingSpotlight = dynamic(() =>
+  import("@/components/TypingSpotlight").then((m) => m.TypingSpotlight)
+);
+const VideosSection = dynamic(() =>
+  import("@/components/VideosSection").then((m) => m.VideosSection)
+);
+const QuizArena = dynamic(() =>
+  import("@/components/QuizArena").then((m) => m.QuizArena)
+);
+const TestSeriesSection = dynamic(() =>
+  import("@/components/TestSeriesSection").then((m) => m.TestSeriesSection)
+);
+const ExamCalendar = dynamic(() =>
+  import("@/components/ExamCalendar").then((m) => m.ExamCalendar)
+);
+const SubscribeBand = dynamic(() =>
+  import("@/components/SubscribeBand").then((m) => m.SubscribeBand)
+);
+const Footer = dynamic(() =>
+  import("@/components/Footer").then((m) => m.Footer)
+);
+const ReaderDrawer = dynamic(() =>
+  import("@/components/ReaderDrawer").then((m) => m.ReaderDrawer)
+);
+const VideoModal = dynamic(() =>
+  import("@/components/VideoModal").then((m) => m.VideoModal)
+);
+const LoginModal = dynamic(() =>
+  import("@/components/LoginModal").then((m) => m.LoginModal)
+);
 
 const BOOKMARKS_KEY = "ics-bookmarked-articles";
 const EMPTY_BOOKMARKS: string[] = [];
@@ -418,34 +445,38 @@ export default function HomePage() {
 
         <Footer lang={lang} settings={settings} />
 
-        <ReaderDrawer
-          lang={lang}
-          article={activeArticle}
-          onClose={() => setActiveArticle(null)}
-          isBookmarked={
-            activeArticle ? bookmarkedIds.includes(activeArticle.id) : false
-          }
-          onToggleBookmark={handleToggleBookmark}
-          onShareLink={handleShareArticle}
-        />
+        {activeArticle && (
+          <ReaderDrawer
+            lang={lang}
+            article={activeArticle}
+            onClose={() => setActiveArticle(null)}
+            isBookmarked={bookmarkedIds.includes(activeArticle.id)}
+            onToggleBookmark={handleToggleBookmark}
+            onShareLink={handleShareArticle}
+          />
+        )}
 
-        <VideoModal
-          key={activeVideo?.id ?? "closed"}
-          video={activeVideo}
-          onClose={() => setActiveVideo(null)}
-          onNotify={notify}
-        />
+        {activeVideo && (
+          <VideoModal
+            key={activeVideo.id}
+            video={activeVideo}
+            onClose={() => setActiveVideo(null)}
+            onNotify={notify}
+          />
+        )}
 
-        <LoginModal
-          open={loginOpen}
-          onClose={() => {
-            setLoginOpen(false);
-            setPendingItemLabel(null);
-          }}
-          lang={lang}
-          pendingItemLabel={pendingItemLabel}
-          onAuthSuccess={handleAuthSuccess}
-        />
+        {loginOpen && (
+          <LoginModal
+            open={loginOpen}
+            onClose={() => {
+              setLoginOpen(false);
+              setPendingItemLabel(null);
+            }}
+            lang={lang}
+            pendingItemLabel={pendingItemLabel}
+            onAuthSuccess={handleAuthSuccess}
+          />
+        )}
 
         <ToastContainer toasts={toasts} onDismiss={dismissToast} />
       </div>
