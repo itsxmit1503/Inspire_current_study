@@ -7,7 +7,7 @@ async function getCachedPublicHomeData(): Promise<HomeInitialData> {
   "use cache";
   cacheLife("minutes");
   const data = await getPublicBootstrapData();
-  return data as HomeInitialData;
+  return JSON.parse(JSON.stringify(data)) as HomeInitialData;
 }
 
 export default async function HomePage() {
