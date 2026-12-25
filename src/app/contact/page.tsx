@@ -78,7 +78,7 @@ export default function ContactPage() {
           <span className="text-xs font-bold">Telegram Channel</span>
         </a>
         <a
-          href="https://youtube.com/@ics72"
+          href="https://www.youtube.com/channel/UCArGMgkXuNoW4Y0u9SgRW4w"
           target="_blank"
           rel="noopener noreferrer"
           className="flex items-center gap-2.5 rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3.5 hover:border-[var(--sky)]"

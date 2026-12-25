@@ -534,7 +534,7 @@ export function Header({
                   <div className="shrink-0 border-t border-[var(--border)] px-5 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))] space-y-2.5">
                     <div className="flex items-center justify-center gap-2 pb-1">
                       <a
-                        href="https://youtube.com/@ics72"
+                        href="https://www.youtube.com/channel/UCArGMgkXuNoW4Y0u9SgRW4w"
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 text-[11px] font-bold"

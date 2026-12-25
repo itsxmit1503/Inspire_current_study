@@ -120,6 +120,7 @@ interface AdminOverviewData {
     pages: number;
     pdfUrl?: string;
     coverImageUrl?: string;
+    previewImages?: string[];
   }[];
   exams: {
     id: string;
@@ -186,7 +187,7 @@ interface CloudinaryUploadResult {
 
 async function uploadDirectToCloudinary(
   file: File,
-  folder: "articles" | "community" | "ebooks" | "covers",
+  folder: "articles" | "community" | "ebooks" | "covers" | "previews",
   resourceType: "image" | "raw",
   isPaid = false
 ): Promise<CloudinaryUploadResult> {
@@ -331,6 +332,7 @@ export function AdminDashboard() {
   >("upload");
   const [ebCoverUrl, setEbCoverUrl] = useState("");
   const [ebCoverPublicId, setEbCoverPublicId] = useState("");
+  const [ebPreviewImages, setEbPreviewImages] = useState<string[]>([]);
 
   // Exam / Job Alert form
   const [editingExamId, setEditingExamId] = useState<string | null>(null);
@@ -560,7 +562,9 @@ export function AdminDashboard() {
   // Settings form
   const [setEmail, setSetEmail] = useState("Inspirecurrentstudy01@gmail.com");
   const [setTg, setSetTg] = useState("https://t.me/InspireCurrentStudy");
-  const [setYt, setSetYt] = useState("https://youtube.com/@ics72");
+  const [setYt, setSetYt] = useState(
+    "https://www.youtube.com/channel/UCArGMgkXuNoW4Y0u9SgRW4w"
+  );
   const [setIg, setSetIg] = useState(DEFAULT_INSTAGRAM_URL);
   const [setWa, setSetWa] = useState("");
   const [setUpiId, setSetUpiId] = useState("");
@@ -981,6 +985,31 @@ export function AdminDashboard() {
     }
   };
 
+  const handleUploadEbookPreview = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+    setUploading(true);
+    try {
+      const urls: string[] = [];
+      for (const f of files.slice(0, 2)) {
+        const res = await uploadDirectToCloudinary(f, "previews", "image", false);
+        urls.push(res.secureUrl);
+      }
+      setEbPreviewImages((prev) => [...prev, ...urls].slice(0, 2));
+      flash(
+        lang === "hi"
+          ? `${urls.length} सैंपल प्रीव्यू पेज अपलोड हो गए।`
+          : `Uploaded ${urls.length} sample preview page(s).`
+      );
+    } catch (err) {
+      flash(err instanceof Error ? err.message : "Preview upload failed.", true);
+    } finally {
+      setUploading(false);
+    }
+  };
+
   const resetEbookForm = () => {
     setEditingEbookId(null);
     setEbKind("ebook");
@@ -996,6 +1025,7 @@ export function AdminDashboard() {
     setEbFileDeliveryType("upload");
     setEbCoverUrl("");
     setEbCoverPublicId("");
+    setEbPreviewImages([]);
   };
 
   const handleCreateEbook = async (e: React.FormEvent) => {
@@ -1019,6 +1049,7 @@ export function AdminDashboard() {
         fileDeliveryType: ebFileDeliveryType,
         coverImageUrl: ebCoverUrl,
         ...(ebCoverPublicId ? { coverPublicId: ebCoverPublicId } : {}),
+        previewImages: ebPreviewImages,
         published: true,
       }),
     });
@@ -2378,6 +2409,62 @@ export function AdminDashboard() {
                       />
                     </label>
                   </div>
+                  <div
+                    data-tour="ebooks-preview"
+                    className="rounded-xl border border-dashed border-[var(--border)] bg-[var(--bg)] p-3 space-y-2"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-[11px] font-bold text-[var(--ink)]">
+                        {lang === "hi"
+                          ? "सैंपल प्रीव्यू (1–2 पेज इमेज, केवल Paid PDF के लिए)"
+                          : "Sample Preview (1–2 Page Images for Paid PDF)"}
+                      </span>
+                      <label className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--surface-soft)] px-3 py-1 text-[11px] font-bold cursor-pointer text-[var(--primary)]">
+                        <Upload className="h-3 w-3" />
+                        <span>
+                          {uploading
+                            ? "..."
+                            : lang === "hi"
+                              ? "प्रीव्यू पेज अपलोड करें"
+                              : "Upload Preview (1–2 Pages)"}
+                        </span>
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          multiple
+                          onChange={handleUploadEbookPreview}
+                          className="sr-only"
+                        />
+                      </label>
+                    </div>
+                    {ebPreviewImages.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-2">
+                        {ebPreviewImages.map((imgUrl, idx) => (
+                          <div
+                            key={`${imgUrl}-${idx}`}
+                            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-2.5 py-0.5 text-[10px] font-bold"
+                          >
+                            <span>
+                              {lang === "hi"
+                                ? `पेज ${idx + 1}`
+                                : `Sample Page ${idx + 1}`}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setEbPreviewImages((prev) =>
+                                  prev.filter((_, i) => i !== idx)
+                                )
+                              }
+                              className="text-[var(--danger)] hover:underline"
+                            >
+                              ×
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                   <button
                     type="submit"
                     data-tour="ebooks-publish"
@@ -2478,6 +2565,7 @@ export function AdminDashboard() {
                               setEbPrice(b.priceInr || 49);
                               setEbPdfUrl(b.pdfUrl || "");
                               setEbCoverUrl(b.coverImageUrl || "");
+                              setEbPreviewImages(b.previewImages || []);
                             }}
                             className="px-2.5 py-1 text-[11px] font-bold text-[var(--primary)] bg-[var(--surface-soft)] rounded-lg hover:underline"
                           >

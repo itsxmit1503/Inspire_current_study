@@ -50,6 +50,7 @@ export async function POST(req: NextRequest) {
 
     const folderMap: Record<string, string> = {
       ebooks: isPaid ? "ics/ebooks/paid" : "ics/ebooks/free",
+      previews: "ics/ebooks/previews",
       covers: "ics/thumbnails",
       community: "ics/community",
       articles: "ics/articles",

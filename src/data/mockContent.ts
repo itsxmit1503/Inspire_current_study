@@ -110,6 +110,7 @@ export interface MonthlyPdfIssue {
   priceInr?: number;
   pdfUrl?: string;
   coverImageUrl?: string;
+  previewImages?: string[];
   unlocked?: boolean;
   topics: string[];
   topicsHi: string[];
@@ -128,6 +129,7 @@ export interface EbookItem {
   priceInr: number;
   pdfUrl?: string;
   coverImageUrl?: string;
+  previewImages?: string[];
   unlocked?: boolean;
   accentTone: "sky" | "indigo" | "amber" | "emerald";
   iconKey: "globe" | "landmark" | "map-pin" | "calculator";
@@ -458,7 +460,7 @@ export const CURRENT_AFFAIRS: CurrentAffairArticle[] = [
 export const DEFAULT_SITE_SETTINGS: SiteSettingsData = {
   email: "Inspirecurrentstudy01@gmail.com",
   telegramUrl: "https://t.me/InspireCurrentStudy",
-  youtubeUrl: "https://youtube.com/@ics72",
+  youtubeUrl: "https://www.youtube.com/channel/UCArGMgkXuNoW4Y0u9SgRW4w",
   instagramUrl: "https://www.instagram.com/inspire_current_study01/",
   whatsappChannelUrl: "",
   upiId: "",
@@ -717,7 +719,7 @@ export const VIDEO_CLASSES: VideoClassItem[] = [
     id: "vid-daily-live",
     slug: "vid-daily-live",
     youtubeId: "Cs9PqZAciEI",
-    youtubeUrl: "https://youtube.com/@ics72",
+    youtubeUrl: "https://www.youtube.com/channel/UCArGMgkXuNoW4Y0u9SgRW4w",
     thumbnailUrl: "/thumbnails/khel-ratna-puraskar.jpg",
     titleHi: "खेल रत्न पुरस्कार एवं प्रमुख खेलकूद GK",
     titleEn: "Khel Ratna Puraskar & Sports GK",
@@ -740,7 +742,7 @@ export const VIDEO_CLASSES: VideoClassItem[] = [
     id: "vid-ntpc-gk",
     slug: "vid-ntpc-gk",
     youtubeId: "Cs9PqZAciEI",
-    youtubeUrl: "https://youtube.com/@ics72",
+    youtubeUrl: "https://www.youtube.com/channel/UCArGMgkXuNoW4Y0u9SgRW4w",
     thumbnailUrl: "/thumbnails/ebook-ntpc-all-sub-gk-ics.png",
     titleHi: "Railway NTPC & RPF SI GK मैराथन",
     titleEn: "Railway NTPC & RPF SI GK Marathon",

@@ -19,6 +19,7 @@ export interface IEbook {
   priceInr: number;
   coverImageUrl?: string;
   coverPublicId?: string;
+  previewImages?: string[];
   pdfUrl: string;
   filePublicId?: string;
   fileResourceType?: "raw" | "image";
@@ -54,6 +55,7 @@ const EbookSchema = new Schema<IEbook>(
     priceInr: { type: Number, default: 0, min: 0 },
     coverImageUrl: { type: String, trim: true },
     coverPublicId: { type: String, trim: true },
+    previewImages: [{ type: String, trim: true }],
     pdfUrl: { type: String, required: true, trim: true },
     filePublicId: { type: String, trim: true },
     fileResourceType: {

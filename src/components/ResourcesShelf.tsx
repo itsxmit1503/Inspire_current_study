@@ -18,6 +18,10 @@ import {
 } from "@/data/mockContent";
 import type { AuthUser } from "@/components/LoginModal";
 import { loadRazorpayScript } from "@/lib/razorpayClient";
+import {
+  EbookSamplePreviewModal,
+  SamplePreviewTarget,
+} from "@/components/EbookSamplePreviewModal";
 
 interface ResourcesShelfProps {
   lang: Language;
@@ -41,6 +45,15 @@ export function ResourcesShelf({
   const [previewIssue, setPreviewIssue] = useState<MonthlyPdfIssue | null>(
     null
   );
+  const [samplePreview, setSamplePreview] =
+    useState<SamplePreviewTarget | null>(null);
+  const [sampleMeta, setSampleMeta] = useState<{
+    id: string;
+    label: string;
+    isPaid?: boolean;
+    priceInr?: number;
+    unlocked?: boolean;
+  } | null>(null);
   const [priceFilter, setPriceFilter] = useState<"All" | "Free" | "Paid">(
     "All"
   );
@@ -520,6 +533,34 @@ export function ResourcesShelf({
                         {book.pages} Pages
                       </span>
                       <div className="flex items-center gap-1.5">
+                        {needsPayment &&
+                          book.previewImages &&
+                          book.previewImages.length > 0 && (
+                            <motion.button
+                              type="button"
+                              whileTap={{ scale: 0.96 }}
+                              onClick={() => {
+                                setSamplePreview({
+                                  id: book.id,
+                                  title:
+                                    lang === "hi" ? book.titleHi : book.titleEn,
+                                  priceInr: book.priceInr,
+                                  images: book.previewImages || [],
+                                });
+                                setSampleMeta({
+                                  id: book.id,
+                                  label: book.titleEn,
+                                  isPaid: book.isPaid,
+                                  priceInr: book.priceInr,
+                                  unlocked: book.unlocked,
+                                });
+                              }}
+                              className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1.5 text-[11px] font-bold text-[var(--ink)] hover:border-[var(--sky)] transition-colors"
+                            >
+                              <Eye className="h-3 w-3 text-[var(--primary)]" strokeWidth={2} />
+                              {lang === "hi" ? "प्रीव्यू" : "Preview"}
+                            </motion.button>
+                          )}
                         {isTypingBook && (
                           <Link
                             href="/typing-test"
@@ -649,6 +690,22 @@ export function ResourcesShelf({
           </div>
         )}
       </dialog>
+
+      <EbookSamplePreviewModal
+        key={samplePreview?.id || "none"}
+        target={samplePreview}
+        lang={lang}
+        onClose={() => {
+          setSamplePreview(null);
+          setSampleMeta(null);
+        }}
+        onBuyUnlock={() => {
+          const meta = sampleMeta;
+          setSamplePreview(null);
+          setSampleMeta(null);
+          if (meta) handleAction(meta);
+        }}
+      />
     </>
   );
 }

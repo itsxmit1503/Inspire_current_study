@@ -155,6 +155,15 @@ export const ADMIN_SPOTLIGHT_TOURS: Record<AdminTabId | "security", SpotlightSte
         "विषय टैग, पेज संख्या और ₹ में कीमत (यदि Paid हो) दर्ज करें।",
     },
     {
+      target: "ebooks-preview",
+      titleEn: "Upload 1–2 Sample Preview Pages (Optional)",
+      titleHi: "1–2 सैंपल प्रीव्यू पेज अपलोड करें (वैकल्पिक)",
+      bodyEn:
+        "For Paid PDFs, upload 1–2 safe sample page images here so students can inspect the quality before buying without exposing the full paid PDF.",
+      bodyHi:
+        "Paid PDF के लिए यहाँ 1–2 सैंपल पेज इमेज अपलोड करें — छात्र खरीदने से पहले सुरक्षित प्रीव्यू देख पाएंगे और पूरा PDF लॉक रहेगा।",
+    },
+    {
       target: "ebooks-publish",
       titleEn: "Save & Publish E-Book",
       titleHi: "ई-बुक सेव करें",

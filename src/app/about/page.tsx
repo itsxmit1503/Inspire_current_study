@@ -48,12 +48,12 @@ export default function AboutPage() {
         <li>
           YouTube:{" "}
           <a
-            href="https://youtube.com/@ics72"
+            href="https://www.youtube.com/channel/UCArGMgkXuNoW4Y0u9SgRW4w"
             target="_blank"
             rel="noopener noreferrer"
             className="text-[var(--primary)] underline"
           >
-            youtube.com/@ics72
+            Inspire Current Study YouTube
           </a>
         </li>
       </ul>

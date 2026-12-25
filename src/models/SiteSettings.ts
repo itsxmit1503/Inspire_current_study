@@ -50,7 +50,7 @@ const SiteSettingsSchema = new Schema<ISiteSettings>(
     },
     youtubeUrl: {
       type: String,
-      default: "https://youtube.com/@ics72",
+      default: "https://www.youtube.com/channel/UCArGMgkXuNoW4Y0u9SgRW4w",
       trim: true,
     },
     instagramUrl: {

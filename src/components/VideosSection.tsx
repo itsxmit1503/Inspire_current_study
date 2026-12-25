@@ -36,7 +36,7 @@ export function VideosSection({
               : "Video Classes & Revision"}
           </h2>
           <a
-            href="https://youtube.com/@ics72"
+            href="https://www.youtube.com/channel/UCArGMgkXuNoW4Y0u9SgRW4w"
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-2 rounded-full border border-slate-200/80 dark:border-[var(--border)] bg-[var(--surface)] px-3.5 py-1.5 text-xs font-bold text-[var(--ink)] hover:border-[var(--sky)] transition-colors"

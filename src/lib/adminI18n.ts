@@ -100,11 +100,13 @@ export const ADMIN_TOUR_STEPS: AdminTourStep[] = [
     stepsEn: [
       "Choose E-Book or Monthly Digest, then select Free (Abhyas) or Paid and set the price in INR (₹).",
       "Upload the PDF file and cover thumbnail — Paid PDFs are automatically stored securely as authenticated assets.",
+      "For Paid PDFs, optionally upload 1–2 sample preview page images so students can preview before buying.",
       "Add title, subject tag, and page count, then click Save. Verify it appears in the list on the right.",
     ],
     stepsHi: [
       "E-Book या Monthly Digest चुनें, फिर Free (अभ्यास) या Paid चुनकर ₹ में कीमत भरें।",
       "PDF फाइल और कवर इमेज अपलोड करें — Paid PDFs सुरक्षित तरीके से सेव होते हैं और केवल पेमेंट के बाद खुलते हैं।",
+      "Paid PDF के लिए 1–2 सैंपल प्रीव्यू पेज इमेज भी अपलोड कर सकते हैं ताकि छात्र खरीदने से पहले सैंपल देख सकें।",
       "शीर्षक, विषय टैग और पेज संख्या भरकर Save करें और दाईं ओर सूची में जांचें।",
     ],
   },

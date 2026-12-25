@@ -494,6 +494,7 @@ export async function getPublicBootstrapData(userId?: string) {
         isPaid: m.isPaid,
         priceInr: m.priceInr,
         coverImageUrl: unlocked ? m.coverImageUrl : undefined,
+        previewImages: Array.isArray(m.previewImages) ? m.previewImages.slice(0, 2) : [],
         pdfUrl: m.isPaid ? undefined : m.pdfUrl,
         unlocked,
       };
@@ -517,6 +518,7 @@ export async function getPublicBootstrapData(userId?: string) {
         isPaid: b.isPaid,
         priceInr: b.priceInr,
         coverImageUrl: unlocked ? b.coverImageUrl : undefined,
+        previewImages: Array.isArray(b.previewImages) ? b.previewImages.slice(0, 2) : [],
         unlocked,
         accentTone: tones[idx % tones.length],
         iconKey: icons[idx % icons.length],
@@ -674,7 +676,11 @@ export async function getPublicBootstrapData(userId?: string) {
       ? {
           email: settingsDoc.email,
           telegramUrl: settingsDoc.telegramUrl,
-          youtubeUrl: settingsDoc.youtubeUrl,
+          youtubeUrl:
+            !settingsDoc.youtubeUrl ||
+            settingsDoc.youtubeUrl.includes("youtube.com/@ics72")
+              ? "https://www.youtube.com/channel/UCArGMgkXuNoW4Y0u9SgRW4w"
+              : settingsDoc.youtubeUrl,
           instagramUrl:
             settingsDoc.instagramUrl ||
             "https://www.instagram.com/inspire_current_study01/",

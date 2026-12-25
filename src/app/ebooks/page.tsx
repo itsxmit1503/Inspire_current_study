@@ -2,7 +2,8 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { BookOpen, Download, Lock, Tag } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { BookOpen, Download, Eye, Lock, Tag } from "lucide-react";
 import {
   EBOOKS,
   EbookItem,
@@ -10,13 +11,22 @@ import {
   MonthlyPdfIssue,
 } from "@/data/mockContent";
 import { InnerPageShell } from "@/components/InnerPageShell";
+import {
+  EbookSamplePreviewModal,
+  SamplePreviewTarget,
+} from "@/components/EbookSamplePreviewModal";
+import { useGlobalLang } from "@/lib/useGlobalLang";
 
 export default function EbooksLibraryPage() {
+  const router = useRouter();
+  const [lang] = useGlobalLang();
   const [ebooks, setEbooks] = useState<EbookItem[]>(EBOOKS);
   const [monthly, setMonthly] = useState<MonthlyPdfIssue[]>(MONTHLY_PDFS);
   const [priceFilter, setPriceFilter] = useState<"All" | "Free" | "Paid">("All");
   const [couponCode, setCouponCode] = useState("");
   const [couponMsg, setCouponMsg] = useState("");
+  const [samplePreview, setSamplePreview] =
+    useState<(SamplePreviewTarget & { slug: string }) | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -72,6 +82,7 @@ export default function EbooksLibraryPage() {
       priceInr: m.priceInr || 0,
       unlocked: Boolean(m.unlocked),
       coverImageUrl: m.coverImageUrl,
+      previewImages: m.previewImages || [],
     })),
     ...ebooks.map((b) => ({
       id: b.id,
@@ -85,6 +96,7 @@ export default function EbooksLibraryPage() {
       priceInr: b.priceInr,
       unlocked: Boolean(b.unlocked),
       coverImageUrl: b.coverImageUrl,
+      previewImages: b.previewImages || [],
     })),
   ].filter((item) => {
     if (priceFilter === "Free") return !item.isPaid;
@@ -214,12 +226,34 @@ export default function EbooksLibraryPage() {
                       {item.subtitle}
                     </p>
                   </div>
-                  <div className="mt-4 pt-3 border-t border-[var(--border)] flex items-center justify-between text-xs font-bold text-[var(--primary)]">
+                  <div className="mt-4 pt-3 border-t border-[var(--border)] flex items-center justify-between gap-2 text-xs font-bold text-[var(--primary)]">
                     <span>{item.tag}</span>
-                    <span className="inline-flex items-center gap-1">
-                      {locked ? <Lock className="h-3.5 w-3.5" /> : <Download className="h-3.5 w-3.5" />}
-                      {locked ? `Buy ₹${item.priceInr}` : "Download"}
-                    </span>
+                    <div className="flex items-center gap-2">
+                      {locked && item.previewImages.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            setSamplePreview({
+                              id: item.id,
+                              slug: item.slug,
+                              title: lang === "hi" ? item.titleHi : item.titleEn,
+                              priceInr: item.priceInr,
+                              images: item.previewImages,
+                            });
+                          }}
+                          className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 text-[11px] font-bold text-[var(--ink)] hover:border-[var(--sky)]"
+                        >
+                          <Eye className="h-3 w-3 text-[var(--primary)]" />
+                          {lang === "hi" ? "प्रीव्यू" : "Preview"}
+                        </button>
+                      )}
+                      <span className="inline-flex items-center gap-1">
+                        {locked ? <Lock className="h-3.5 w-3.5" /> : <Download className="h-3.5 w-3.5" />}
+                        {locked ? `Buy ₹${item.priceInr}` : "Download"}
+                      </span>
+                    </div>
                   </div>
                 </div>
               </Link>
@@ -227,6 +261,20 @@ export default function EbooksLibraryPage() {
           })}
         </div>
       </div>
+
+      <EbookSamplePreviewModal
+        key={samplePreview?.id || "none"}
+        target={samplePreview}
+        lang={lang}
+        onClose={() => setSamplePreview(null)}
+        onBuyUnlock={() => {
+          const slug = samplePreview?.slug;
+          setSamplePreview(null);
+          if (slug) {
+            router.push(`/ebooks/${slug}`);
+          }
+        }}
+      />
     </InnerPageShell>
   );
 }
