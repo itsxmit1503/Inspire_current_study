@@ -12,6 +12,13 @@ export function AdminLoginForm() {
   const [totpCode, setTotpCode] = useState("");
   const [requiresTotp, setRequiresTotp] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
+  const hasTurnstile = Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY);
+  const waitingForTurnstile = hasTurnstile && !turnstileToken;
+  const resetTurnstile = () => {
+    setTurnstileToken("");
+    setTurnstileResetKey((k) => k + 1);
+  };
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -38,10 +45,12 @@ export function AdminLoginForm() {
       if (data.requiresTotp) {
         setRequiresTotp(true);
         setError(data.error || "Enter your 6-digit authenticator code.");
+        resetTurnstile();
         return;
       }
       if (!res.ok || !data.ok) {
         setError(data.error || "Invalid administrator credentials.");
+        resetTurnstile();
         return;
       }
       setPassword("");
@@ -49,6 +58,7 @@ export function AdminLoginForm() {
       router.refresh();
     } catch {
       setError("Network error while signing in.");
+      resetTurnstile();
     } finally {
       setLoading(false);
     }
@@ -143,7 +153,10 @@ export function AdminLoginForm() {
             </div>
           )}
 
-          <TurnstileWidget onToken={setTurnstileToken} />
+          <TurnstileWidget
+            onToken={setTurnstileToken}
+            resetKey={turnstileResetKey}
+          />
 
           {error && (
             <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
@@ -153,11 +166,13 @@ export function AdminLoginForm() {
 
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || waitingForTurnstile}
             className="w-full rounded-md bg-[#0284C7] hover:bg-[#0369A1] disabled:opacity-60 py-2.5 text-sm font-semibold text-white transition-colors"
           >
             {loading
               ? "Verifying..."
+              : waitingForTurnstile
+                ? "Verifying security check..."
               : requiresTotp
                 ? "Verify 2FA & Open Console"
                 : "Sign In to Admin Console"}

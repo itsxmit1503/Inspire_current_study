@@ -16,6 +16,11 @@ export default function ContactPage() {
   const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
   const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
+  const resetTurnstile = () => {
+    setTurnstileToken("");
+    setTurnstileResetKey((k) => k + 1);
+  };
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [sent, setSent] = useState(false);
@@ -39,6 +44,7 @@ export default function ContactPage() {
       const data = (await res.json()) as { error?: string };
       if (!res.ok) {
         setError(data.error || "Unable to send message.");
+        resetTurnstile();
         return;
       }
       setSent(true);
@@ -48,6 +54,7 @@ export default function ContactPage() {
       setMessage("");
     } catch {
       setError("Network error while sending message.");
+      resetTurnstile();
     } finally {
       setLoading(false);
     }
@@ -173,7 +180,10 @@ export default function ContactPage() {
             />
           </div>
 
-          <TurnstileWidget onToken={setTurnstileToken} />
+          <TurnstileWidget
+            onToken={setTurnstileToken}
+            resetKey={turnstileResetKey}
+          />
 
           {error && (
             <p className="text-xs font-semibold text-[var(--danger)]">{error}</p>

@@ -14,6 +14,11 @@ interface SubscribeBandProps {
 export function SubscribeBand({ lang, onNotify }: SubscribeBandProps) {
   const [contact, setContact] = useState("");
   const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
+  const resetTurnstile = () => {
+    setTurnstileToken("");
+    setTurnstileResetKey((k) => k + 1);
+  };
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [subscribedValue, setSubscribedValue] = useState<string | null>(null);
@@ -47,6 +52,7 @@ export function SubscribeBand({ lang, onNotify }: SubscribeBandProps) {
       const data = (await res.json()) as { error?: string };
       if (!res.ok) {
         setError(data.error || "Subscription failed.");
+        resetTurnstile();
         return;
       }
       setSubscribedValue(val);
@@ -54,6 +60,7 @@ export function SubscribeBand({ lang, onNotify }: SubscribeBandProps) {
       onNotify("Daily update subscription confirmed!", "success");
     } catch {
       setError("Network error. Please try again.");
+      resetTurnstile();
     } finally {
       setLoading(false);
     }
@@ -118,7 +125,11 @@ export function SubscribeBand({ lang, onNotify }: SubscribeBandProps) {
                   />
                 </motion.button>
               </div>
-              <TurnstileWidget onToken={setTurnstileToken} />
+              <TurnstileWidget
+                onToken={setTurnstileToken}
+                resetKey={turnstileResetKey}
+                lang={lang}
+              />
               {error && (
                 <p className="mt-2 text-xs font-medium text-[var(--danger)]">
                   {error}

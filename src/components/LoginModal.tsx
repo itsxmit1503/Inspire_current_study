@@ -43,6 +43,13 @@ export function LoginModal({
   const [totpCode, setTotpCode] = useState("");
   const [requiresTotp, setRequiresTotp] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
+  const hasTurnstile = Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY);
+  const waitingForTurnstile = hasTurnstile && !turnstileToken;
+  const resetTurnstile = () => {
+    setTurnstileToken("");
+    setTurnstileResetKey((k) => k + 1);
+  };
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
@@ -124,10 +131,12 @@ export function LoginModal({
       if (data.requiresTotp) {
         setRequiresTotp(true);
         setError(data.error || "Enter your 6-digit authenticator code.");
+        resetTurnstile();
         return;
       }
       if (!res.ok || !data.user) {
         setError(data.error || "Sign in failed.");
+        resetTurnstile();
         return;
       }
       setPassword("");
@@ -137,6 +146,7 @@ export function LoginModal({
       onClose();
     } catch {
       setError("Network error while signing in.");
+      resetTurnstile();
     } finally {
       setLoading(false);
     }
@@ -162,13 +172,16 @@ export function LoginModal({
       const data = (await res.json()) as { error?: string; message?: string };
       if (!res.ok) {
         setError(data.error || "Could not send OTP.");
+        resetTurnstile();
         return;
       }
       setInfo(data.message || "6-digit OTP sent to your email.");
       setResendCooldown(60);
+      resetTurnstile();
       setMode("otp");
     } catch {
       setError("Network error while sending OTP.");
+      resetTurnstile();
     } finally {
       setLoading(false);
     }
@@ -216,6 +229,7 @@ export function LoginModal({
       const data = (await res.json()) as { error?: string; message?: string };
       if (!res.ok) {
         setError(data.error || "Unable to send reset code.");
+        resetTurnstile();
         return;
       }
       setInfo(
@@ -225,9 +239,11 @@ export function LoginModal({
       setResetCode("");
       setNewPassword("");
       setConfirmPassword("");
+      resetTurnstile();
       setMode("reset");
     } catch {
       setError("Network error while requesting password reset.");
+      resetTurnstile();
     } finally {
       setLoading(false);
     }
@@ -294,6 +310,7 @@ export function LoginModal({
       const data = (await res.json()) as { error?: string; user?: AuthUser };
       if (!res.ok || !data.user) {
         setError(data.error || "OTP verification failed.");
+        resetTurnstile();
         return;
       }
       setPassword("");
@@ -302,6 +319,7 @@ export function LoginModal({
       onClose();
     } catch {
       setError("Network error while verifying OTP.");
+      resetTurnstile();
     } finally {
       setLoading(false);
     }
@@ -495,7 +513,11 @@ export function LoginModal({
               </div>
             )}
 
-            <TurnstileWidget onToken={setTurnstileToken} />
+            <TurnstileWidget
+              onToken={setTurnstileToken}
+              resetKey={turnstileResetKey}
+              lang={lang}
+            />
 
             {error && (
               <p className="text-xs font-semibold text-[var(--danger)]">
@@ -505,14 +527,18 @@ export function LoginModal({
 
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || waitingForTurnstile}
               className="w-full rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] disabled:opacity-60 py-2.5 text-sm font-bold text-white btn-primary-tactile transition-colors"
             >
               {loading
                 ? "..."
-                : lang === "hi"
-                  ? "साइन इन करें"
-                  : "Sign In"}
+                : waitingForTurnstile
+                  ? lang === "hi"
+                    ? "सुरक्षा जाँच हो रही है..."
+                    : "Verifying security..."
+                  : lang === "hi"
+                    ? "साइन इन करें"
+                    : "Sign In"}
             </button>
           </form>
         )}
@@ -605,7 +631,11 @@ export function LoginModal({
               </div>
             </div>
 
-            <TurnstileWidget onToken={setTurnstileToken} />
+            <TurnstileWidget
+              onToken={setTurnstileToken}
+              resetKey={turnstileResetKey}
+              lang={lang}
+            />
 
             {error && (
               <p className="text-xs font-semibold text-[var(--danger)]">
@@ -615,14 +645,18 @@ export function LoginModal({
 
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || waitingForTurnstile}
               className="w-full rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] disabled:opacity-60 py-2.5 text-sm font-bold text-white btn-primary-tactile transition-colors"
             >
               {loading
                 ? "..."
-                : lang === "hi"
-                  ? "ईमेल OTP भेजें"
-                  : "Send Email OTP"}
+                : waitingForTurnstile
+                  ? lang === "hi"
+                    ? "सुरक्षा जाँच हो रही है..."
+                    : "Verifying security..."
+                  : lang === "hi"
+                    ? "ईमेल OTP भेजें"
+                    : "Send Email OTP"}
             </button>
           </form>
         )}
@@ -657,7 +691,11 @@ export function LoginModal({
               </div>
             </div>
 
-            <TurnstileWidget onToken={setTurnstileToken} />
+            <TurnstileWidget
+              onToken={setTurnstileToken}
+              resetKey={turnstileResetKey}
+              lang={lang}
+            />
 
             {error && (
               <p className="text-xs font-semibold text-[var(--danger)]">
@@ -667,14 +705,18 @@ export function LoginModal({
 
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || waitingForTurnstile}
               className="w-full rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] disabled:opacity-60 py-2.5 text-sm font-bold text-white btn-primary-tactile transition-colors"
             >
               {loading
                 ? "..."
-                : lang === "hi"
-                  ? "OTP सत्यापित करें"
-                  : "Verify & Activate"}
+                : waitingForTurnstile
+                  ? lang === "hi"
+                    ? "सुरक्षा जाँच हो रही है..."
+                    : "Verifying security..."
+                  : lang === "hi"
+                    ? "OTP सत्यापित करें"
+                    : "Verify & Activate"}
             </button>
             <div className="flex items-center justify-between pt-1">
               <button
@@ -736,7 +778,11 @@ export function LoginModal({
               </div>
             </div>
 
-            <TurnstileWidget onToken={setTurnstileToken} />
+            <TurnstileWidget
+              onToken={setTurnstileToken}
+              resetKey={turnstileResetKey}
+              lang={lang}
+            />
 
             {error && (
               <p className="text-xs font-semibold text-[var(--danger)]">
@@ -746,14 +792,18 @@ export function LoginModal({
 
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || waitingForTurnstile}
               className="w-full rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] disabled:opacity-60 py-2.5 text-sm font-bold text-white btn-primary-tactile transition-colors"
             >
               {loading
                 ? "..."
-                : lang === "hi"
-                  ? "रीसेट कोड भेजें"
-                  : "Send Reset Code"}
+                : waitingForTurnstile
+                  ? lang === "hi"
+                    ? "सुरक्षा जाँच हो रही है..."
+                    : "Verifying security..."
+                  : lang === "hi"
+                    ? "रीसेट कोड भेजें"
+                    : "Send Reset Code"}
             </button>
             <button
               type="button"
