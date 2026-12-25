@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import { Bookmark, ChevronRight } from "lucide-react";
 import {
   CurrentAffairArticle,
@@ -180,24 +180,14 @@ export function NewsSection({
             )}
           </div>
         ) : (
-          <motion.div
-            layout
-            className="mt-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"
-          >
-            <AnimatePresence mode="popLayout">
-              {filteredArticles.map((article) => {
-                const isSaved = bookmarkedIds.includes(article.id);
-                return (
-                  <motion.article
-                    key={article.id}
-                    layout
-                    initial={{ opacity: 0, scale: 0.96 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.96 }}
-                    transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                    whileHover={{ y: -3 }}
-                    className="group rounded-2xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden p-5 sky-shadow sky-shadow-hover hover:border-[var(--sky)] transition-colors flex flex-col justify-between"
-                  >
+          <div className="mt-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {filteredArticles.map((article) => {
+              const isSaved = bookmarkedIds.includes(article.id);
+              return (
+                <article
+                  key={article.id}
+                  className="group rounded-2xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden p-5 sky-shadow sky-shadow-hover hover:border-[var(--sky)] transition-colors flex flex-col justify-between"
+                >
                     <div>
                       {article.imageUrl && (
                         <button
@@ -298,11 +288,10 @@ export function NewsSection({
                         </button>
                       </div>
                     </div>
-                  </motion.article>
+                  </article>
                 );
               })}
-            </AnimatePresence>
-          </motion.div>
+          </div>
         )}
       </div>
     </section>

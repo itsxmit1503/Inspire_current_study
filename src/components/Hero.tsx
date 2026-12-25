@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { motion } from "framer-motion";
 import {
   ArrowUpRight,
   BookOpen,
@@ -123,12 +122,7 @@ export function Hero({
           aria-hidden="true"
         />
 
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-          className="relative z-10 mx-auto max-w-3xl text-center"
-        >
+        <div className="relative z-10 mx-auto max-w-3xl text-center">
           <h1 className="font-hindi text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight">
             {lang === "hi" ? "रोज़ पढ़ो, आगे बढ़ो" : "Read Daily, Move Ahead"}
           </h1>
@@ -182,18 +176,16 @@ export function Hero({
                   <X className="h-4 w-4" strokeWidth={1.75} />
                 </button>
               )}
-              <motion.button
+              <button
                 type="submit"
-                whileTap={{ scale: 0.96 }}
-                transition={{ type: "spring", stiffness: 450, damping: 28 }}
-                className="group shrink-0 inline-flex items-center gap-1.5 rounded-full bg-[#0B7FC7] hover:bg-[#096AA6] dark:bg-[#0f6ea8] dark:hover:bg-[#1d84c4] px-5 sm:px-6 py-2.5 text-xs sm:text-sm font-bold text-white btn-primary-tactile transition-colors"
+                className="group shrink-0 inline-flex items-center gap-1.5 rounded-full bg-[#0B7FC7] hover:bg-[#096AA6] dark:bg-[#0f6ea8] dark:hover:bg-[#1d84c4] px-5 sm:px-6 py-2.5 text-xs sm:text-sm font-bold text-white btn-primary-tactile transition-all active:scale-[0.96]"
               >
                 <span>Search</span>
                 <ArrowUpRight
                   className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
                   strokeWidth={2}
                 />
-              </motion.button>
+              </button>
             </form>
 
             {/* Real-World Exam Trust Line */}
@@ -274,7 +266,7 @@ export function Hero({
               </div>
             )}
           </div>
-        </motion.div>
+        </div>
 
         {/* Crisp Curved Soft Divider Transition into Page Canvas */}
         <div
@@ -302,19 +294,10 @@ export function Hero({
           {QUICK_TILES.map((tile, idx) => {
             const IconComp = tile.icon;
             return (
-              <motion.a
+              <a
                 key={tile.href}
                 href={tile.href}
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{
-                  duration: 0.35,
-                  delay: 0.05 * idx,
-                  ease: [0.22, 1, 0.36, 1],
-                }}
-                whileHover={{ y: -4 }}
-                whileTap={{ scale: 0.96 }}
-                className={`group flex flex-col items-center justify-center rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-3 py-4 text-center sky-shadow sky-shadow-hover hover:border-[var(--sky)] transition-all ${
+                className={`group flex flex-col items-center justify-center rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-3 py-4 text-center sky-shadow sky-shadow-hover hover:border-[var(--sky)] hover:-translate-y-1 transition-all ${
                   idx === 4 ? "col-span-2 sm:col-span-1" : ""
                 }`}
               >
@@ -327,7 +310,7 @@ export function Hero({
                 <span className="text-[11px] font-medium text-[var(--muted)]">
                   {tile.sub}
                 </span>
-              </motion.a>
+              </a>
             );
           })}
         </div>

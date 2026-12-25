@@ -347,7 +347,7 @@ export function Header({
       </div>
 
       {/* Row 2: Desktop (Scroll-Spy Left + 6 Exam Filter Pills Right) | Mobile (Scrollable Exam Pill Strip Only) */}
-      <div className="bg-[var(--sky)] text-white">
+      <div className="bg-[var(--sky)] text-white overflow-hidden">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-3 sm:px-6 h-10 sm:h-11 gap-3">
           {/* Desktop Main Scroll-Spy Links (hidden on mobile < md) */}
           <nav
