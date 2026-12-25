@@ -93,6 +93,9 @@ export interface SiteSettingsData {
   upiQrUrl?: string;
   tickerHeadlines: string[];
   tickerItems?: TickerItemData[];
+  bottomDisclaimerEnabled?: boolean;
+  bottomDisclaimerEn?: string;
+  bottomDisclaimerHi?: string;
   sectionVisibility?: SectionVisibilityData;
 }
 
@@ -457,6 +460,12 @@ export const CURRENT_AFFAIRS: CurrentAffairArticle[] = [
   },
 ];
 
+export const DEFAULT_DISCLAIMER_EN =
+  'Note: This website was created for Current Affairs and Educational Purposes Only. || Disclaimer || Some content is used under fair use for Educational Purposes. Copyright Disclaimer: Under Section 107 of the Copyright Act 1976, allowance is made for "fair use" for purposes such as criticism, comment, news reporting, teaching, scholarship, and research. Fair use is a use permitted by copyright statute that might otherwise be infringing. Non-profit, educational or personal use tips the balance in favor of fair use.';
+
+export const DEFAULT_DISCLAIMER_HI =
+  'नोट: यह वेबसाइट केवल करंट अफेयर्स और शैक्षिक उद्देश्यों के लिए बनाई गई है। || अस्वीकरण || कुछ सामग्री शैक्षिक उद्देश्यों के लिए फेयर यूज़ (उचित उपयोग) के अंतर्गत उपयोग की गई है। कॉपीराइट अस्वीकरण: कॉपीराइट अधिनियम 1976 की धारा 107 के अंतर्गत आलोचना, टिप्पणी, समाचार रिपोर्टिंग, शिक्षण, छात्रवृत्ति और अनुसंधान जैसे उद्देश्यों के लिए "फेयर यूज़" की अनुमति दी जाती है।';
+
 export const DEFAULT_SITE_SETTINGS: SiteSettingsData = {
   email: "Inspirecurrentstudy01@gmail.com",
   telegramUrl: "https://t.me/InspireCurrentStudy",
@@ -465,6 +474,9 @@ export const DEFAULT_SITE_SETTINGS: SiteSettingsData = {
   whatsappChannelUrl: "",
   upiId: "",
   upiQrUrl: "",
+  bottomDisclaimerEnabled: true,
+  bottomDisclaimerEn: DEFAULT_DISCLAIMER_EN,
+  bottomDisclaimerHi: DEFAULT_DISCLAIMER_HI,
   tickerHeadlines: [
     "MPPSC Prelims 2026: Exam Calendar & Syllabus Updated",
     "RPF Constable 220-Page PYQ E-Book (₹49) & Khel Ratna PPTX (₹29) Live",

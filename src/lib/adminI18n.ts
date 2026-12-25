@@ -332,11 +332,13 @@ export const ADMIN_TAB_GUIDES: Record<AdminTabId, TabGuideInfo> = {
     stepsEn: [
       "Update official support email, Telegram, YouTube, Instagram, and WhatsApp links.",
       "Edit backup UPI ID / QR URL and manage top scrolling ticker headlines with links.",
+      "Customize or toggle the Bottom Legal Disclaimer Ticker (Hindi & English) shown at the bottom of the footer.",
       "Toggle Homepage Section Visibility checkboxes and click Save All Site Settings.",
     ],
     stepsHi: [
       "सपोर्ट ईमेल, टेलीग्राम, यूट्यूब, इंस्टाग्राम और व्हाट्सएप चैनल लिंक अपडेट करें।",
       "बैकअप UPI ID / QR अपलोड करें और ऊपर चलने वाली टिकर हेडलाइन्स जोड़ें या बदलें।",
+      "फुटर के सबसे नीचे दिखने वाला अस्वीकरण टिकर (Bottom Disclaimer) हिंदी और अंग्रेज़ी में संपादित या बंद/चालू करें।",
       "होमपेज सेक्शन विज़िबिलिटी टॉगल सेट करके Save All Site Settings दबाएँ।",
     ],
   },

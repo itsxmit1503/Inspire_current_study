@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { ArrowLeft, User } from "lucide-react";
 import { useGlobalLang } from "@/lib/useGlobalLang";
+import { BottomDisclaimerTicker } from "@/components/BottomDisclaimerTicker";
 
 interface InnerPageShellProps {
   title?: string;
@@ -90,6 +91,8 @@ export function InnerPageShell({
           <Link href="/refund-policy" className="hover:underline">Refund Policy</Link>
         </div>
       </footer>
+
+      <BottomDisclaimerTicker lang={lang} />
     </div>
   );
 }

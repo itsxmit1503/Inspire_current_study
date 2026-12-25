@@ -697,6 +697,12 @@ export async function getPublicBootstrapData(userId?: string) {
             settingsDoc.tickerItems && settingsDoc.tickerItems.length > 0
               ? settingsDoc.tickerItems
               : DEFAULT_SITE_SETTINGS.tickerItems,
+          bottomDisclaimerEnabled:
+            typeof settingsDoc.bottomDisclaimerEnabled === "boolean"
+              ? settingsDoc.bottomDisclaimerEnabled
+              : true,
+          bottomDisclaimerEn: settingsDoc.bottomDisclaimerEn || "",
+          bottomDisclaimerHi: settingsDoc.bottomDisclaimerHi || "",
           sectionVisibility:
             settingsDoc.sectionVisibility ||
             DEFAULT_SITE_SETTINGS.sectionVisibility,

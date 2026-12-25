@@ -436,6 +436,15 @@ export const ADMIN_SPOTLIGHT_TOURS: Record<AdminTabId | "security", SpotlightSte
         "वेबसाइट के सबसे ऊपर चलने वाली ब्रेकिंग न्यूज़ हेडलाइन्स यहाँ जोड़ें या बदलें।",
     },
     {
+      target: "settings-disclaimer",
+      titleEn: "Bottom Legal Disclaimer Ticker",
+      titleHi: "नीचे का कानूनी अस्वीकरण टिकर",
+      bodyEn:
+        "Show/hide or edit the bilingual Copyright & Educational Fair Use disclaimer bar anchored at the bottom of the footer.",
+      bodyHi:
+        "फुटर के सबसे नीचे दिखने वाले कॉपीराइट और शैक्षिक अस्वीकरण बार को हिंदी/अंग्रेज़ी में संपादित करें या बंद/चालू करें।",
+    },
+    {
       target: "settings-save",
       titleEn: "Save All Site Settings",
       titleHi: "सभी सेटिंग्स सेव करें",

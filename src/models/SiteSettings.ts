@@ -31,6 +31,9 @@ export interface ISiteSettings {
   upiQrUrl: string;
   tickerHeadlines: string[];
   tickerItems: ITickerItem[];
+  bottomDisclaimerEnabled?: boolean;
+  bottomDisclaimerEn?: string;
+  bottomDisclaimerHi?: string;
   sectionVisibility: ISectionVisibility;
   updatedAt: Date;
 }
@@ -70,6 +73,9 @@ const SiteSettingsSchema = new Schema<ISiteSettings>(
         enabled: { type: Boolean, default: true },
       },
     ],
+    bottomDisclaimerEnabled: { type: Boolean, default: true },
+    bottomDisclaimerEn: { type: String, default: "", trim: true },
+    bottomDisclaimerHi: { type: String, default: "", trim: true },
     sectionVisibility: {
       news: { type: Boolean, default: true },
       community: { type: Boolean, default: true },

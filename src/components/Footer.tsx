@@ -9,6 +9,7 @@ import {
   TelegramIcon,
   YouTubeIcon,
 } from "@/components/SocialPlatformIcon";
+import { BottomDisclaimerTicker } from "@/components/BottomDisclaimerTicker";
 
 interface FooterProps {
   lang: Language;
@@ -206,6 +207,8 @@ export function Footer({ lang, settings }: FooterProps) {
           </div>
         </div>
       </div>
+
+      <BottomDisclaimerTicker lang={lang} settings={settings} />
     </footer>
   );
 }

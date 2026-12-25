@@ -467,6 +467,21 @@ export const SiteSettingsInputSchema = z
       )
       .max(15)
       .optional(),
+    bottomDisclaimerEnabled: z.boolean().optional(),
+    bottomDisclaimerEn: z
+      .string()
+      .trim()
+      .max(1200)
+      .transform(sanitizePlainText)
+      .optional()
+      .or(z.literal("")),
+    bottomDisclaimerHi: z
+      .string()
+      .trim()
+      .max(1200)
+      .transform(sanitizePlainText)
+      .optional()
+      .or(z.literal("")),
     sectionVisibility: z
       .object({
         news: z.boolean(),

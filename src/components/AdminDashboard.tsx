@@ -34,6 +34,8 @@ import {
   X,
 } from "lucide-react";
 import {
+  DEFAULT_DISCLAIMER_EN,
+  DEFAULT_DISCLAIMER_HI,
   DEFAULT_SITE_SETTINGS,
   ExamAlertType,
   QUALIFICATION_OPTIONS,
@@ -174,6 +176,9 @@ interface AdminOverviewData {
     upiQrUrl?: string;
     tickerHeadlines: string[];
     tickerItems?: TickerItemData[];
+    bottomDisclaimerEnabled?: boolean;
+    bottomDisclaimerEn?: string;
+    bottomDisclaimerHi?: string;
     sectionVisibility?: SectionVisibilityData;
   } | null;
 }
@@ -572,6 +577,9 @@ export function AdminDashboard() {
   const [tickerItems, setTickerItems] = useState<TickerItemData[]>(
     DEFAULT_SITE_SETTINGS.tickerItems!
   );
+  const [disclaimerEnabled, setDisclaimerEnabled] = useState(true);
+  const [disclaimerEn, setDisclaimerEn] = useState(DEFAULT_DISCLAIMER_EN);
+  const [disclaimerHi, setDisclaimerHi] = useState(DEFAULT_DISCLAIMER_HI);
   const [sectionVis, setSectionVis] = useState<SectionVisibilityData>(
     DEFAULT_SITE_SETTINGS.sectionVisibility!
   );
@@ -598,6 +606,13 @@ export function AdminDashboard() {
         if (json.settings.tickerItems?.length) {
           setTickerItems(json.settings.tickerItems);
         }
+        setDisclaimerEnabled(json.settings.bottomDisclaimerEnabled !== false);
+        setDisclaimerEn(
+          json.settings.bottomDisclaimerEn || DEFAULT_DISCLAIMER_EN
+        );
+        setDisclaimerHi(
+          json.settings.bottomDisclaimerHi || DEFAULT_DISCLAIMER_HI
+        );
         if (json.settings.sectionVisibility) {
           setSectionVis(json.settings.sectionVisibility);
         }
@@ -678,6 +693,13 @@ export function AdminDashboard() {
           if (json.settings.tickerItems?.length) {
             setTickerItems(json.settings.tickerItems);
           }
+          setDisclaimerEnabled(json.settings.bottomDisclaimerEnabled !== false);
+          setDisclaimerEn(
+            json.settings.bottomDisclaimerEn || DEFAULT_DISCLAIMER_EN
+          );
+          setDisclaimerHi(
+            json.settings.bottomDisclaimerHi || DEFAULT_DISCLAIMER_HI
+          );
           if (json.settings.sectionVisibility) {
             setSectionVis(json.settings.sectionVisibility);
           }
@@ -1218,6 +1240,9 @@ export function AdminDashboard() {
         upiId: setUpiId,
         upiQrUrl: setUpiQr,
         tickerItems,
+        bottomDisclaimerEnabled: disclaimerEnabled,
+        bottomDisclaimerEn: disclaimerEn,
+        bottomDisclaimerHi: disclaimerHi,
         sectionVisibility: sectionVis,
       }),
     });
@@ -4811,6 +4836,78 @@ export function AdminDashboard() {
                         </button>
                       </div>
                     ))}
+                  </div>
+                </div>
+
+                {/* Bottom Legal Disclaimer Ticker Manager */}
+                <div
+                  data-tour="settings-disclaimer"
+                  className="border-t border-[var(--border)] pt-5 space-y-3"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h3 className="text-sm font-extrabold">
+                        {lang === "hi"
+                          ? "नीचे का कानूनी अस्वीकरण टिकर (Bottom Disclaimer Bar)"
+                          : "Bottom Legal Disclaimer Ticker"}
+                      </h3>
+                      <p className="text-[11px] text-[var(--muted)]">
+                        {lang === "hi"
+                          ? "फुटर के सबसे नीचे चलने वाला कॉपीराइट व शैक्षिक अस्वीकरण।"
+                          : "Calm scrolling copyright & educational fair-use notice shown at the bottom of the site."}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <label className="inline-flex items-center gap-2 text-xs font-bold">
+                        <input
+                          type="checkbox"
+                          checked={disclaimerEnabled}
+                          onChange={(e) =>
+                            setDisclaimerEnabled(e.target.checked)
+                          }
+                        />
+                        {lang === "hi" ? "दिखाएँ (Show)" : "Show Bar"}
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDisclaimerEn(DEFAULT_DISCLAIMER_EN);
+                          setDisclaimerHi(DEFAULT_DISCLAIMER_HI);
+                          setDisclaimerEnabled(true);
+                        }}
+                        className="rounded-full border border-[var(--border)] bg-[var(--bg)] px-3 py-1 text-[11px] font-bold text-[var(--primary)] hover:border-[var(--sky)]"
+                      >
+                        {lang === "hi" ? "डिफ़ॉल्ट रीसेट करें" : "Reset Default"}
+                      </button>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-bold mb-1">
+                        {lang === "hi"
+                          ? "अस्वीकरण टेक्स्ट (English)"
+                          : "Disclaimer Text (English)"}
+                      </label>
+                      <textarea
+                        rows={3}
+                        value={disclaimerEn}
+                        onChange={(e) => setDisclaimerEn(e.target.value)}
+                        className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold mb-1">
+                        {lang === "hi"
+                          ? "अस्वीकरण टेक्स्ट (हिंदी)"
+                          : "Disclaimer Text (Hindi)"}
+                      </label>
+                      <textarea
+                        rows={3}
+                        value={disclaimerHi}
+                        onChange={(e) => setDisclaimerHi(e.target.value)}
+                        className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs font-hindi"
+                      />
+                    </div>
                   </div>
                 </div>
 

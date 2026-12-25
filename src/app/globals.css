@@ -161,16 +161,26 @@ html.dark .sky-shadow {
   animation: ics-marquee-right 42s linear infinite;
 }
 
+.animate-marquee-disclaimer {
+  display: flex;
+  width: max-content;
+  animation: ics-marquee-left 68s linear infinite;
+}
+
 .marquee-wrap:hover .animate-marquee-left,
 .marquee-wrap:hover .animate-marquee-right,
+.marquee-wrap:hover .animate-marquee-disclaimer,
+.marquee-wrap:active .animate-marquee-disclaimer,
 .marquee-wrap:focus-within .animate-marquee-left,
-.marquee-wrap:focus-within .animate-marquee-right {
+.marquee-wrap:focus-within .animate-marquee-right,
+.marquee-wrap:focus-within .animate-marquee-disclaimer {
   animation-play-state: paused;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .animate-marquee-left,
-  .animate-marquee-right {
+  .animate-marquee-right,
+  .animate-marquee-disclaimer {
     animation: none;
   }
 }
