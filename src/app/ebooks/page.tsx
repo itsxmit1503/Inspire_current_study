@@ -78,7 +78,7 @@ export default function EbooksLibraryPage() {
       subtitle: `${m.issueNumber} · ${m.languageTag}`,
       pages: m.pages,
       tag: m.year,
-      isPaid: Boolean(m.isPaid),
+      isPaid: Boolean(m.isPaid) || Number(m.priceInr) > 0,
       priceInr: m.priceInr || 0,
       unlocked: Boolean(m.unlocked),
       coverImageUrl: m.coverImageUrl,

@@ -174,7 +174,8 @@ export function ResourcesShelf({
     priceInr?: number;
     unlocked?: boolean;
   }) => {
-    if (!item.isPaid || item.unlocked) {
+    const isPaidItem = Boolean(item.isPaid) || Number(item.priceInr) > 0;
+    if (!isPaidItem || item.unlocked) {
       await triggerProtectedDownload(item.id, item.label);
       return;
     }
@@ -225,6 +226,20 @@ export function ResourcesShelf({
           name: user.name,
           email: user.email,
         },
+        config: {
+          display: {
+            blocks: {
+              upi: {
+                name: "Pay via UPI / QR",
+                instruments: [{ method: "upi" }],
+              },
+            },
+            sequence: ["block.upi"],
+            preferences: {
+              show_default_blocks: true,
+            },
+          },
+        },
         theme: { color: "#0B7FC7" },
         modal: {
           ondismiss: () => {
@@ -237,19 +252,32 @@ export function ResourcesShelf({
           razorpay_payment_id: string;
           razorpay_signature: string;
         }) => {
-          const verifyRes = await fetch("/api/payment/verify", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(response),
-          });
-          if (verifyRes.ok) {
-            onUnlocked(item.id);
+          try {
+            const verifyRes = await fetch("/api/payment/verify", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(response),
+            });
+            const verifyData = (await verifyRes.json().catch(() => ({}))) as {
+              error?: string;
+            };
+            if (verifyRes.ok) {
+              onUnlocked(item.id);
+              onNotify(
+                `Payment verified! "${item.label}" is now unlocked.`,
+                "success"
+              );
+            } else {
+              onNotify(
+                verifyData.error || "Payment verification failed. Contact support if debited.",
+                "info"
+              );
+            }
+          } catch {
             onNotify(
-              `Payment verified! "${item.label}" is now unlocked.`,
-              "success"
+              "Network error verifying payment. Please refresh or contact support.",
+              "info"
             );
-          } else {
-            onNotify("Payment verification failed.", "info");
           }
         },
       });
@@ -326,7 +354,11 @@ export function ResourcesShelf({
           </h2>
 
           <div className="mt-6 grid grid-cols-1 md:grid-cols-3 gap-6">
-            {visibleMonthly.map((issue) => (
+            {visibleMonthly.map((issue) => {
+              const isPaidIssue =
+                Boolean(issue.isPaid) || Number(issue.priceInr) > 0;
+              const issueNeedsPayment = isPaidIssue && !issue.unlocked;
+              return (
               <motion.article
                 key={issue.id}
                 whileHover={{ y: -3 }}
@@ -335,7 +367,7 @@ export function ResourcesShelf({
               >
                 {/* Real Cover Slide Thumbnail (Free/Unlocked only) or Branded Locked Cover */}
                 <div className="relative aspect-[16/10] w-full bg-[#F4F9FD] dark:bg-[#091826] border-b border-[var(--border)] overflow-hidden">
-                  {!(issue.isPaid && !issue.unlocked) &&
+                  {!issueNeedsPayment &&
                   issue.coverImageUrl &&
                   issue.coverImageUrl !== "/images/logo.png" ? (
                     /* eslint-disable-next-line @next/next/no-img-element */
@@ -366,7 +398,7 @@ export function ResourcesShelf({
                       <span className="mt-1 text-[11px] font-semibold text-[var(--muted)] tabular-nums">
                         {issue.pages} Slides / Pages · {issue.languageTag}
                       </span>
-                      {issue.isPaid && !issue.unlocked && (
+                      {issueNeedsPayment && (
                         <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-amber-500/15 border border-amber-500/30 px-2.5 py-0.5 text-[10px] font-extrabold text-amber-700 dark:text-amber-300">
                           <Lock className="h-3 w-3" strokeWidth={2} />
                           LOCKED · ₹{issue.priceInr}
@@ -379,10 +411,10 @@ export function ResourcesShelf({
                   </span>
                   <span
                     className={`absolute top-2.5 right-2.5 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold text-white tabular-nums ${
-                      issue.isPaid ? "bg-[#0B7FC7]" : "bg-[#059669]"
+                      isPaidIssue ? "bg-[#0B7FC7]" : "bg-[#059669]"
                     }`}
                   >
-                    {issue.isPaid ? `₹${issue.priceInr}` : "FREE"}
+                    {isPaidIssue ? `₹${issue.priceInr}` : "FREE"}
                   </span>
                 </div>
 
@@ -395,12 +427,12 @@ export function ResourcesShelf({
                       <span>{issue.pages} Slides / Pages</span>
                       <span>
                         {issue.fileSize} ·{" "}
-                        {issue.isPaid ? `₹${issue.priceInr}` : "Free"}
+                        {isPaidIssue ? `₹${issue.priceInr}` : "Free"}
                       </span>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2.5">
+                  <div className="flex flex-wrap items-center gap-2">
                     <motion.button
                       type="button"
                       whileTap={{ scale: 0.96 }}
@@ -410,6 +442,34 @@ export function ResourcesShelf({
                       <Eye className="h-3.5 w-3.5" strokeWidth={1.75} />
                       Topics
                     </motion.button>
+                    {issueNeedsPayment &&
+                      issue.previewImages &&
+                      issue.previewImages.length > 0 && (
+                        <motion.button
+                          type="button"
+                          whileTap={{ scale: 0.96 }}
+                          onClick={() => {
+                            setSamplePreview({
+                              id: issue.id,
+                              title:
+                                lang === "hi" ? issue.monthHi : issue.monthEn,
+                              priceInr: issue.priceInr ?? 0,
+                              images: issue.previewImages || [],
+                            });
+                            setSampleMeta({
+                              id: issue.id,
+                              label: issue.monthEn,
+                              isPaid: isPaidIssue,
+                              priceInr: issue.priceInr,
+                              unlocked: issue.unlocked,
+                            });
+                          }}
+                          className="inline-flex items-center justify-center gap-1 rounded-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs font-bold text-[var(--ink)] hover:border-[var(--sky)] transition-colors"
+                        >
+                          <Eye className="h-3.5 w-3.5 text-[var(--primary)]" strokeWidth={1.75} />
+                          {lang === "hi" ? "प्रीव्यू" : "Preview"}
+                        </motion.button>
+                      )}
                     <motion.button
                       type="button"
                       disabled={busyId === issue.id}
@@ -418,22 +478,27 @@ export function ResourcesShelf({
                         handleAction({
                           id: issue.id,
                           label: issue.monthEn,
-                          isPaid: issue.isPaid,
+                          isPaid: isPaidIssue,
                           priceInr: issue.priceInr,
                           unlocked: issue.unlocked,
                         })
                       }
                       className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] disabled:opacity-60 px-3 py-2 text-xs font-bold text-white btn-primary-tactile transition-colors"
                     >
-                      <Download className="h-3.5 w-3.5" strokeWidth={1.75} />
-                      {issue.isPaid && !issue.unlocked
+                      {issueNeedsPayment ? (
+                        <Lock className="h-3.5 w-3.5" strokeWidth={1.75} />
+                      ) : (
+                        <Download className="h-3.5 w-3.5" strokeWidth={1.75} />
+                      )}
+                      {issueNeedsPayment
                         ? `Buy ₹${issue.priceInr}`
                         : "Download"}
                     </motion.button>
                   </div>
                 </div>
               </motion.article>
-            ))}
+              );
+            })}
           </div>
         </div>
       </section>
@@ -463,7 +528,9 @@ export function ResourcesShelf({
 
           <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
             {visibleEbooks.map((book) => {
-              const needsPayment = book.isPaid && !book.unlocked;
+              const isPaidBook =
+                Boolean(book.isPaid) || Number(book.priceInr) > 0;
+              const needsPayment = isPaidBook && !book.unlocked;
               const isTypingBook = book.id === "eb-hindi-english-typing";
               return (
                 <motion.article

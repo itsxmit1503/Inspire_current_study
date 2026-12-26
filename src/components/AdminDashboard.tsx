@@ -190,12 +190,78 @@ interface CloudinaryUploadResult {
   deliveryType: "upload" | "authenticated";
 }
 
+function normalizeUploadMime(file: File, resourceType: "image" | "raw"): string {
+  const rawType = (file.type || "").toLowerCase().trim();
+  if (rawType === "image/jpg") return "image/jpeg";
+  if (rawType) return rawType;
+  const name = file.name.toLowerCase();
+  if (resourceType === "image") {
+    if (name.endsWith(".png")) return "image/png";
+    if (name.endsWith(".webp")) return "image/webp";
+    if (name.endsWith(".avif")) return "image/avif";
+    if (name.endsWith(".gif")) return "image/gif";
+    return "image/jpeg";
+  }
+  if (name.endsWith(".ppt")) return "application/vnd.ms-powerpoint";
+  if (name.endsWith(".pptx")) {
+    return "application/vnd.openxmlformats-officedocument.presentationml.presentation";
+  }
+  return "application/pdf";
+}
+
+async function compressOversizedImage(file: File): Promise<File> {
+  if (file.size <= 4 * 1024 * 1024 || typeof document === "undefined") {
+    return file;
+  }
+  return new Promise((resolve) => {
+    const img = new Image();
+    const objectUrl = URL.createObjectURL(file);
+    img.onload = () => {
+      URL.revokeObjectURL(objectUrl);
+      const maxDim = 1920;
+      const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+      const width = Math.max(1, Math.round(img.width * scale));
+      const height = Math.max(1, Math.round(img.height * scale));
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        resolve(file);
+        return;
+      }
+      ctx.drawImage(img, 0, 0, width, height);
+      canvas.toBlob(
+        (blob) => {
+          if (!blob || blob.size >= file.size) {
+            resolve(file);
+            return;
+          }
+          const outName = file.name.replace(/\.[^.]+$/, ".jpg");
+          resolve(new File([blob], outName, { type: "image/jpeg" }));
+        },
+        "image/jpeg",
+        0.86
+      );
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      resolve(file);
+    };
+    img.src = objectUrl;
+  });
+}
+
 async function uploadDirectToCloudinary(
   file: File,
   folder: "articles" | "community" | "ebooks" | "covers" | "previews",
   resourceType: "image" | "raw",
   isPaid = false
 ): Promise<CloudinaryUploadResult> {
+  const preparedFile =
+    resourceType === "image" ? await compressOversizedImage(file) : file;
+  const mimeType = normalizeUploadMime(preparedFile, resourceType);
+
   const sigRes = await fetch("/api/admin/upload-signature", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -203,8 +269,8 @@ async function uploadDirectToCloudinary(
       folder,
       resourceType,
       isPaid,
-      mimeType: file.type,
-      fileSizeBytes: file.size,
+      mimeType,
+      fileSizeBytes: preparedFile.size,
     }),
   });
   const sigData = (await sigRes.json()) as {
@@ -223,7 +289,7 @@ async function uploadDirectToCloudinary(
 
   const deliveryType = sigData.deliveryType || "upload";
   const form = new FormData();
-  form.append("file", file);
+  form.append("file", preparedFile);
   form.append("api_key", sigData.apiKey!);
   form.append("timestamp", String(sigData.timestamp!));
   form.append("signature", sigData.signature);
@@ -1344,7 +1410,7 @@ export function AdminDashboard() {
         {
           id: "orders",
           label: t.tabs.orders,
-          subtitle: "Approve/reject manual UPI UTRs & track E-Book orders",
+          subtitle: "Approve/reject manual UPI IDs & track E-Book orders",
           icon: CreditCard,
         },
         {
@@ -3704,7 +3770,7 @@ export function AdminDashboard() {
                 {pendingUpiUsers.length > 0 && (
                   <div className="rounded-2xl border border-[var(--amber)] bg-[var(--surface)] p-5 space-y-3 sky-shadow">
                     <h2 className="text-base font-extrabold text-[var(--amber)]">
-                      Pending UPI UTR Verifications ({pendingUpiUsers.length})
+                      Pending UPI ID Verifications ({pendingUpiUsers.length})
                     </h2>
                     <div className="divide-y divide-[var(--border)]">
                       {pendingUpiUsers.map((u) => (

@@ -52,9 +52,9 @@ function EbookDetailContent() {
         subtitle: `${mp.issueNumber} · ${mp.languageTag}`,
         pages: mp.pages,
         tag: mp.year,
-        isPaid: Boolean(mp.isPaid),
+        isPaid: Boolean(mp.isPaid) || Number(mp.priceInr) > 0,
         priceInr: mp.priceInr || 0,
-        unlocked: !mp.isPaid,
+        unlocked: !(Boolean(mp.isPaid) || Number(mp.priceInr) > 0),
         coverImageUrl: mp.isPaid ? undefined : mp.coverImageUrl,
       };
     }
@@ -91,6 +91,7 @@ function EbookDetailContent() {
         }
         const mp = (data.monthlyPdfs || []).find((m) => m.slug === slug || m.id === slug);
         if (mp) {
+          const isPaidMp = Boolean(mp.isPaid) || Number(mp.priceInr) > 0;
           setItem({
             id: mp.id,
             titleHi: mp.monthHi,
@@ -98,9 +99,9 @@ function EbookDetailContent() {
             subtitle: `${mp.issueNumber} · ${mp.languageTag}`,
             pages: mp.pages,
             tag: mp.year,
-            isPaid: Boolean(mp.isPaid),
+            isPaid: isPaidMp,
             priceInr: mp.priceInr || 0,
-            unlocked: Boolean(mp.unlocked),
+            unlocked: !isPaidMp || Boolean(mp.unlocked),
             coverImageUrl: mp.coverImageUrl,
           });
         }

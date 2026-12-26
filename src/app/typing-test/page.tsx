@@ -11,6 +11,7 @@ import {
   CheckCircle2,
   Crown,
   Download,
+  EyeOff,
   FileText,
   Keyboard,
   Lock,
@@ -37,6 +38,7 @@ import {
   normalizeTypingWord,
 } from "@/lib/mpAsiTyping";
 import { normalizeDocxText } from "@/lib/validators";
+import { useGlobalLang } from "@/lib/useGlobalLang";
 
 type SubTab = "categories" | "setup" | "results" | "arena";
 type TimerOption = 60 | 120 | 180 | 300 | 600 | 900 | 1800 | 0;
@@ -169,8 +171,10 @@ function TypingTestContent() {
     TYPING_PASSAGES[0]
   );
   const [durationSec, setDurationSec] = useState<TimerOption>(60);
+  const [lang] = useGlobalLang();
   const [mpAsiMode, setMpAsiMode] = useState(false);
   const [highlightWord, setHighlightWord] = useState(true);
+  const [paperMode, setPaperMode] = useState(false);
   const [backspaceMode, setBackspaceMode] =
     useState<BackspaceMode>("allowed");
 
@@ -1654,6 +1658,25 @@ function TypingTestContent() {
                   >
                     Highlight Word: {highlightWord ? "ON" : "OFF"}
                   </button>
+
+                  <button
+                    type="button"
+                    data-tour="typing-paper-mode"
+                    aria-pressed={paperMode}
+                    onClick={() => setPaperMode((p) => !p)}
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold transition-colors duration-150 ${
+                      paperMode
+                        ? "border-[var(--primary)] bg-[var(--primary)] text-white"
+                        : "border-[var(--border)] bg-[var(--bg)] text-[var(--muted)] hover:border-[var(--sky)]"
+                    }`}
+                  >
+                    <EyeOff className="h-3.5 w-3.5" />
+                    <span>
+                      {lang === "hi"
+                        ? `पेपर / ऑफ-स्क्रीन मोड: ${paperMode ? "चालू" : "बंद"}`
+                        : `Paper / Off-Screen Mode: ${paperMode ? "ON" : "OFF"}`}
+                    </span>
+                  </button>
                 </div>
 
                 <select
@@ -1777,37 +1800,80 @@ function TypingTestContent() {
                 </div>
               </div>
 
-              <div
-                ref={passageContainerRef}
-                style={{ fontSize: `${typingFontSize}px`, lineHeight: 1.85 }}
-                className="relative h-[168px] sm:h-[188px] overflow-y-auto overflow-x-hidden break-words rounded-xl border border-[var(--border)] bg-[var(--bg)] p-4 font-hindi select-none"
-              >
-                {targetWords.map((word, wIdx) => {
-                  const isCurrent = wIdx === currentWordIndex;
-                  const typedWord = typedWords[wIdx];
-                  const isTypedPast = wIdx < currentWordIndex;
-                  let wordCls = "text-[var(--muted)]";
-                  if (isTypedPast) {
-                    wordCls =
-                      typedWord === word
-                        ? "text-[var(--success)]"
-                        : "text-[var(--danger)] underline decoration-1 underline-offset-4";
-                  } else if (isCurrent && highlightWord) {
-                    wordCls =
-                      "bg-[var(--surface-soft)] text-[var(--ink)] rounded-sm shadow-[inset_0_-2px_0_var(--primary)]";
-                  }
-                  return (
-                    <React.Fragment key={wIdx}>
-                      <span
-                        ref={isCurrent ? activeWordRef : undefined}
-                        className={wordCls}
-                      >
-                        {word}
-                      </span>{" "}
-                    </React.Fragment>
-                  );
-                })}
-              </div>
+              {paperMode ? (
+                <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-soft)] p-5 sm:p-6 text-center space-y-3">
+                  <div className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1 text-[11px] font-extrabold text-[var(--primary)]">
+                    <EyeOff className="h-3.5 w-3.5" />
+                    <span>
+                      {lang === "hi"
+                        ? "पेपर / ऑफ-स्क्रीन मोड सक्रिय"
+                        : "Paper / Off-Screen Mode Active"}
+                    </span>
+                  </div>
+                  <p className="font-hindi text-xs sm:text-sm text-[var(--ink)] max-w-xl mx-auto leading-relaxed">
+                    {lang === "hi"
+                      ? "BSF HCM / ऑफ़लाइन हार्डकॉपी परीक्षा अभ्यास के लिए स्क्रीन का पैसेज छिपा दिया गया है। अपने प्रिंटेड पेपर से नीचे टाइप करें — टाइमर, लाइव WPM, सटीकता और अंतिम रिपोर्ट सामान्य रूप से काम करते रहेंगे।"
+                      : "The on-screen reading passage is hidden for BSF HCM / hardcopy sheet practice. Type from your printed sheet below — Timer, Live WPM, Accuracy, and Final Evaluation Report remain active."}
+                  </p>
+                  <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => window.print()}
+                      className="inline-flex items-center gap-1.5 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] px-4 py-1.5 text-xs font-bold text-white btn-primary-tactile transition-colors"
+                    >
+                      <Printer className="h-3.5 w-3.5" />
+                      <span>
+                        {lang === "hi"
+                          ? "पैसेज PDF डाउनलोड / प्रिंट करें"
+                          : "Download Passage PDF"}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPaperMode(false)}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--sky)] px-4 py-1.5 text-xs font-bold text-[var(--ink)] transition-colors"
+                    >
+                      <span>
+                        {lang === "hi"
+                          ? "स्क्रीन पर पैसेज दिखाएँ"
+                          : "Show On-Screen Passage"}
+                      </span>
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div
+                  ref={passageContainerRef}
+                  style={{ fontSize: `${typingFontSize}px`, lineHeight: 1.85 }}
+                  className="relative h-[168px] sm:h-[188px] overflow-y-auto overflow-x-hidden break-words rounded-xl border border-[var(--border)] bg-[var(--bg)] p-4 font-hindi select-none"
+                >
+                  {targetWords.map((word, wIdx) => {
+                    const isCurrent = wIdx === currentWordIndex;
+                    const typedWord = typedWords[wIdx];
+                    const isTypedPast = wIdx < currentWordIndex;
+                    let wordCls = "text-[var(--muted)]";
+                    if (isTypedPast) {
+                      wordCls =
+                        typedWord === word
+                          ? "text-[var(--success)]"
+                          : "text-[var(--danger)] underline decoration-1 underline-offset-4";
+                    } else if (isCurrent && highlightWord) {
+                      wordCls =
+                        "bg-[var(--surface-soft)] text-[var(--ink)] rounded-sm shadow-[inset_0_-2px_0_var(--primary)]";
+                    }
+                    return (
+                      <React.Fragment key={wIdx}>
+                        <span
+                          ref={isCurrent ? activeWordRef : undefined}
+                          className={wordCls}
+                        >
+                          {word}
+                        </span>{" "}
+                      </React.Fragment>
+                    );
+                  })}
+                </div>
+              )}
 
               <textarea
                 ref={inputRef}
@@ -1887,6 +1953,25 @@ function TypingTestContent() {
                 )}
               </div>
             </div>
+
+            {!finished && (
+              <div className="hidden print:block rounded-xl border border-slate-300 bg-white p-6 text-slate-900 space-y-3">
+                <div className="border-b border-slate-300 pb-2 flex items-center justify-between">
+                  <p className="font-bold text-base">
+                    Inspire Current Study — {activePassage.title}
+                  </p>
+                  <p className="text-xs text-slate-600">
+                    {activePassage.category} · {targetWords.length} Words
+                  </p>
+                </div>
+                <p
+                  style={{ fontSize: `${typingFontSize}px`, lineHeight: 1.9 }}
+                  className="font-hindi whitespace-pre-wrap leading-relaxed"
+                >
+                  {activePassage.text}
+                </p>
+              </div>
+            )}
 
             {/* Official-Style Typing Test Evaluation Report (JR Typing Style) */}
             {finished && (

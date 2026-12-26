@@ -67,9 +67,12 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    const effectiveIsPaid =
+      parsed.data.isPaid || Number(parsed.data.priceInr) > 0;
     const created = await EbookModel.create({
       ...parsed.data,
-      priceInr: parsed.data.isPaid ? parsed.data.priceInr : 0,
+      isPaid: effectiveIsPaid,
+      priceInr: effectiveIsPaid ? parsed.data.priceInr : 0,
       coverImageUrl: parsed.data.coverImageUrl || undefined,
     });
 

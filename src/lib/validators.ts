@@ -501,7 +501,7 @@ export const SiteSettingsInputSchema = z
 
 export const UploadSignatureSchema = z
   .object({
-    folder: z.enum(["articles", "community", "ebooks", "covers"]),
+    folder: z.enum(["articles", "community", "ebooks", "covers", "previews"]),
     resourceType: z.enum(["image", "raw"]),
     isPaid: z.boolean().optional().default(false),
     mimeType: z.enum([
@@ -509,8 +509,11 @@ export const UploadSignatureSchema = z
       "application/vnd.ms-powerpoint",
       "application/vnd.openxmlformats-officedocument.presentationml.presentation",
       "image/jpeg",
+      "image/jpg",
       "image/png",
       "image/webp",
+      "image/avif",
+      "image/gif",
     ]),
     fileSizeBytes: z.coerce
       .number()

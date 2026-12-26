@@ -52,7 +52,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    if (!ebook.isPaid || ebook.priceInr <= 0) {
+    const isPaidItem = Boolean(ebook.isPaid) || Number(ebook.priceInr) > 0;
+    if (!isPaidItem || ebook.priceInr <= 0) {
       return NextResponse.json(
         { error: "This E-Book is free and does not require payment." },
         { status: 400 }

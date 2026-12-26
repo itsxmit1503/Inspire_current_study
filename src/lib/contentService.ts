@@ -479,7 +479,8 @@ export async function getPublicBootstrapData(userId?: string) {
     .filter((e) => e.kind === "monthly")
     .map((m) => {
       const id = String(m._id);
-      const unlocked = !m.isPaid || unlockedSet.has(id);
+      const isPaidItem = Boolean(m.isPaid) || Number(m.priceInr) > 0;
+      const unlocked = !isPaidItem || unlockedSet.has(id);
       return {
         id,
         monthEn: m.monthEn || m.titleEn,
@@ -491,11 +492,11 @@ export async function getPublicBootstrapData(userId?: string) {
         fileSize: m.fileSize,
         topics: m.topics,
         topicsHi: m.topicsHi,
-        isPaid: m.isPaid,
+        isPaid: isPaidItem,
         priceInr: m.priceInr,
         coverImageUrl: unlocked ? m.coverImageUrl : undefined,
         previewImages: Array.isArray(m.previewImages) ? m.previewImages.slice(0, 2) : [],
-        pdfUrl: m.isPaid ? undefined : m.pdfUrl,
+        pdfUrl: isPaidItem ? undefined : m.pdfUrl,
         unlocked,
       };
     });
@@ -504,7 +505,8 @@ export async function getPublicBootstrapData(userId?: string) {
     .filter((e) => e.kind === "ebook")
     .map((b, idx) => {
       const id = String(b._id);
-      const unlocked = !b.isPaid || unlockedSet.has(id);
+      const isPaidItem = Boolean(b.isPaid) || Number(b.priceInr) > 0;
+      const unlocked = !isPaidItem || unlockedSet.has(id);
       const tones = ["sky", "indigo", "amber", "emerald"] as const;
       const icons = ["globe", "landmark", "map-pin", "calculator"] as const;
       return {
@@ -514,8 +516,8 @@ export async function getPublicBootstrapData(userId?: string) {
         titleEn: b.titleEn,
         subtitle: b.subtitle,
         pages: b.pages,
-        formatLabel: b.isPaid ? `₹${b.priceInr}` : "Free PDF",
-        isPaid: b.isPaid,
+        formatLabel: isPaidItem ? `₹${b.priceInr}` : "Free PDF",
+        isPaid: isPaidItem,
         priceInr: b.priceInr,
         coverImageUrl: unlocked ? b.coverImageUrl : undefined,
         previewImages: Array.isArray(b.previewImages) ? b.previewImages.slice(0, 2) : [],

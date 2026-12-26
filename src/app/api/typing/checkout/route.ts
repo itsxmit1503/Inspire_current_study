@@ -91,7 +91,7 @@ export async function POST(req: NextRequest) {
       const utr = parsed.data.utrNumber?.trim();
       if (!utr) {
         return NextResponse.json(
-          { error: "Please enter your 12-digit UPI UTR / Reference number." },
+          { error: "Please enter your UPI ID / Reference number." },
           { status: 400 }
         );
       }

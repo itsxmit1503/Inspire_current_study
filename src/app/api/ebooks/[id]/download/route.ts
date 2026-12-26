@@ -37,7 +37,8 @@ export async function GET(
       return NextResponse.json({ error: "E-Book not found." }, { status: 404 });
     }
 
-    if (ebook.isPaid) {
+    const isPaidItem = Boolean(ebook.isPaid) || Number(ebook.priceInr) > 0;
+    if (isPaidItem) {
       const user = await getVerifiedSessionUser();
       if (!user) {
         return NextResponse.json(

@@ -31,6 +31,8 @@ export default function TypingPlansPage() {
   const [copied, setCopied] = useState(false);
   const [countdownStr, setCountdownStr] = useState("23:59:59");
   const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [userName, setUserName] = useState("");
+  const [userEmail, setUserEmail] = useState("");
   const [subscriptionStatus, setSubscriptionStatus] = useState<string | null>(
     null
   );
@@ -53,8 +55,12 @@ export default function TypingPlansPage() {
         ]);
         if (!active) return;
         if (meRes.ok) {
-          const me = (await meRes.json()) as { user: unknown };
+          const me = (await meRes.json()) as {
+            user: { name?: string; email?: string } | null;
+          };
           setIsLoggedIn(Boolean(me.user));
+          setUserName(me.user?.name || "");
+          setUserEmail(me.user?.email || "");
         }
         if (bootRes.ok) {
           const data = (await bootRes.json()) as {
@@ -152,7 +158,7 @@ export default function TypingPlansPage() {
 
       if (data.method === "upi") {
         setFeedback(
-          data.message || "UPI UTR submitted for verification!"
+          data.message || "UPI ID submitted for verification!"
         );
         setSubscriptionStatus("pending_upi");
         setUtrNumber("");
@@ -176,6 +182,24 @@ export default function TypingPlansPage() {
           name: "Inspire Current Study",
           description: data.title,
           order_id: data.orderId,
+          prefill: {
+            name: userName || undefined,
+            email: userEmail || undefined,
+          },
+          config: {
+            display: {
+              blocks: {
+                upi: {
+                  name: "Pay via UPI / QR",
+                  instruments: [{ method: "upi" }],
+                },
+              },
+              sequence: ["block.upi"],
+              preferences: {
+                show_default_blocks: true,
+              },
+            },
+          },
           theme: { color: "#0B7FC7" },
           modal: {
             ondismiss: () => {
@@ -188,19 +212,31 @@ export default function TypingPlansPage() {
             razorpay_payment_id: string;
             razorpay_signature: string;
           }) => {
-            const vRes = await fetch("/api/typing/verify", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                planId: selectedPlan.id,
-                ...response,
-              }),
-            });
-            if (vRes.ok) {
-              setSubscriptionStatus("active");
-              setFeedback("Payment verified! Typing Pro is now active.");
-            } else {
-              setErrorMsg("Payment verification failed.");
+            try {
+              const vRes = await fetch("/api/typing/verify", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  planId: selectedPlan.id,
+                  ...response,
+                }),
+              });
+              const vData = (await vRes.json().catch(() => ({}))) as {
+                error?: string;
+              };
+              if (vRes.ok) {
+                setSubscriptionStatus("active");
+                setFeedback("Payment verified! Typing Pro is now active.");
+              } else {
+                setErrorMsg(
+                  vData.error ||
+                    "Payment verification failed. Contact support if amount was debited."
+                );
+              }
+            } catch {
+              setErrorMsg(
+                "Network error verifying payment. Please refresh or contact support."
+              );
             }
           },
         });
@@ -502,7 +538,7 @@ export default function TypingPlansPage() {
                         : "text-[var(--muted)]"
                     }`}
                   >
-                    Manual UPI / UTR
+                    Manual UPI / UPI ID
                   </button>
                   <button
                     type="button"
@@ -528,7 +564,7 @@ export default function TypingPlansPage() {
                       </div>
                       <p className="text-[var(--muted)]">
                         Send ₹{getDiscountedPrice(selectedPlan.price)} via PhonePe
-                        / GPay / Paytm and enter your 12-digit UTR number below
+                        / GPay / Paytm and enter your UPI ID / Reference number below
                         for instant admin verification.
                       </p>
                     </div>
@@ -537,7 +573,7 @@ export default function TypingPlansPage() {
                         htmlFor="utr-input"
                         className="block text-xs font-bold mb-1"
                       >
-                        UPI UTR / Reference Number
+                        UPI ID / Reference Number
                       </label>
                       <input
                         id="utr-input"
@@ -573,7 +609,7 @@ export default function TypingPlansPage() {
                   {busy
                     ? "Processing..."
                     : payMethod === "upi"
-                      ? "Submit UTR for Activation"
+                      ? "Submit UPI ID for Activation"
                       : `Pay ₹${getDiscountedPrice(selectedPlan.price)}`}
                 </button>
               </form>

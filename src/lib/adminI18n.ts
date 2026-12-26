@@ -180,12 +180,12 @@ export const ADMIN_TOUR_STEPS: AdminTourStep[] = [
     whatHi:
       "Razorpay व UPI ऑर्डर्स देखें, छात्रों के Typing Pro पास एक्टिवेट/बढ़ाएँ और डिस्काउंट कूपन बनाएँ।",
     stepsEn: [
-      "In Orders & Payments, verify pending UPI UTRs (Approve / Reject) and inspect paid E-Book & Typing orders.",
+      "In Orders & Payments, verify pending UPI IDs (Approve / Reject) and inspect paid E-Book & Typing orders.",
       "In Users & Subscribers, search any student to activate (+30d), extend, or revoke Typing Pro access.",
       "In Typing & Coupons, create % or Flat-₹ coupons and set Scope (All / E-Books / Typing Pro).",
     ],
     stepsHi: [
-      "Orders & Payments टैब में पेंडिंग UPI UTR को Approve/Reject करें और सभी पेड ऑर्डर्स देखें।",
+      "Orders & Payments टैब में पेंडिंग UPI ID को Approve/Reject करें और सभी पेड ऑर्डर्स देखें।",
       "Users & Subscribers टैब में किसी भी छात्र को खोजकर Typing Pro (+30 दिन) चालू, विस्तारित या बंद करें।",
       "Typing & Coupons में % या Flat ₹ डिस्काउंट कूपन बनाएँ और Scope (All / E-Books / Typing Pro) चुनें।",
     ],
@@ -302,14 +302,14 @@ export const ADMIN_TAB_GUIDES: Record<AdminTabId, TabGuideInfo> = {
     titleEn: "How to Verify Orders & UPI Payments",
     titleHi: "ऑर्डर्स और UPI पेमेंट कैसे जांचें?",
     stepsEn: [
-      "Review pending manual UPI UTR submissions and click Approve after verifying in your bank/UPI app.",
+      "Review pending manual UPI ID submissions and click Approve after verifying in your bank/UPI app.",
       "Track all Razorpay E-Book and Typing Pro orders with status badges (Paid / Created / Failed).",
-      "Use the top search bar to filter orders by student email, UTR, or order ID.",
+      "Use the top search bar to filter orders by student email, UPI ID, or order ID.",
     ],
     stepsHi: [
-      "पेंडिंग UPI UTR को अपने बैंक/UPI ऐप में जांचने के बाद Approve या Reject करें।",
+      "पेंडिंग UPI ID को अपने बैंक/UPI ऐप में जांचने के बाद Approve या Reject करें।",
       "सभी Razorpay ई-बुक और टाइपिंग प्रो ऑर्डर्स की स्थिति (Paid / Created / Failed) देखें।",
-      "ऊपर दिए गए सर्च बॉक्स से किसी भी ईमेल, UTR या ऑर्डर ID को तुरंत खोजें।",
+      "ऊपर दिए गए सर्च बॉक्स से किसी भी ईमेल, UPI ID या ऑर्डर ID को तुरंत खोजें।",
     ],
   },
   users: {

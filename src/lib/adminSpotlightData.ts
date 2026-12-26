@@ -321,12 +321,12 @@ export const ADMIN_SPOTLIGHT_TOURS: Record<AdminTabId | "security", SpotlightSte
   orders: [
     {
       target: "orders-upi-list",
-      titleEn: "Verify Pending Manual UPI UTRs",
-      titleHi: "पेंडिंग UPI UTR जाँचें",
+      titleEn: "Verify Pending Manual UPI IDs",
+      titleHi: "पेंडिंग UPI ID जाँचें",
       bodyEn:
-        "Check UTR numbers submitted by students against your bank/UPI app, then click Approve or Reject.",
+        "Check UPI IDs / reference numbers submitted by students against your bank/UPI app, then click Approve or Reject.",
       bodyHi:
-        "छात्रों द्वारा भेजे गए UTR नंबर को अपने बैंक/UPI ऐप में जांचने के बाद Approve या Reject करें।",
+        "छात्रों द्वारा भेजे गए UPI ID / रेफरेंस नंबर को अपने बैंक/UPI ऐप में जांचने के बाद Approve या Reject करें।",
     },
     {
       target: "orders-ebook-list",
