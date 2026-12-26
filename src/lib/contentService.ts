@@ -443,16 +443,24 @@ export async function getPublicBootstrapData(userId?: string) {
   );
 
   const uniqueEbooksMap = new Map<string, (typeof ebooksAll)[number]>();
+  const seenEbookIds = new Set<string>();
   for (const item of ebooksAll) {
-    const key = (
-      item.slug ||
+    const idKey = String(item._id);
+    if (seenEbookIds.has(idKey)) continue;
+    seenEbookIds.add(idKey);
+
+    const titleKey = (
       item.titleEn ||
+      item.monthEn ||
       item.titleHi ||
+      item.monthHi ||
+      item.slug ||
       item.pdfUrl ||
-      String(item._id)
+      idKey
     )
       .toLowerCase()
       .trim();
+    const key = `${item.kind || "ebook"}::${titleKey}`;
     const existing = uniqueEbooksMap.get(key);
     if (!existing) {
       uniqueEbooksMap.set(key, item);

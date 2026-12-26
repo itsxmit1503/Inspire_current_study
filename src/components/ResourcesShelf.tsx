@@ -97,8 +97,29 @@ export function ResourcesShelf({
     return hay.includes(needle) || (needle === "railway ntpc" && hay.includes("ntpc"));
   };
 
-  const visibleMonthly = monthlyPdfs.filter(matchesFilter);
-  const visibleEbooks = ebooks.filter(matchesFilter);
+  const dedupeByIdAndTitle = <
+    T extends { id: string; monthEn?: string; titleEn?: string },
+  >(
+    list: T[]
+  ): T[] => {
+    const seenIds = new Set<string>();
+    const seenTitles = new Set<string>();
+    const out: T[] = [];
+    for (const item of list) {
+      if (seenIds.has(item.id)) continue;
+      const titleKey = (item.monthEn || item.titleEn || "")
+        .toLowerCase()
+        .trim();
+      if (titleKey && seenTitles.has(titleKey)) continue;
+      seenIds.add(item.id);
+      if (titleKey) seenTitles.add(titleKey);
+      out.push(item);
+    }
+    return out;
+  };
+
+  const visibleMonthly = dedupeByIdAndTitle(monthlyPdfs).filter(matchesFilter);
+  const visibleEbooks = dedupeByIdAndTitle(ebooks).filter(matchesFilter);
 
   useEffect(() => {
     const dialog = dialogRef.current;

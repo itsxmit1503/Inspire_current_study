@@ -91,16 +91,19 @@ function dedupeItems<T extends { id?: string; slug?: string }>(
   items: T[],
   fallbackKey: (item: T) => string
 ): T[] {
-  const seen = new Set<string>();
+  const seenIds = new Set<string>();
+  const seenKeys = new Set<string>();
   const result: T[] = [];
   for (const item of items) {
-    const key = (item.slug || fallbackKey(item) || item.id || "")
+    const idKey = item.id ? String(item.id).trim() : "";
+    if (idKey && seenIds.has(idKey)) continue;
+    const key = (fallbackKey(item) || item.slug || idKey)
       .toLowerCase()
       .trim();
-    if (!key || !seen.has(key)) {
-      if (key) seen.add(key);
-      result.push(item);
-    }
+    if (key && seenKeys.has(key)) continue;
+    if (idKey) seenIds.add(idKey);
+    if (key) seenKeys.add(key);
+    result.push(item);
   }
   return result;
 }
